@@ -11,8 +11,8 @@
   const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
   let duLieu = null;          // { capNhat, dong: [...] }
-  let man = 'ngay';
-  let ngayChon = homNay();
+  let man = 'sap-toi';
+  let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
   let tuKhoa = '';
   let caCu = false;
@@ -31,6 +31,15 @@
     return THU[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
   }
   function tenThang(ym) { const [y, m] = ym.split('-'); return 'Tháng ' + Number(m) + '/' + y; }
+  // Nhãn đếm ngược tới ngày s + lớp màu (gấp = hôm nay/mai, gan = ≤ 3 ngày).
+  function demNguoc(s) {
+    const n = soDem(homNay(), s);
+    if (n < 0) return { chu: 'Đã qua', lop: 'qua' };
+    if (n === 0) return { chu: 'Hôm nay', lop: 'gap' };
+    if (n === 1) return { chu: 'Ngày mai', lop: 'gap' };
+    if (n <= 3) return { chu: 'Còn ' + n + ' ngày', lop: 'gan' };
+    return { chu: 'Còn ' + n + ' ngày', lop: '' };
+  }
 
   // ---------- Dữ liệu ----------
   function laHuy(k) {
@@ -134,19 +143,35 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  const THU_DAI = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  function ngayDayDu(s) { const d = tuIso(s); return THU_DAI[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+
+  function nhanPhu(k) {
+    return (k.retreat ? '<span class="nhan">' + esc(k.retreat) + '</span>' : '') +
+      (k.noiO ? '<span class="nhan nhan-o">' + esc(k.noiO) + '</span>' : '') +
+      (k.huy ? '<span class="nhan nhan-huy">ĐÃ HUỶ</span>' : '');
+  }
+
+  // Thẻ đầy đủ: tên, khoảng ngày, retreat, nơi ở, ghi chú.
   function theKhach(k, loai, hienNgay) {
     const dem = k.vao && k.ra ? soDem(k.vao, k.ra) : null;
     return '<article class="the ' + (loai || '') + (k.huy ? ' huy' : '') + '">' +
       '<div class="hang1"><span class="ten">' + esc(k.ten || '(chưa có tên)') + '</span>' +
       '<span class="pax">' + soKhach(k) + ' khách</span></div>' +
-      '<div class="chi-tiet">' +
-      (k.retreat ? '<span class="nhan">' + esc(k.retreat) + '</span>' : '') +
-      (k.noiO ? '<span class="nhan">' + esc(k.noiO) + '</span>' : '') +
-      (hienNgay ? '<span class="nhan ngay">' + ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) + (dem ? ' · ' + dem + ' đêm' : '') + '</span>' : '') +
-      (k.huy ? '<span class="nhan trang-thai">ĐÃ HUỶ</span>' : (k.status ? '<span class="nhan trang-thai">' + esc(k.status) + '</span>' : '')) +
-      '</div>' +
+      (hienNgay ? '<div class="khoang">' + ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) +
+        (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
+      '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
       '</article>';
+  }
+
+  // Dòng gọn: cột ngày bên trái, tên + retreat bên phải.
+  function dongGon(k, ghiNgay) {
+    return '<div class="dong-gon' + (k.huy ? ' huy' : '') + '">' +
+      '<div class="ngay-gon">' + (ghiNgay || (ngayNgan(k.vao) + '<small>→ ' + ngayNgan(k.ra) + '</small>')) + '</div>' +
+      '<div class="giua"><b>' + esc(k.ten || '(chưa có tên)') + '</b>' +
+      '<span>' + [k.retreat, k.noiO, soKhach(k) + ' khách'].filter(Boolean).map(esc).join(' · ') +
+      (k.huy ? ' · ĐÃ HUỶ' : '') + '</span></div></div>';
   }
 
   function danhSach(ds, loai, hienNgay, rong) {
@@ -154,44 +179,53 @@
     return ds.map((k) => theKhach(k, loai, hienNgay)).join('');
   }
 
-  function veNgay() {
-    const t = theoNgay(ngayChon);
-    const nhan = ngayChon === homNay() ? 'Hôm nay' : ngayChon === congNgay(homNay(), 1) ? 'Ngày mai' : ngayDai(ngayChon);
-    return '<div class="chon-ngay">' +
-      '<button class="nut-nho" data-lui aria-label="Ngày trước">‹</button>' +
-      '<div class="giua"><div class="ten-ngay">' + nhan + '</div>' +
-      '<input type="date" id="o-ngay" value="' + ngayChon + '" aria-label="Chọn ngày"></div>' +
-      '<button class="nut-nho" data-toi aria-label="Ngày sau">›</button></div>' +
-      (ngayChon !== homNay() ? '<p style="text-align:center;margin:-4px 0 12px"><button class="nut-nho" data-hom-nay>Về hôm nay</button></p>' : '') +
-      '<div class="tong">' +
-      '<div class="o-so vao"><b>' + tongKhach(t.vao) + '</b><span>khách check-in</span></div>' +
-      '<div class="o-so o"><b>' + tongKhach(t.o) + '</b><span>khách đang ở</span></div>' +
-      '<div class="o-so ra"><b>' + tongKhach(t.ra) + '</b><span>khách check-out</span></div></div>' +
-      '<h2 class="nhom">Check-in</h2>' + danhSach(t.vao, 'vao', true, 'Không có ai check-in.') +
-      '<h2 class="nhom">Đang ở</h2>' + danhSach(t.o, 'o', true, 'Không có ai đang ở.') +
-      '<h2 class="nhom">Check-out</h2>' + danhSach(t.ra, 'ra', true, 'Không có ai check-out.');
+  function baoLoiNgay() {
+    const loi = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
+    if (!loi.length) return '';
+    return '<p class="bao bao-loi" style="margin:0 0 12px">' + loi.length +
+      ' dòng có ngày check-in/out không đọc được (hàng ' + loi.map((k) => k.hang).join(', ') +
+      ' trong Sheet). Kiểm tra lại cột ngày.</p>';
   }
 
+  // ---------- Sắp tới ----------
   function veSapToi() {
-    const hn = homNay();
-    const ds = hopLe().filter((k) => k.ra >= hn).sort((a, b) => a.vao.localeCompare(b.vao) || a.ten.localeCompare(b.ten));
-    let html = '';
-    const loi = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
-    if (loi.length) {
-      html += '<p class="bao bao-loi" style="margin:0 0 12px">' + loi.length +
-        ' dòng có ngày check-in/out không đọc được (hàng ' + loi.map((k) => k.hang).join(', ') +
-        ' trong Sheet). Kiểm tra lại cột ngày.</p>';
-    }
-    if (!ds.length) return html + '<p class="trong">Chưa có booking sắp tới.</p>';
-    let thang = '';
-    ds.forEach((k) => {
-      const ym = k.vao < hn ? hn.slice(0, 7) : k.vao.slice(0, 7);
+    const hn = homNay(), mai = congNgay(hn, 1), tuan = congNgay(hn, 7);
+    const ds = hopLe();
+    const toi = ds.filter((k) => k.vao >= hn).sort((a, b) => a.vao.localeCompare(b.vao) || a.ten.localeCompare(b.ten));
+    const dangO = ds.filter((k) => k.vao < hn && k.ra >= hn).sort((a, b) => a.ra.localeCompare(b.ra));
+    const conLai = toi.filter((k) => !k.huy);
+
+    let html = baoLoiNgay() +
+      '<div class="tong">' +
+      '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
+      '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
+      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>';
+
+    if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới.</p>';
+    let thang = '', ngay = '';
+    toi.forEach((k) => {
+      const ym = k.vao.slice(0, 7);
       if (ym !== thang) { thang = ym; html += '<h2 class="nhom">' + tenThang(ym) + '</h2>'; }
-      html += theKhach(k, k.vao <= hn ? 'o' : '', true);
+      if (k.vao !== ngay) {
+        ngay = k.vao;
+        const d = tuIso(ngay), dn = demNguoc(ngay);
+        const khachNgay = tongKhach(toi.filter((x) => x.vao === ngay));
+        html += '<div class="dau-ngay ' + dn.lop + '">' +
+          '<div class="lich-nho"><b>' + d.getDate() + '</b><span>' + THU[d.getDay()] + '</span></div>' +
+          '<div><div class="ten-ngay-dai">' + ngayDayDu(ngay) + '</div>' +
+          '<div class="phu"><span class="dem-nguoc ' + dn.lop + '">' + dn.chu + '</span> · ' + khachNgay + ' khách đến</div></div></div>';
+      }
+      html += theKhach(k, 'vao', true);
     });
+
+    if (dangO.length) {
+      html += '<details class="gap-lai"><summary>Đang ở (' + tongKhach(dangO) + ' khách)</summary>' +
+        dangO.map((k) => dongGon(k, 'đi ' + ngayNgan(k.ra))).join('') + '</details>';
+    }
     return html;
   }
 
+  // ---------- Lịch tháng ----------
   function veLich() {
     const [y, m] = thangChon.split('-').map(Number);
     const dau = new Date(y, m - 1, 1);
@@ -204,19 +238,42 @@
       const d = new Date(batDau); d.setDate(batDau.getDate() + i);
       const s = iso(d);
       if (i >= 35 && d.getMonth() !== m - 1) break;
-      const dangO = ds.filter((k) => k.vao <= s && s < k.ra).reduce((t, k) => t + soKhach(k), 0);
-      const coVao = ds.some((k) => k.vao === s), coRa = ds.some((k) => k.ra === s);
+      const dangO = tongKhach(ds.filter((k) => k.vao <= s && s < k.ra));
+      const den = tongKhach(ds.filter((k) => k.vao === s));
+      const di = ds.some((k) => k.ra === s);
       o += '<button class="ngay' + (d.getMonth() !== m - 1 ? ' ngoai' : '') + (s === hn ? ' hom-nay' : '') +
-        (dangO ? ' co-khach' : '') + '" data-ngay="' + s + '" aria-label="' + ngayDai(s) + ': ' + dangO + ' khách">' +
-        '<span>' + d.getDate() + '</span><span class="so-khach">' + (dangO || '') + '</span>' +
-        '<span class="cham">' + (coVao ? '<i class="v"></i>' : '') + (coRa ? '<i class="r"></i>' : '') + '</span></button>';
+        (s === ngayChon ? ' dang-chon' : '') + (s < hn ? ' da-qua' : '') +
+        (den ? ' co-den' : dangO ? ' co-khach' : '') + '" data-ngay="' + s + '" aria-label="' + ngayDai(s) + ': ' +
+        den + ' khách đến, ' + dangO + ' khách ở">' +
+        '<span class="so-ngay">' + d.getDate() + '</span>' +
+        (den ? '<span class="den">+' + den + '</span>' : '<span class="den rong"></span>') +
+        '<span class="day-duoi">' + (dangO ? '<span class="o-dem">' + dangO + '</span>' : '') +
+        (di ? '<i class="di"></i>' : '') + '</span></button>';
     }
+
+    // Chi tiết ngày đang chọn
+    const t = theoNgay(ngayChon);
+    const dn = demNguoc(ngayChon);
+    const chiTiet = '<section class="chi-tiet-ngay" id="chi-tiet-ngay">' +
+      '<div class="dau-ngay ' + dn.lop + '" style="margin-top:0"><div><div class="ten-ngay-dai">' + ngayDayDu(ngayChon) + '</div>' +
+      '<div class="phu"><span class="dem-nguoc ' + dn.lop + '">' + dn.chu + '</span></div></div></div>' +
+      '<h3 class="nhom-nho vao">Khách đến (' + tongKhach(t.vao) + ')</h3>' + danhSach(t.vao, 'vao', true, 'Không có khách đến.') +
+      (t.o.length ? '<h3 class="nhom-nho o">Đang ở (' + tongKhach(t.o) + ')</h3>' + t.o.map((k) => dongGon(k)).join('') : '') +
+      (t.ra.length ? '<h3 class="nhom-nho ra">Khách đi (' + tongKhach(t.ra) + ')</h3>' + t.ra.map((k) => dongGon(k)).join('') : '') +
+      '</section>';
+
+    // Mọi booking check-in trong tháng
+    const trongThang = hopLe().filter((k) => k.vao.slice(0, 7) === thangChon)
+      .sort((a, b) => a.vao.localeCompare(b.vao) || a.ten.localeCompare(b.ten));
+    const dsThang = '<h2 class="nhom">Booking đến trong ' + tenThang(thangChon).toLowerCase() + ' (' + trongThang.filter((k) => !k.huy).length + ')</h2>' +
+      (trongThang.length ? trongThang.map((k) => dongGon(k)).join('') : '<p class="trong">Không có booking.</p>');
+
     return '<div class="dau-thang"><button class="nut-nho" data-thang="-1" aria-label="Tháng trước">‹</button>' +
       '<h2>' + tenThang(thangChon) + '</h2><button class="nut-nho" data-thang="1" aria-label="Tháng sau">›</button></div>' +
       '<div class="luoi">' + o + '</div>' +
-      '<div class="chu-thich"><span>Số = khách ở đêm đó</span><span><i style="background:var(--vao)"></i>check-in</span>' +
-      '<span><i style="background:var(--ra)"></i>check-out</span></div>' +
-      '<p class="phu" style="margin:0 2px">Bấm vào một ngày để xem chi tiết.</p>';
+      '<div class="chu-thich"><span><b class="mau-den">+2</b> khách đến</span><span><b class="mau-o">3</b> khách ở đêm đó</span>' +
+      '<span><i class="di"></i> có khách đi</span></div>' +
+      chiTiet + dsThang;
   }
 
   function veTim() {
@@ -236,19 +293,21 @@
     if (!duLieu) return;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === man));
     const nd = $('#noi-dung');
-    nd.innerHTML = man === 'ngay' ? veNgay() : man === 'sap-toi' ? veSapToi() : man === 'lich' ? veLich() : veTim();
+    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? veLich() : veTim();
 
-    if (man === 'ngay') {
-      nd.querySelector('[data-lui]').onclick = () => { ngayChon = congNgay(ngayChon, -1); ve(); };
-      nd.querySelector('[data-toi]').onclick = () => { ngayChon = congNgay(ngayChon, 1); ve(); };
-      const hn = nd.querySelector('[data-hom-nay]'); if (hn) hn.onclick = () => { ngayChon = homNay(); ve(); };
-      nd.querySelector('#o-ngay').onchange = (e) => { if (e.target.value) { ngayChon = e.target.value; ve(); } };
-    } else if (man === 'lich') {
+    if (man === 'lich') {
       nd.querySelectorAll('[data-thang]').forEach((b) => b.onclick = () => {
         const [y, m] = thangChon.split('-').map(Number);
-        thangChon = iso(new Date(y, m - 1 + Number(b.dataset.thang), 1)).slice(0, 7); ve();
+        thangChon = iso(new Date(y, m - 1 + Number(b.dataset.thang), 1)).slice(0, 7);
+        ngayChon = homNay().slice(0, 7) === thangChon ? homNay() : thangChon + '-01';
+        ve();
       });
-      nd.querySelectorAll('[data-ngay]').forEach((b) => b.onclick = () => { ngayChon = b.dataset.ngay; man = 'ngay'; ve(); window.scrollTo(0, 0); });
+      nd.querySelectorAll('[data-ngay]').forEach((b) => b.onclick = () => {
+        ngayChon = b.dataset.ngay;
+        if (ngayChon.slice(0, 7) !== thangChon) thangChon = ngayChon.slice(0, 7);
+        ve();
+        $('#chi-tiet-ngay').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     } else if (man === 'tim') {
       const o = nd.querySelector('#o-tim');
       o.oninput = () => { tuKhoa = o.value; nd.querySelector('#kq-tim').innerHTML = ketQuaTim(); };
@@ -295,7 +354,6 @@
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) { anLuc = Date.now(); return; }
     if (duLieu && Date.now() - anLuc > 5 * 60 * 1000) {
-      ngayChon = ngayChon < homNay() && man === 'ngay' ? homNay() : ngayChon;
       if (await tai(localStorage.getItem(KHOA_PIN) || '', true)) ve();
     }
   });

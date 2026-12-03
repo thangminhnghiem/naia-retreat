@@ -1,7 +1,7 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v1';
+const PHIEN_BAN = 'naia-v2';
 const TEP = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -23,8 +23,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // no-cache: luôn hỏi lại máy chủ (tránh trình duyệt giữ config.js / app.js cũ tới 10 phút).
+  const layMoi = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request)
+    layMoi
       .then((r) => {
         const ban = r.clone();
         caches.open(PHIEN_BAN).then((c) => c.put(e.request, ban));

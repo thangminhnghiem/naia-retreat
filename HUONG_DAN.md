@@ -40,9 +40,11 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 
 ## Các màn trong app
 
-- **Theo ngày:** số khách check-in / đang ở / check-out, danh sách từng nhóm. Nút ‹ › để đổi ngày.
-- **Sắp tới:** mọi booking chưa kết thúc, theo tháng. Báo các dòng có ngày ghi sai trong Sheet.
-- **Lịch tháng:** số khách ở mỗi đêm, chấm xanh = có check-in, chấm cam = có check-out. Bấm ngày để xem chi tiết.
+- **Sắp tới** (màn mở đầu): số khách đến ngày mai, số booking 7 ngày tới, số khách đang ở. Booking xếp theo
+  ngày khách đến, mỗi ngày có nhãn đếm ngược (đỏ = hôm nay / ngày mai, vàng = còn ≤ 3 ngày).
+  Cuối trang: danh sách khách đang ở (bấm để mở). Báo các dòng có ngày ghi sai trong Sheet.
+- **Lịch tháng:** ô viền xanh + số `+2` = ngày có khách đến; số nhỏ màu xanh dương = số khách ở đêm đó;
+  chấm cam = có khách đi. Bấm một ngày → xem khách đến / đang ở / đi ngày đó. Dưới cùng: mọi booking đến trong tháng.
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.
