@@ -11,9 +11,11 @@
 
   // ---------- Team vận hành ----------
   // Thứ tự xét: Spa → Yoga → Bếp. Không khớp từ khoá nào → Lễ tân.
+  // Yoga: lớp xếp theo lịch tháng, do team giáo viên yoga riêng phụ trách (rieng: true) → vẫn nằm trong lịch
+  // của khách để lễ tân / khách biết giờ, nhưng KHÔNG phải việc của team vận hành (không "Đã làm", không thông báo).
   const TEAM = [
     { id: 'spa', ten: 'Spa', icon: '💆', kw: ['massage', 'scrub', 'wrap', 'foot bath', 'facial', 'spa', 'treatment', 'xông', 'ngâm', 'tắm'] },
-    { id: 'yoga', ten: 'Yoga', icon: '🧘', kw: ['yoga', 'breathwork', 'meditation', 'sound healing', 'pilates', 'thiền', 'nidra'] },
+    { id: 'yoga', ten: 'Yoga', icon: '🧘', rieng: true, kw: ['yoga', 'breathwork', 'meditation', 'sound healing', 'pilates', 'thiền', 'nidra'] },
     { id: 'bep', ten: 'Bếp', icon: '🍽️', kw: ['breakfast', 'lunch', 'dinner', 'meal', 'brunch', 'tea break', 'snack', 'ăn sáng', 'ăn trưa', 'ăn tối', 'bữa'] },
     { id: 'le_tan', ten: 'Lễ tân', icon: '🛎️', kw: [] },
   ];

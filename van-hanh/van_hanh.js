@@ -1,4 +1,4 @@
-/* Naia Vận hành — app cho team Spa, Yoga, Bếp, Lễ tân.
+/* Naia Vận hành — app cho team Spa, Bếp, Lễ tân (Yoga do giáo viên riêng phụ trách, chỉ hiện để xem).
    Chỉ XEM lịch thực tế + đánh dấu "Đã làm". Sửa lịch: lễ tân / sales làm trong app Quản lý. */
 (function () {
   'use strict';
@@ -16,6 +16,8 @@
   let man = 'hom-nay';
   let khachChon = null;  // mã booking đang xem ở màn Khách
   let team = localStorage.getItem(KHOA_TEAM) || '';
+  if (team && (L.thongTinTeam(team).rieng || !L.TEAM.some((t) => t.id === team))) team = '';   // máy từng chọn Yoga → chọn lại
+  const rieng = (id) => !!L.thongTinTeam(id).rieng;
 
   // ---------- Thông báo điện thoại ----------
   const FB = window.NAIA_FIREBASE, VAPID = String(window.NAIA_VAPID_KEY || '').trim();
@@ -118,9 +120,9 @@
 
   // ---------- Dữ liệu ----------
   function viec() { return duLieu ? duLieu.dong.filter((x) => x.team !== 'khach') : []; }
-  function cuaToi(x) { return team === 'le_tan' || x.team === team; }
+  function cuaToi(x) { return !rieng(x.team) && (team === 'le_tan' || x.team === team); }
   function thongTin(ma) { const x = duLieu.dong.find((d) => d.ma === ma && d.team === 'khach'); return x ? x.ghiChu : ''; }
-  // Dòng thông tin liên quan tới team (Bếp: ăn uống; Spa/Yoga: sức khoẻ; Lễ tân: tất cả).
+  // Dòng thông tin liên quan tới team (Bếp: ăn uống; Spa: sức khoẻ; Lễ tân: tất cả).
   function luuYCho(ma, t) {
     const tt = thongTin(ma);
     if (!tt) return '';
@@ -187,8 +189,8 @@
     else if (!$('#man-pin').hidden && $('#loi-pin').textContent === 'Đang kiểm tra…') $('#loi-pin').textContent = 'Không tải được. Kiểm tra mạng rồi thử lại.';
   });
 
-  $('#chon-team').innerHTML = L.TEAM.map((t) => '<button data-team="' + t.id + '"><span>' + t.icon + '</span>' + t.ten +
-    '<small>' + ({ spa: 'massage, tắm, xông…', yoga: 'yoga, thiền, sound healing', bep: 'bữa ăn + ăn kiêng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
+  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng).map((t) => '<button data-team="' + t.id + '"><span>' + t.icon + '</span>' + t.ten +
+    '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
   $('#chon-team').addEventListener('click', (e) => {
     const b = e.target.closest('[data-team]');
     if (!b) return;
@@ -218,7 +220,7 @@
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + '</div><div class="noi">' +
       '<div class="ten-hd">' + esc(x.hd) + '</div>' +
       (coTenKhach ? '<div class="ai"><b>' + esc(x.khach) + '</b> · ' + esc(x.phong || '?') + ' · ' + esc(x.pax || 1) + ' khách</div>' : '') +
-      '<div class="chips">' + (team === 'le_tan' || !coTenKhach ? '<span class="chip team-' + t.id + '">' + t.icon + ' ' + t.ten + '</span>' : '') +
+      '<div class="chips">' + (team === 'le_tan' || !coTenKhach ? '<span class="chip team-' + t.id + '">' + t.icon + ' ' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' +
       (doi ? '<div class="doi-moi">↻ Mới đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '') + ' ' + esc(x.suaLuc.slice(-5)) + '</div>' : '') +
       (x.ghiChu ? '<div class="ghi">📝 ' + esc(x.ghiChu) + '</div>' : '') +
@@ -263,7 +265,7 @@
       const k = m[x.ma] || (m[x.ma] = { ma: x.ma, ten: x.khach, phong: x.phong, pax: x.pax, tu: x.ngay, den: x.ngay, tong: 0, xong: 0 });
       if (x.ngay < k.tu) k.tu = x.ngay;
       if (x.ngay > k.den) k.den = x.ngay;
-      if (x.tt !== 'Huỷ') { k.tong++; if (x.tt === 'Đã làm') k.xong++; }
+      if (x.tt !== 'Huỷ' && !rieng(x.team)) { k.tong++; if (x.tt === 'Đã làm') k.xong++; }
     });
     return Object.values(m).filter((k) => k.den >= homNay()).sort((a, b) => a.tu.localeCompare(b.tu));
   }

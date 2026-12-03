@@ -254,6 +254,8 @@ const TIEU_DE_LICH = ['ID', 'Mã booking', 'Khách', 'Phòng', 'Số khách', 'N
   'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc'];
 const SO_COT_LICH = TIEU_DE_LICH.length;
 const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, khach: 1 };   // khach = dòng "Thông tin khách"
+// Yoga: lớp theo lịch tháng, giáo viên yoga riêng phụ trách → chỉ để xem, không thông báo, không đăng ký máy.
+const TEAM_RIENG = { yoga: 1 };
 const TT_HOP_LE = { 'Chưa làm': 1, 'Đã làm': 1, 'Huỷ': 1 };
 
 function tabLich_() {
@@ -512,7 +514,7 @@ function docThietBi_() {
 function dangKyThietBi_(b) {
   const token = String(b.token || ''), team = String(b.team || '');
   if (!/^[\w:.\-]{20,4096}$/.test(token)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Mã thiết bị không hợp lệ.' };
-  if (!TEAM_HOP_LE[team] || team === 'khach') return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
+  if (!TEAM_HOP_LE[team] || team === 'khach' || TEAM_RIENG[team]) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
   return voiKhoa_(function () {
     const t = tabTb_();
     const so = timToken_(t, token) || t.getLastRow() + 1;
@@ -597,14 +599,14 @@ function tinThayDoi_(moi, tatCa) {
     if (x.team === 'khach') {
       if (!x.thayDoi) {   // vừa chốt lịch
         const teams = {};
-        tatCa.forEach(function (v) { if (v.ma === x.ma && v.team !== 'khach' && v.tt !== 'Huỷ' && v.ngay >= hom && v.ngay <= den) teams[v.team] = 1; });
+        tatCa.forEach(function (v) { if (v.ma === x.ma && v.team !== 'khach' && !TEAM_RIENG[v.team] && v.tt !== 'Huỷ' && v.ngay >= hom && v.ngay <= den) teams[v.team] = 1; });
         Object.keys(teams).forEach(function (tm) { tin.push({ team: tm, chu: '📋 Lịch mới: ' + x.khach + (x.phong ? ' (' + x.phong + ')' : '') }); });
       } else {
         tin.push({ team: '*', chu: '📝 ' + x.khach + ': sửa thông tin khách' });
       }
       return;
     }
-    if (!x.thayDoi) return;   // dòng tạo lúc chốt → đã báo bằng "Lịch mới"
+    if (!x.thayDoi || TEAM_RIENG[x.team]) return;   // dòng tạo lúc chốt → đã báo bằng "Lịch mới"; yoga không báo
     if (!((x.ngay >= hom && x.ngay <= den) || /Đổi ngày/.test(x.thayDoi))) return;
     const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
     tin.push({ team: x.team, chu: '↻ ' + x.khach + ' · ' + ngay + ' ' + (x.gio || '') + ' ' + x.hd + ': ' + x.thayDoi });

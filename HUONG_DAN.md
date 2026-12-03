@@ -5,7 +5,7 @@ Hai app web (PWA), lưu được ra màn hình iPhone/Android như app thật, d
 | App | Link | Ai dùng | Làm được gì |
 |---|---|---|---|
 | **Naia 4D Retreat** (Quản lý, màu coral) | `…/naia-retreat/` | sales + lễ tân | lịch retreat, phòng, itinerary, **chốt / sửa lịch thực tế** |
-| **Naia Vận hành** (màu xanh ngọc) | `…/naia-retreat/van-hanh/` | Spa, Yoga, Bếp, Lễ tân | xem việc hôm nay / ngày mai, lịch từng khách, thay đổi, bấm **"Đã làm"** |
+| **Naia Vận hành** (màu xanh ngọc) | `…/naia-retreat/van-hanh/` | Spa, Bếp, Lễ tân | xem việc hôm nay / ngày mai, lịch từng khách, thay đổi, bấm **"Đã làm"** |
 
 Mỗi app có **mã PIN riêng**. PIN Vận hành không mở được app Quản lý.
 Tab **4D Retreat** chỉ được **đọc**, app không sửa. Chỉ hiện: Status, Check in/out, Retreat, Nơi ở, Tên khách, Pax, Remark.
@@ -21,7 +21,7 @@ Email, số điện thoại, tiền **không** được gửi về app (số đi
    - Google hỏi quyền: **Xem lại quyền** → chọn tài khoản → **Nâng cao (Advanced)** → **Đi tới … (không an toàn)** → **Cho phép**.
    - (Báo "không an toàn" vì script do bạn tự viết, chưa qua Google duyệt — bình thường.)
    Làm tương tự với **PIN Vận hành**: sửa dòng `const MA_PIN_VAN_HANH = '000000';` (phải khác PIN Quản lý),
-   Lưu, chọn hàm `datPinVanHanh` → **Chạy**. Đưa PIN này cho team Spa / Yoga / Bếp / Lễ tân.
+   Lưu, chọn hàm `datPinVanHanh` → **Chạy**. Đưa PIN này cho team Spa / Bếp / Lễ tân.
 6. (Không bắt buộc) đổi lại `MA_PIN_MOI`, `MA_PIN_VAN_HANH` thành `'000000'` rồi Lưu, để mã PIN không nằm trong code.
 7. Bấm **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)** → bánh răng → **Ứng dụng web (Web app)**:
    - Thực thi với tư cách (Execute as): **Tôi (Me)**
@@ -83,6 +83,9 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
   - Ô **Thông tin khách cho team**: ăn uống, sức khoẻ, yêu cầu (lấy từ phần Team briefing của itinerary; không lấy số điện thoại).
   - Team được xếp tự động theo từ khoá: massage, scrub, foot bath… → Spa; yoga, meditation, sound healing… → Yoga;
     breakfast, lunch, dinner… → Bếp; còn lại → Lễ tân. Sai thì sửa team trong hộp sửa.
+  - **Yoga** (yoga, meditation, sound healing, breathwork…): lớp yoga xếp theo lịch tháng, do team giáo viên yoga riêng phụ trách,
+    **không thuộc app Vận hành**. Hoạt động yoga vẫn nằm trong lịch thực tế của khách (để lễ tân biết khách có lớp lúc mấy giờ),
+    nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ dạng `14:30`).
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
@@ -93,16 +96,16 @@ Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang v
 
 Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cuối. Lần đầu: nhập **PIN Vận hành**, chọn team (đổi lại bằng nút team trên cùng).
 
-- **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có tên khách, phòng, số khách, lưu ý (Spa/Yoga: sức khoẻ; Bếp: ăn uống),
+- **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có tên khách, phòng, số khách, lưu ý (Spa: sức khoẻ; Bếp: ăn uống),
   ghi chú của lễ tân. Việc vừa bị đổi có viền cam + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
   Làm xong bấm **"Bấm khi đã làm xong"** → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý.
 - **Bếp:** đầu trang có số suất từng bữa (sáng / trưa / tối) + ăn kiêng của từng khách.
-- **Lễ tân** thấy việc của mọi team.
+- **Lễ tân** thấy việc của mọi team (trừ lớp yoga). Màn **Khách** vẫn hiện lớp yoga của khách để xem, ghi "giáo viên phụ trách".
 - **Khách:** danh sách khách đã chốt lịch + tiến độ; bấm để xem dòng thời gian từng ngày.
 - **Thay đổi:** mọi thay đổi trong 24 giờ qua (chấm đỏ trên thanh dưới = có thay đổi mới chưa xem). Nút **Copy tin nhắn Zalo**
   để dán vào nhóm Zalo của team.
 - App tự tải lại mỗi 3 phút khi đang mở. Team **không sửa được lịch**, chỉ đánh dấu Đã làm.
-- **Thông báo điện thoại** 🔔: khi lễ tân / sales đổi lịch, điện thoại của team đó tự báo (không cần mở app).
+- **Thông báo điện thoại** 🔔 (dùng được trên cả iPhone và Android): khi lễ tân / sales đổi lịch, điện thoại của team đó tự báo (không cần mở app).
   Bật ở ô **"Bật thông báo"** đầu màn Hôm nay (hoặc nút 🔕 trên cùng) → **Cho phép**. Cần làm phần
   "Cài thông báo (Firebase)" bên dưới một lần trước.
   - **iPhone:** cần iOS 16.4 trở lên và phải mở app **từ icon trên màn hình chính** (mở trong Safari không nhận được).

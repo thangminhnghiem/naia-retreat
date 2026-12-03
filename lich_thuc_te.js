@@ -90,7 +90,7 @@
     const m = nhomTheoNgay(banNhap.hoatDong);
     let h = '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3>' +
       '<p>Bấm <b>Chốt lịch</b> khi khách check-in. Lịch dưới đây (lấy từ <b>' + esc(banNhap.nguon) + '</b>) sẽ được chép thành lịch thực tế ' +
-      'để team Spa, Yoga, Bếp, Lễ tân xem trong app <b>Naia Vận hành</b>. Itinerary gửi khách vẫn giữ nguyên.</p>' +
+      'để team Spa, Bếp, Lễ tân xem trong app <b>Naia Vận hành</b> (lớp yoga chỉ hiện để xem, giáo viên yoga xếp riêng). Itinerary gửi khách vẫn giữ nguyên.</p>' +
       '<p class="chu-mo">Sau khi chốt, sửa được từng hoạt động (dời giờ, đổi, huỷ, thêm).</p>' +
       '<label class="truong" style="margin-top:10px">Tên bạn (ghi vào lịch sử sửa)<input id="o-ten" type="text" maxlength="40" placeholder="VD: Lan lễ tân" value="' + esc(layTen(false)) + '"></label>' +
       '<button class="nut-chinh" id="nut-chot" style="width:100%">Chốt lịch (' + banNhap.hoatDong.length + ' hoạt động)</button></div>';
@@ -172,7 +172,7 @@
 
   // ---------- Hộp sửa / thêm ----------
   const hop = $('#hop');
-  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.icon + ' ' + t.ten + '</option>').join('');
+  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.icon + ' ' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) $('#f-team').value = L.teamCua($('#f-hd').value); });
 
   function moHop(x, ngay) {

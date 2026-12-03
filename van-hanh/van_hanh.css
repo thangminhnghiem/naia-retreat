@@ -13,6 +13,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
 .chon-team button span { font-size: 30px; }
+.chon-team button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .chon-team button small { font-weight: 400; color: var(--mo); font-size: 12px; }
 
 .nut-team {
