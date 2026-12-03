@@ -112,7 +112,7 @@
     try {
       let kq;
       if (DEMO) {
-        kq = { ok: true, capNhat: new Date().toISOString(), dong: duLieuDemo() };
+        kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()) };
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -185,14 +185,33 @@
   });
 
   // Nút "Tạo itinerary" trên thẻ khách: chuyển thông tin booking sang app itinerary (qua sessionStorage, không qua URL).
-  $('#noi-dung').addEventListener('click', (e) => {
-    const nut = e.target.closest('[data-itin]');
+  function thongTinBooking(k) {
+    return { hang: k.hang, ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, pax: k.pax, vao: k.vao, ra: k.ra,
+      retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu };
+  }
+  $('#noi-dung').addEventListener('click', async (e) => {
+    const nutTao = e.target.closest('[data-itin]'), nutMo = e.target.closest('[data-mo-itin]');
+    const nut = nutTao || nutMo;
     if (!nut || !duLieu) return;
-    const k = duLieu.dong.find((x) => String(x.hang) === nut.dataset.itin);
+    const k = duLieu.dong.find((x) => String(x.hang) === (nutTao ? nut.dataset.itin : nut.dataset.moItin));
     if (!k) return;
-    sessionStorage.setItem('naia-booking-moi', JSON.stringify({ hang: k.hang, ten: k.ten, pax: k.pax, vao: k.vao, ra: k.ra,
-      retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu }));
-    location.href = 'itinerary/retreat.html';
+    if (nutTao) {
+      sessionStorage.setItem('naia-booking-moi', JSON.stringify(thongTinBooking(k)));
+      location.href = 'itinerary/retreat.html';
+      return;
+    }
+    // Mở itinerary đã lưu: tải từ Google rồi chuyển sang trang itinerary.
+    const chuCu = nut.textContent;
+    nut.disabled = true; nut.textContent = 'Đang tải…';
+    try {
+      const kq = await NaiaKetNoi.goi({ action: 'docItin', ma: (k.itin && k.itin.ma) || k.ma, hang: k.hang, vao: k.vao });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không tải được itinerary.');
+      sessionStorage.setItem('naia-itin-mo', JSON.stringify({ booking: thongTinBooking(k), duLieu: kq.duLieu, capNhat: kq.capNhat }));
+      location.href = 'itinerary/retreat.html';
+    } catch (loi) {
+      alert('Không mở được itinerary: ' + loi.message);
+      nut.disabled = false; nut.textContent = chuCu;
+    }
   });
 
   // ---------- Vẽ ----------
@@ -219,8 +238,20 @@
         (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
       '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
-      (!k.huy && k.vao && k.ra && k.ra >= homNay() ? '<button class="nut-itin" data-itin="' + k.hang + '">✎ Tạo itinerary</button>' : '') +
+      oItin(k) +
       '</article>';
+  }
+
+  // Trạng thái itinerary của booking chưa kết thúc: đã lưu → nút Mở; chưa → nút Tạo (cảnh báo nếu khách đến trong 7 ngày).
+  function oItin(k) {
+    if (k.huy || !k.vao || !k.ra || k.ra < homNay()) return '';
+    if (k.itin) {
+      return '<div class="itin co"><span>✓ Có itinerary · lưu ' + esc(k.itin.capNhat) + '</span>' +
+        '<button class="nut-itin" data-mo-itin="' + k.hang + '">Mở itinerary</button></div>';
+    }
+    const gan = soDem(homNay(), k.vao) <= 7;
+    return '<div class="itin' + (gan ? ' thieu' : '') + '"><span>' + (gan ? '⚠ Chưa có itinerary' : 'Chưa có itinerary') + '</span>' +
+      '<button class="nut-itin" data-itin="' + k.hang + '">✎ Tạo itinerary</button></div>';
   }
 
   // Dòng gọn: cột ngày bên trái, tên + retreat bên phải.
@@ -254,8 +285,10 @@
     const conLai = toi.filter((k) => !k.huy);
 
     const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
+    const thieuItin = hopLe().filter((k) => !k.huy && !k.itin && k.vao >= hn && k.vao <= tuan);
     let html = baoLoiNgay() +
       (soTrung ? '<p class="bao bao-loi" style="margin:0 0 12px" data-di-phong>⚠ ' + soTrung + ' chỗ trùng phòng. Bấm để xem màn Phòng.</p>' : '') +
+      (thieuItin.length ? '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + thieuItin.length + ' booking đến trong 7 ngày tới chưa có itinerary: ' + thieuItin.map((k) => esc(k.ten)).join(', ') + '.</p>' : '') +
       (soChuaXep ? '<p class="bao" style="margin:0 0 12px" data-di-phong>' + soChuaXep + ' booking chưa xếp phòng (chỉ ghi SPA). Bấm để xem.</p>' : '') +
       '<div class="tong">' +
       '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +

@@ -173,6 +173,7 @@ input:focus,textarea:focus{border-color:var(--focus)}
       <nav class="toolbar" aria-label="Switch tool" style="margin-top:10px;gap:10px"><a href="../" style="color:var(--accent);font-weight:600">← Lịch retreat</a><span style="color:var(--muted)">·</span><a href="./" style="color:var(--accent)">Home</a><span style="color:var(--muted)">·</span><a href="retreat.html" style="color:var(--accent);font-weight:400">Retreat itinerary</a><span style="color:var(--muted)">·</span><a href="mini.html" style="color:var(--accent)">Mini-Retreat</a></nav>
       <p class="lead">Edit the form and the poster updates as you type. Your work is kept in this browser until you start a new one.</p>
     </div>
+    <div id="itin-booking"></div>
     <div class="toolbar" id="presets"></div>
     <div id="tpl-mount"></div>
     <p class="status" id="reset-note" aria-live="polite"></p>
@@ -198,6 +199,8 @@ input:focus,textarea:focus{border-color:var(--focus)}
 </div>
 
 <script>window.ampm=s=>String(s==null?"":s).replace(/(\d)\s*([AaPp])\.?\s*[Mm]\.?(?![A-Za-z])/g,(m,d,x)=>d+x.toLowerCase()+"m");window.ampmPoster=el=>{if(!el)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=ampm(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}};</script>
+<script src="../config.js"></script>
+<script src="../ket_noi.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -279,6 +282,24 @@ if(!state||!Array.isArray(state.days)||!state.pkg) state=PRESETS[0].make();
 function withMap(o){if(o.mapUrl===undefined||/^https:\/\/www\.google\.com\/maps\/search\//.test(o.mapUrl))o.mapUrl=MAP_URL;if(o.mapLabel===undefined)o.mapLabel=MAP_LABEL;return o}
 withMap(state);
 
+function dauVet(s){const c=JSON.parse(JSON.stringify(s));delete c.booking;const x=JSON.stringify(c);let h=0;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return x.length+":"+h}
+
+/* ---------- Mở itinerary đã lưu trên Google (từ app lịch) ---------- */
+(function(){
+  let m=null;
+  try{m=JSON.parse(sessionStorage.getItem('naia-itin-mo')||'null');sessionStorage.removeItem('naia-itin-mo');}catch(e){m=null}
+  if(!m||!m.duLieu||!m.booking)return;
+  let s;try{s=JSON.parse(m.duLieu)}catch(e){alert('The saved itinerary could not be read.');return}
+  if(!s||!Array.isArray(s.days)||!s.pkg)return;
+  const cu=state&&state.booking;
+  const dangSoanKhac=localStorage.getItem(KEY)&&(!(cu&&cu.ma===m.booking.ma)||cu.banLuu!==dauVet(state));
+  if(dangSoanKhac&&!confirm('Open the saved itinerary for '+m.booking.ten+'?\nThe itinerary you were editing on this device will be replaced.'))return;
+  s.booking=Object.assign({},m.booking,{luuLuc:m.capNhat,banLuu:null});
+  state=withMap(s);
+  state.booking.banLuu=dauVet(state);
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+})();
+
 /* ---------- Tạo từ booking (app lịch Naia Retreat) ---------- */
 (function(){
   let b=null;
@@ -321,7 +342,7 @@ withMap(state);
   pkg.tiles[0]=T(n+(n===1?' day':' days'),'Yoga, spa & healthy meals');
   state=withMap({...base,title:first+"'s Wellness Retreat",date:range,days,pkg,
     guest:{name:full,pax:String(b.pax||''),room:String(b.noiO||''),requests:String(b.ghiChu||'')},
-    booking:{hang:b.hang,vao:b.vao,ra:b.ra}});
+    booking:{hang:b.hang,ma:b.ma||NaiaKetNoi.maBooking(b.vao,b.ten),ten:b.ten,vao:b.vao,ra:b.ra,luuLuc:null,banLuu:null}});
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 })();
 if(state.address==='18/2 Le Thanh Tong, Cam Chau, Hoi An')state.address=ADDRESS;
@@ -651,7 +672,7 @@ function initTemplates(cfg){ // cfg: {tool, getState(), applyState(obj), mount}
 }
 
 initTemplates({tool:'retreat',mount:document.getElementById('tpl-mount'),getState:()=>{const c=JSON.parse(JSON.stringify(state));delete c.guest;return c},
-  applyState:obj=>{const g=state.guest;state=withMap(obj);if(g)state.guest=g;openSet=new Set(['head']);changed(true)}});
+  applyState:obj=>{const g=state.guest,bk=state.booking;state=withMap(obj);if(g)state.guest=g;if(bk)state.booking=bk;openSet=new Set(['head']);changed(true)}});
 /* ---------- Team briefing: internal guest info + Zalo messages for each team ----------
    Guest info is saved with the itinerary but never printed on the guest's PDF/PNG,
    and it is left out when the itinerary is saved as a template. */
@@ -758,6 +779,47 @@ function initOps(cfg){ // cfg: {mount, getState(), save(), header(), items() -> 
 initOps({mount:document.getElementById('ops-mount'),getState:()=>state,save:()=>save(),
   header:()=>({title:state.title,date:state.date}),
   items:()=>state.days.flatMap((d,i)=>d.rows.filter(r=>r.time||r.text).map(r=>({day:d.label||('Day '+(i+1)),time:r.time,text:r.text})))});
+
+/* ---------- Lưu itinerary lên Google, gắn với booking ---------- */
+(function initLuuGoogle(){
+  const mount=document.getElementById('itin-booking');
+  const css=document.createElement('style');
+  css.textContent='.ib{border:1px solid #E9654F;background:#FFF4F0;border-radius:14px;padding:12px 14px;margin:4px 0 6px;font-size:14px;color:#3A2622}'
+    +'.ib b{font-weight:600}.ib .ib-hang{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}'
+    +'.ib button{background:#E9654F;color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}'
+    +'.ib button:disabled{opacity:.6;cursor:default}.ib .ib-tt{color:#8A6F69;font-size:13px}.ib .ib-tt.can{color:#B5203D;font-weight:600}'
+    +'.ib .ib-tt.ok{color:#1F9184;font-weight:600}';
+  document.head.append(css);
+  let dangLuu=false,thongBao='';
+  const fmt=s=>{if(!s)return'?';const p=s.split('-');return (+p[2])+'/'+(+p[1])};
+  function ve(){
+    const bk=state&&state.booking;
+    if(!bk||!bk.ma){mount.innerHTML='';return}
+    const daoi=bk.banLuu!==dauVet(state);
+    const tt=dangLuu?'Đang lưu…':thongBao?thongBao:!bk.luuLuc?'Chưa lưu lên Google':daoi?'Có thay đổi chưa lưu':'Đã lưu lúc '+bk.luuLuc;
+    const lop=dangLuu?'':(!bk.luuLuc||daoi)&&!thongBao?'can':(thongBao?'can':'ok');
+    mount.innerHTML='<div class="ib">Itinerary của booking <b></b> · '+fmt(bk.vao)+' → '+fmt(bk.ra)
+      +'<div class="ib-hang"><button type="button" id="ib-luu">Lưu lên Google</button><span class="ib-tt '+lop+'" id="ib-tt"></span></div></div>';
+    mount.querySelector('b').textContent=bk.ten||'';
+    mount.querySelector('#ib-tt').textContent=tt;
+    const nut=mount.querySelector('#ib-luu');nut.disabled=dangLuu;nut.onclick=luu;
+  }
+  async function luu(){
+    const bk=state.booking;dangLuu=true;thongBao='';ve();
+    try{
+      const ban=JSON.parse(JSON.stringify(state));delete ban.booking;
+      const kq=await NaiaKetNoi.goi({action:'luuItin',booking:{ma:bk.ma,hang:bk.hang,ten:bk.ten,vao:bk.vao,ra:bk.ra},duLieu:JSON.stringify(ban)});
+      if(!kq.ok)throw new Error(kq.thongBao||'Không lưu được');
+      bk.luuLuc=kq.capNhat;bk.banLuu=dauVet(state);save();
+    }catch(e){thongBao='Lỗi: '+e.message+(navigator.onLine?'':' (mất mạng)')}
+    dangLuu=false;ve();
+  }
+  let hen;
+  new MutationObserver(()=>{clearTimeout(hen);hen=setTimeout(()=>{thongBao='';ve()},250)}).observe(document.getElementById('poster'),{childList:true,subtree:true,characterData:true});
+  document.addEventListener('input',()=>{clearTimeout(hen);hen=setTimeout(()=>{thongBao='';ve()},400)});
+  window.addEventListener('beforeunload',e=>{const bk=state&&state.booking;if(bk&&bk.ma&&bk.banLuu!==dauVet(state)){e.preventDefault();e.returnValue=''}});
+  ve();
+})();
 
 renderForm();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderPoster);

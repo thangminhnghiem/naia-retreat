@@ -21,6 +21,7 @@ Email, số điện thoại, tiền **không** được gửi về app (số đi
 8. Gửi URL đó cho Claude (hoặc tự dán vào `config.js` trên GitHub, xem Bước 3).
 
 Đổi PIN sau này: sửa `MA_PIN_MOI`, Lưu, chạy lại `datPin`. Không cần triển khai lại.
+Từ bản có itinerary (chặng 2), script dùng cả `doGet` (đọc lịch) và `doPost` (lưu / mở itinerary) — chỉ cần 1 lần triển khai, 1 URL.
 Sửa code Apps Script thì phải **Triển khai → Quản lý triển khai → bút chì → Phiên bản: Phiên bản mới → Triển khai** (URL giữ nguyên).
 
 ## Bước 2 — Lưu app ra màn hình điện thoại
@@ -57,7 +58,13 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 - **Itinerary** (app Naia Itinerary gộp vào, thư mục `itinerary/`): tạo lịch trình cho khách, xuất PNG/PDF,
   copy tin nhắn Zalo cho team Spa / Yoga / Bếp / Lễ tân. Trên mỗi thẻ khách chưa kết thúc có nút
   **✎ Tạo itinerary** → mở itinerary đã điền sẵn tên, ngày (Day 1 · Mon 7 Dec…), số ngày, số khách, phòng,
-  Remark. Itinerary vẫn chỉ lưu trên máy đang soạn (chặng 2 mới lưu lên Google).
+  Remark.
+  - Trong trang itinerary có khung **"Lưu lên Google"**: bấm để lưu itinerary vào tab **Itinerary** của Google Sheet
+    (tự tạo lần đầu, mỗi booking 1 dòng; lưu lại thì ghi đè). Khung báo "Chưa lưu" / "Có thay đổi chưa lưu" / "Đã lưu lúc…".
+  - Thẻ khách hiện **✓ Có itinerary · lưu lúc…** + nút **Mở itinerary** (ai trong team cũng mở được, trên máy nào cũng được),
+    hoặc **⚠ Chưa có itinerary** (đỏ nếu khách đến trong 7 ngày tới). Màn Sắp tới báo booking 7 ngày tới chưa có itinerary.
+  - Itinerary nối với booking bằng **ngày đến + tên khách**; đổi tên khách trong Sheet vẫn khớp (dò thêm theo số hàng + ngày đến).
+  - Đừng sửa tay cột "Dữ liệu itinerary" trong tab Itinerary.
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.
