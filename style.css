@@ -72,7 +72,7 @@ main { padding: 12px 16px calc(92px + var(--duoi)); max-width: 720px; margin: 0 
 
 /* Thanh dưới */
 .thanh-duoi {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--the); border-top: 1px solid var(--vien); padding-bottom: var(--duoi);
 }
 .thanh-duoi button {
@@ -267,3 +267,9 @@ i.o-trung { display: inline-block; width: 14px; height: 8px; border-radius: 3px;
 .dau { background: var(--chinh); color: var(--chu-tren-chinh); border-bottom: 0; }
 .dau .phu { color: color-mix(in srgb, var(--chu-tren-chinh) 80%, transparent); }
 .dau .nut-tron { background: color-mix(in srgb, var(--chu-tren-chinh) 16%, transparent); border-color: transparent; color: var(--chu-tren-chinh); }
+/* Nút tạo itinerary trên thẻ khách */
+.nut-itin {
+  margin-top: 10px; border: 1px solid var(--chinh); background: transparent; color: var(--chinh);
+  border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 650;
+}
+.nut-itin:active { background: var(--chinh); color: var(--chu-tren-chinh); }

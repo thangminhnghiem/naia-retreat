@@ -1,11 +1,13 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v4';
+const PHIEN_BAN = 'naia-v5';
 const TEP = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'itinerary/', 'itinerary/index.html', 'itinerary/retreat.html', 'itinerary/mini.html',
 ];
+const CDN = 'https://cdnjs.cloudflare.com/';   // thư viện xuất PNG/PDF của itinerary
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(PHIEN_BAN).then((c) => c.addAll(TEP.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -19,11 +21,18 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Tệp của app: lấy bản mới trên mạng trước, mất mạng thì dùng bản đã lưu.
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // no-cache: luôn hỏi lại máy chủ (tránh trình duyệt giữ config.js / app.js cũ tới 10 phút).
+  // Thư viện CDN: dùng bản đã lưu, chưa có thì tải rồi lưu.
+  if (e.request.url.startsWith(CDN)) {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
+      const ban = r.clone(); caches.open(PHIEN_BAN).then((c) => c.put(e.request, ban)); return r;
+    })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+  // Tệp của app: lấy bản mới trên mạng trước (no-cache: luôn hỏi lại máy chủ), mất mạng thì dùng bản đã lưu.
   const layMoi = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache' });
   e.respondWith(
     layMoi

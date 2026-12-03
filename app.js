@@ -178,7 +178,21 @@
   });
 
   document.querySelectorAll('.thanh-duoi button').forEach((b) => {
-    b.addEventListener('click', () => { man = b.dataset.man; ve(); window.scrollTo(0, 0); });
+    b.addEventListener('click', () => {
+      if (b.dataset.man === 'itinerary') { location.href = 'itinerary/'; return; }
+      man = b.dataset.man; ve(); window.scrollTo(0, 0);
+    });
+  });
+
+  // Nút "Tạo itinerary" trên thẻ khách: chuyển thông tin booking sang app itinerary (qua sessionStorage, không qua URL).
+  $('#noi-dung').addEventListener('click', (e) => {
+    const nut = e.target.closest('[data-itin]');
+    if (!nut || !duLieu) return;
+    const k = duLieu.dong.find((x) => String(x.hang) === nut.dataset.itin);
+    if (!k) return;
+    sessionStorage.setItem('naia-booking-moi', JSON.stringify({ hang: k.hang, ten: k.ten, pax: k.pax, vao: k.vao, ra: k.ra,
+      retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu }));
+    location.href = 'itinerary/retreat.html';
   });
 
   // ---------- Vẽ ----------
@@ -205,6 +219,7 @@
         (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
       '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
+      (!k.huy && k.vao && k.ra && k.ra >= homNay() ? '<button class="nut-itin" data-itin="' + k.hang + '">✎ Tạo itinerary</button>' : '') +
       '</article>';
   }
 

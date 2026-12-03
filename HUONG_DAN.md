@@ -54,6 +54,10 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
   - **Phòng trống 60 ngày tới** của SPA - LÚA và SPA - TRƯỚC.
   - Cách ghi Nơi ở: `SPA - LÚA`, `SPA - TRƯỚC` (viết `SPA-LÚA`, `SPA- LÚA` cũng được).
     Thêm phòng đơn mới: sửa dòng `PHONG_DON` đầu file `app.js`.
+- **Itinerary** (app Naia Itinerary gộp vào, thư mục `itinerary/`): tạo lịch trình cho khách, xuất PNG/PDF,
+  copy tin nhắn Zalo cho team Spa / Yoga / Bếp / Lễ tân. Trên mỗi thẻ khách chưa kết thúc có nút
+  **✎ Tạo itinerary** → mở itinerary đã điền sẵn tên, ngày (Day 1 · Mon 7 Dec…), số ngày, số khách, phòng,
+  Remark. Itinerary vẫn chỉ lưu trên máy đang soạn (chặng 2 mới lưu lên Google).
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.
