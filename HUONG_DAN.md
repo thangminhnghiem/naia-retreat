@@ -45,6 +45,15 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
   Cuối trang: danh sách khách đang ở (bấm để mở). Báo các dòng có ngày ghi sai trong Sheet.
 - **Lịch tháng:** ô viền xanh + số `+2` = ngày có khách đến; số nhỏ màu xanh dương = số khách ở đêm đó;
   chấm cam = có khách đi. Bấm một ngày → xem khách đến / đang ở / đi ngày đó. Dưới cùng: mọi booking đến trong tháng.
+- **Phòng** (thay cho tab Naia Spa House, tính từ cột **Nơi ở** của tab 4D Retreat):
+  - Bảng: mỗi phòng 1 hàng, thanh tên khách kéo từ ngày đến tới ngày đi; vuốt ngang hoặc ‹ › để xem tiếp.
+    Bấm thanh → xem chi tiết booking.
+  - **Trùng phòng:** 2 booking cùng phòng `SPA - LÚA` hoặc `SPA - TRƯỚC` chồng đêm nhau → thanh đỏ + cảnh báo
+    (màn Sắp tới cũng báo). KA, NAIA MỚI có nhiều phòng nên không báo trùng.
+  - **Chưa xếp phòng:** booking sắp tới chỉ ghi `SPA` (chưa rõ LÚA hay TRƯỚC) hoặc để trống Nơi ở.
+  - **Phòng trống 60 ngày tới** của SPA - LÚA và SPA - TRƯỚC.
+  - Cách ghi Nơi ở: `SPA - LÚA`, `SPA - TRƯỚC` (viết `SPA-LÚA`, `SPA- LÚA` cũng được).
+    Thêm phòng đơn mới: sửa dòng `PHONG_DON` đầu file `app.js`.
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.

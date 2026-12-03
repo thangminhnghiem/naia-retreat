@@ -46,10 +46,53 @@
     return /HUỶ|HỦY|HUỲ/.test((k.ten || '') + ' ' + (k.ghiChu || '')) || /cancel|huỷ|hủy/i.test(k.status || '');
   }
   function soKhach(k) { const n = parseInt(k.pax, 10); return n > 0 ? n : 1; }
-  function chuanHoa(ds) {
-    return ds.map((k) => Object.assign({}, k, { huy: laHuy(k) }));
+  // ---------- Phòng ----------
+  // Phòng chỉ nhận 1 booking một lúc (Naia Spa House). Nơi khác (KA, NAIA MỚI…) có nhiều phòng → không báo trùng.
+  const PHONG_DON = ['SPA - LÚA', 'SPA - TRƯỚC'];
+  const NGAY_XEM_PHONG = 60;   // số ngày tới để tìm phòng trống
+
+  // "SPA- LÚA " / "SPA-LÚA" → "SPA - LÚA"; "KA mỗi ng 1p riêng…" → "KA"; "KA-Deluxe" → "KA - DELUXE".
+  function tenPhong(noiO) {
+    let s = String(noiO || '').split('\n')[0].toUpperCase().replace(/\s*-\s*/g, ' - ').replace(/\s+/g, ' ').trim();
+    if (/^KA\b/.test(s) && !/^KA - /.test(s)) s = 'KA';
+    return s;
   }
+  function chuaXepPhong(k) { return !k.phong || k.phong === 'SPA'; }
+
+  function chuanHoa(ds) {
+    return ds.map((k) => Object.assign({}, k, { huy: laHuy(k), phong: tenPhong(k.noiO) }));
+  }
+  function docBanLuu(s) { const d = JSON.parse(s); d.dong = chuanHoa(d.dong); return d; }
   function hopLe() { return duLieu ? duLieu.dong.filter((k) => k.vao && k.ra) : []; }
+  function conHieuLuc() { const hn = homNay(); return hopLe().filter((k) => !k.huy && k.ra > hn); }
+
+  // Các cặp booking cùng phòng đơn chồng đêm nhau (chỉ xét booking chưa kết thúc).
+  function trungPhong() {
+    const kq = [];
+    PHONG_DON.forEach((p) => {
+      const ds = conHieuLuc().filter((k) => k.phong === p).sort((a, b) => a.vao.localeCompare(b.vao));
+      for (let i = 0; i < ds.length; i++) {
+        for (let j = i + 1; j < ds.length && ds[j].vao < ds[i].ra; j++) kq.push({ phong: p, a: ds[i], b: ds[j] });
+      }
+    });
+    return kq;
+  }
+
+  // Khoảng đêm còn trống của mỗi phòng đơn, từ hôm nay tới NGAY_XEM_PHONG ngày sau.
+  function phongTrong() {
+    const hn = homNay(), het = congNgay(hn, NGAY_XEM_PHONG);
+    return PHONG_DON.map((p) => {
+      const ds = conHieuLuc().filter((k) => k.phong === p).sort((a, b) => a.vao.localeCompare(b.vao));
+      const trong = [];
+      let tu = hn;
+      ds.forEach((k) => {
+        if (k.vao > tu) trong.push([tu, k.vao < het ? k.vao : het]);
+        if (k.ra > tu) tu = k.ra;
+      });
+      if (tu < het) trong.push([tu, het]);
+      return { phong: p, trong: trong.filter(([a, b]) => a < b && a < het) };
+    });
+  }
 
   function theoNgay(d) {
     const kq = { vao: [], o: [], ra: [] };
@@ -85,7 +128,7 @@
       return true;
     } catch (e) {
       const cu = localStorage.getItem(KHOA_DL);
-      if (cu && !duLieu) duLieu = JSON.parse(cu);
+      if (cu && !duLieu) duLieu = docBanLuu(cu);
       caCu = !!duLieu;
       if (!imLang || !duLieu) {
         $('#bao-loi').textContent = duLieu
@@ -195,7 +238,10 @@
     const dangO = ds.filter((k) => k.vao < hn && k.ra >= hn).sort((a, b) => a.ra.localeCompare(b.ra));
     const conLai = toi.filter((k) => !k.huy);
 
+    const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
     let html = baoLoiNgay() +
+      (soTrung ? '<p class="bao bao-loi" style="margin:0 0 12px" data-di-phong>⚠ ' + soTrung + ' chỗ trùng phòng. Bấm để xem màn Phòng.</p>' : '') +
+      (soChuaXep ? '<p class="bao" style="margin:0 0 12px" data-di-phong>' + soChuaXep + ' booking chưa xếp phòng (chỉ ghi SPA). Bấm để xem.</p>' : '') +
       '<div class="tong">' +
       '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
       '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
@@ -276,6 +322,112 @@
       chiTiet + dsThang;
   }
 
+  // ---------- Phòng ----------
+  const W = 36;              // độ rộng 1 ngày trên bảng phòng (px)
+  const SO_NGAY_BANG = 42;   // số ngày hiện trên bảng
+  let phongBatDau = null;    // ngày đầu bảng (null = hôm qua)
+  let bookingChon = null;    // số hàng của booking đang bấm
+
+  function vePhong() {
+    const hn = homNay();
+    const bd = phongBatDau || congNgay(hn, -1);
+    const kt = congNgay(bd, SO_NGAY_BANG);
+    const trung = trungPhong();
+    const hangTrung = new Set(trung.flatMap((t) => [t.a.hang, t.b.hang]));
+    const ds = hopLe().filter((k) => !k.huy && k.vao < kt && k.ra > bd);
+
+    // Hàng: phòng đơn trước, rồi nơi khác, cuối cùng "Chưa xếp phòng".
+    const khac = [...new Set(ds.map((k) => k.phong).filter((p) => !PHONG_DON.includes(p) && !chuaXepPhong({ phong: p })))].sort();
+    const hang = PHONG_DON.map((p) => ({ ten: p, ds: ds.filter((k) => k.phong === p) }))
+      .concat(khac.map((p) => ({ ten: p, ds: ds.filter((k) => k.phong === p) })));
+    const chuaXep = ds.filter(chuaXepPhong);
+    if (chuaXep.length) hang.push({ ten: 'Chưa xếp phòng', ds: chuaXep, canhBao: true });
+
+    // Đầu bảng: ngày + thứ, tên tháng ở ngày 1 / cột đầu.
+    let dau = '';
+    for (let i = 0; i < SO_NGAY_BANG; i++) {
+      const s = congNgay(bd, i), d = tuIso(s);
+      dau += '<div class="bp-ngay' + (s === hn ? ' hom-nay' : '') + (d.getDay() === 0 || d.getDay() === 6 ? ' cuoi-tuan' : '') + '">' +
+        (i === 0 || d.getDate() === 1 ? '<em>T' + (d.getMonth() + 1) + '</em>' : '') +
+        '<b>' + d.getDate() + '</b><span>' + THU[d.getDay()] + '</span></div>';
+    }
+    const viTriHomNay = soDem(bd, hn);
+    const vachHomNay = viTriHomNay >= 0 && viTriHomNay < SO_NGAY_BANG
+      ? '<div class="bp-vach" style="left:' + (viTriHomNay * W) + 'px;width:' + W + 'px"></div>' : '';
+
+    let than = '';
+    hang.forEach((h) => {
+      // Xếp làn: booking chồng nhau trong cùng hàng thì xuống làn dưới.
+      const lan = [];
+      const xep = h.ds.slice().sort((a, b) => a.vao.localeCompare(b.vao)).map((k) => {
+        let l = lan.findIndex((cuoi) => cuoi <= k.vao);
+        if (l < 0) { l = lan.length; lan.push(k.ra); } else lan[l] = k.ra;
+        return { k, l };
+      });
+      const cao = Math.max(1, lan.length) * 32 + 8;
+      let thanh = '';
+      xep.forEach(({ k, l }) => {
+        const trai = Math.max(0, (soDem(bd, k.vao) + 0.5) * W);
+        const phai = Math.min(SO_NGAY_BANG * W, (soDem(bd, k.ra) + 0.5) * W);
+        thanh += '<button class="bp-thanh' + (hangTrung.has(k.hang) ? ' trung' : '') + (k.hang === bookingChon ? ' chon' : '') +
+          (k.ra <= hn ? ' qua' : '') + '" data-hang="' + k.hang + '" style="left:' + (trai + 1) + 'px;width:' + Math.max(8, phai - trai - 3) +
+          'px;top:' + (4 + l * 32) + 'px" title="' + esc(k.ten) + ' ' + ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) + '">' +
+          esc(k.ten) + '</button>';
+      });
+      than += '<div class="bp-hang' + (h.canhBao ? ' canh-bao' : '') + '" style="height:' + cao + 'px">' +
+        '<div class="bp-ten">' + esc(h.ten) + '</div>' +
+        '<div class="bp-vung" style="width:' + (SO_NGAY_BANG * W) + 'px">' + vachHomNay + thanh + '</div></div>';
+    });
+
+    const kChon = bookingChon != null ? duLieu.dong.find((k) => k.hang === bookingChon) : null;
+
+    let html = '<div class="dau-thang"><button class="nut-nho" data-dich="-14" aria-label="Lùi 2 tuần">‹</button>' +
+      '<div style="text-align:center"><h2>' + ngayNgan(bd) + ' – ' + ngayNgan(congNgay(kt, -1)) + '</h2>' +
+      (phongBatDau ? '<button class="nut-lien" data-dich="0">Về hôm nay</button>' : '<span class="phu">Vuốt ngang để xem thêm</span>') + '</div>' +
+      '<button class="nut-nho" data-dich="14" aria-label="Tới 2 tuần">›</button></div>' +
+      '<div class="bang-phong"><div class="bp-luoi" style="width:' + (SO_NGAY_BANG * W + 92) + 'px">' +
+      '<div class="bp-dau"><div class="bp-ten bp-goc">Phòng</div><div class="bp-cac-ngay">' + dau + '</div></div>' +
+      than + '</div></div>' +
+      '<div class="chu-thich"><span>Thanh = từ trưa ngày đến tới trưa ngày đi</span><span><i class="o-trung"></i> trùng phòng</span></div>' +
+      (kChon ? '<div id="chi-tiet-phong">' + theKhach(kChon, 'vao', true) + '</div>' : '<p class="phu" style="margin:0 2px">Bấm vào thanh tên khách để xem chi tiết.</p>');
+
+    // Trùng phòng
+    if (trung.length) {
+      html += '<h2 class="nhom canh-bao-chu">⚠ Trùng phòng (' + trung.length + ')</h2>' +
+        trung.map((t) => '<div class="o-trung-phong"><b>' + esc(t.phong) + '</b>' +
+          dongGon(t.a) + dongGon(t.b) + '</div>').join('');
+    }
+
+    // Chưa xếp phòng (booking SPA chưa ghi LÚA / TRƯỚC)
+    const canXep = conHieuLuc().filter(chuaXepPhong).sort((a, b) => a.vao.localeCompare(b.vao));
+    html += '<h2 class="nhom">Chưa xếp phòng (' + canXep.length + ')</h2>' +
+      (canXep.length ? canXep.map((k) => dongGon(k)).join('') : '<p class="trong">Booking nào cũng đã có phòng.</p>');
+
+    // Phòng trống
+    html += '<h2 class="nhom">Phòng trống ' + NGAY_XEM_PHONG + ' ngày tới</h2>' +
+      phongTrong().map((p) => '<div class="o-phong-trong"><b>' + esc(p.phong) + '</b>' +
+        (p.trong.length ? p.trong.map(([a, b]) => '<span class="khoang-trong">' + ngayNgan(a) + ' → ' + ngayNgan(b) +
+          ' <small>' + soDem(a, b) + ' đêm</small></span>').join('') : '<span class="phu">Kín hết</span>') + '</div>').join('') +
+      '<p class="phu" style="margin:6px 2px 0">Ngày đi của khách trước = ngày đến được của khách sau.</p>';
+    return html;
+  }
+
+  function ganPhong(nd) {
+    nd.querySelectorAll('[data-dich]').forEach((b) => b.onclick = () => {
+      const n = Number(b.dataset.dich);
+      phongBatDau = n === 0 ? null : congNgay(phongBatDau || congNgay(homNay(), -1), n);
+      ve();
+    });
+    nd.querySelectorAll('.bp-thanh').forEach((b) => b.onclick = () => {
+      const h = Number(b.dataset.hang);
+      bookingChon = bookingChon === h ? null : h;
+      const cuon = nd.querySelector('.bang-phong').scrollLeft;
+      ve();
+      nd.querySelector('.bang-phong').scrollLeft = cuon;
+      const ct = $('#chi-tiet-phong'); if (ct) ct.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
   function veTim() {
     return '<input class="o-tim" id="o-tim" type="search" placeholder="Tên khách, retreat, nơi ở…" value="' + esc(tuKhoa) + '">' +
       '<div id="kq-tim">' + ketQuaTim() + '</div>';
@@ -293,8 +445,10 @@
     if (!duLieu) return;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === man));
     const nd = $('#noi-dung');
-    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? veLich() : veTim();
+    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? veLich() : man === 'phong' ? vePhong() : veTim();
+    if (man === 'phong') ganPhong(nd);
 
+    nd.querySelectorAll('[data-di-phong]').forEach((b) => b.onclick = () => { man = 'phong'; ve(); window.scrollTo(0, 0); });
     if (man === 'lich') {
       nd.querySelectorAll('[data-thang]').forEach((b) => b.onclick = () => {
         const [y, m] = thangChon.split('-').map(Number);
@@ -327,7 +481,7 @@
       [4, 3, '4Y-New', 'SPA - LÚA', 'Hana Ví Dụ', 1, 'Đưa sân bay chiều về'],
       [9, 4, '4Y-New + 1ET', 'SPA - TRƯỚC', 'Ivan Thử', 1, ''],
       [16, 3, '4Y-New', 'SPA - LÚA', 'Julia Giả', 3, 'Nhóm 3 người'],
-      [26, 3, '4Y-New', 'NAIA MỚI', 'Kai Demo', 1, ''],
+      [26, 3, '4Y-New', 'SPA', 'Kai Demo', 1, ''],
     ];
     const ds = mau.map((m, i) => {
       const vao = congNgay(h, m[0]), ra = congNgay(vao, m[1]);
@@ -345,7 +499,7 @@
     if (!DEMO && !pin) { $('#man-pin').hidden = false; return; }
     $('#app').hidden = false;
     const cu = !DEMO && localStorage.getItem(KHOA_DL);
-    if (cu) { duLieu = JSON.parse(cu); caCu = true; veDau(); ve(); }
+    if (cu) { duLieu = docBanLuu(cu); caCu = true; veDau(); ve(); }
     if (await tai(pin || '', !!cu)) ve();
   }
 
