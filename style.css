@@ -1,17 +1,17 @@
 :root {
-  /* Be đất + nâu đất nung */
-  --nen: #f7f1e8;
-  --the: #fffaf3;
-  --chu: #2e241d;
-  --mo: #7d6e62;
-  --vien: #e8dccb;
-  --chinh: #b5643c;      /* nâu đất nung */
+  /* Coral */
+  --nen: #fff6f2;
+  --the: #ffffff;
+  --chu: #3a2622;
+  --mo: #8a6f69;
+  --vien: #f6dcd4;
+  --chinh: #e9654f;      /* coral */
   --chu-tren-chinh: #fff;
-  --chinh-nhat: #f3e4d4;
-  --vao: #5f7a3e;        /* xanh ô liu = khách đến */
-  --ra: #c0802f;         /* vàng nghệ = khách đi */
-  --o: #8b6a52;          /* nâu gỗ = đang ở */
-  --gap: #b23a2a;        /* đỏ gạch = gấp / trùng phòng */
+  --chinh-nhat: #fde5de;
+  --vao: #1f9184;        /* xanh ngọc = khách đến */
+  --ra: #d98a1e;         /* vàng cam = khách đi */
+  --o: #9a6d64;          /* nâu hồng = đang ở */
+  --gap: #b5203d;        /* đỏ thẫm = gấp / trùng phòng */
   --huy: #9a9a9a;
   --bong: 0 1px 2px rgba(40, 35, 25, .06), 0 4px 14px rgba(40, 35, 25, .05);
   --duoi: env(safe-area-inset-bottom, 0px);
@@ -19,9 +19,9 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --nen: #1b1713; --the: #26201b; --chu: #f1e7da; --mo: #a8998b; --vien: #3b3129;
-    --chinh: #e08a5c; --chu-tren-chinh: #2a1a10; --chinh-nhat: #3a2a20; --vao: #a7bf7e; --ra: #e3ac5c;
-    --o: #c9a58a; --gap: #f07a62; --huy: #777;
+    --nen: #1d1514; --the: #2a1e1c; --chu: #f8e9e4; --mo: #b39a94; --vien: #43302c;
+    --chinh: #ff8a73; --chu-tren-chinh: #2b1210; --chinh-nhat: #43261f; --vao: #5fcdbf; --ra: #f3b35a;
+    --o: #d6aba1; --gap: #ff6680; --huy: #777;
     --bong: none;
   }
 }
@@ -65,8 +65,8 @@ h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
 .nut-tron.dang-quay svg { animation: quay 0.9s linear infinite; }
 @keyframes quay { to { transform: rotate(360deg); } }
 .bao { margin: 10px 16px 0; padding: 10px 12px; border-radius: 12px; background: var(--chinh-nhat); font-size: 13px; }
-.bao-loi { background: #f6dcd3; color: #7d2417; }
-@media (prefers-color-scheme: dark) { .bao-loi { background: #3d1f18; color: #f3b4a3; } }
+.bao-loi { background: #fbd9df; color: #7e1530; }
+@media (prefers-color-scheme: dark) { .bao-loi { background: #451c26; color: #ffb3c1; } }
 
 main { padding: 12px 16px calc(92px + var(--duoi)); max-width: 720px; margin: 0 auto; }
 
@@ -184,7 +184,7 @@ h2.nhom { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; col
   font-size: 12px; font-weight: 750; color: #fff; background: var(--vao); border-radius: 999px; padding: 0 6px;
   line-height: 17px; min-height: 17px;
 }
-@media (prefers-color-scheme: dark) { .luoi .den { color: #1d2410; } }
+@media (prefers-color-scheme: dark) { .luoi .den { color: #0d2a26; } }
 .luoi .den.rong { background: none; }
 .luoi .day-duoi { display: flex; align-items: center; gap: 3px; height: 14px; }
 .luoi .o-dem { font-size: 11px; font-weight: 650; color: var(--o); }
@@ -238,7 +238,7 @@ h3.nhom-nho.vao { color: var(--vao); } h3.nhom-nho.o { color: var(--o); } h3.nho
 .bp-thanh {
   position: absolute; height: 26px; border: 0; border-radius: 8px; padding: 0 7px; font-size: 12px; font-weight: 600;
   background: var(--chinh); color: var(--chu-tren-chinh); text-align: left; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(60, 30, 10, .2);
+  text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(120, 40, 30, .2);
 }
 .bp-thanh.qua { opacity: .5; }
 .bp-thanh.chon { outline: 3px solid var(--chu); outline-offset: 1px; }
@@ -263,3 +263,7 @@ i.o-trung { display: inline-block; width: 14px; height: 8px; border-radius: 3px;
 }
 .khoang-trong small { font-weight: 400; color: var(--mo); }
 .bao[data-di-phong] { cursor: pointer; }
+/* Thanh tiêu đề nền coral */
+.dau { background: var(--chinh); color: var(--chu-tren-chinh); border-bottom: 0; }
+.dau .phu { color: color-mix(in srgb, var(--chu-tren-chinh) 80%, transparent); }
+.dau .nut-tron { background: color-mix(in srgb, var(--chu-tren-chinh) 16%, transparent); border-color: transparent; color: var(--chu-tren-chinh); }
