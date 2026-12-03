@@ -17,6 +17,92 @@
   let khachChon = null;  // mã booking đang xem ở màn Khách
   let team = localStorage.getItem(KHOA_TEAM) || '';
 
+  // ---------- Thông báo điện thoại ----------
+  const FB = window.NAIA_FIREBASE, VAPID = String(window.NAIA_VAPID_KEY || '').trim();
+  const BAN_FIREBASE = '10.12.2';
+  const KHOA_TB = 'naia_tb_token';       // mã máy đã đăng ký ('demo' ở chế độ DEMO)
+  const KHOA_TB_DEMO_MOC = 'naia_tb_demo_moc';
+  function laIphone() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function laApp() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function tenMay() { return laIphone() ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Máy khác'; }
+  // 'bat' | 'chua' | 'bi-chan' | 'can-cai' (iPhone chưa lưu ra màn hình chính) | 'khong-ho-tro'
+  function trangThaiTb() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      return laIphone() && !laApp() ? 'can-cai' : 'khong-ho-tro';
+    }
+    if (Notification.permission === 'denied') return 'bi-chan';
+    if (Notification.permission === 'granted' && localStorage.getItem(KHOA_TB)) return 'bat';
+    return 'chua';
+  }
+  function oThongBao() {
+    const tt = trangThaiTb();
+    if (tt === 'bat' || tt === 'khong-ho-tro' || sessionStorage.getItem('naia_tb_an')) return '';
+    const an = '<button class="an-tb" data-an-tb>Để sau</button>';
+    if (tt === 'can-cai') return '<div class="o-tb"><p>🔔 Muốn nhận thông báo khi lịch đổi: bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Vận hành</b> trên màn hình.</p>' + an + '</div>';
+    if (tt === 'bi-chan') return '<div class="o-tb"><p>🔕 Thông báo đang bị chặn. ' + (laIphone()
+      ? 'Mở <b>Cài đặt</b> → <b>Thông báo</b> → <b>Naia Vận hành</b> → bật <b>Cho phép thông báo</b>.'
+      : 'Bấm biểu tượng ổ khoá / ⋮ → <b>Thông tin trang web</b> → <b>Thông báo</b> → <b>Cho phép</b>.') + '</p>' + an + '</div>';
+    return '<div class="o-tb"><p>🔔 Bật thông báo để điện thoại báo ngay khi lịch của team bị đổi.</p><button data-bat-tb>Bật thông báo</button>' + an + '</div>';
+  }
+
+  async function batTb() {
+    try {
+      if (!DEMO && !(FB && VAPID)) throw new Error('Quản lý chưa cài Firebase cho app (config.js).');
+      const quyen = await Notification.requestPermission();
+      if (quyen !== 'granted') { ve(); veDau(); return; }
+      const reg = await navigator.serviceWorker.register('../sw.js');
+      await navigator.serviceWorker.ready;
+      let token = 'demo';
+      if (DEMO) {
+        await reg.showNotification('Naia · Đã bật thông báo', { body: '(Demo) Khi lễ tân đổi lịch của team ' + L.thongTinTeam(team).ten + ', thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-thu' });
+        localStorage.setItem(KHOA_TB_DEMO_MOC, mocMoiNhat());
+      } else {
+        const fa = await import('https://www.gstatic.com/firebasejs/' + BAN_FIREBASE + '/firebase-app.js');
+        const fm = await import('https://www.gstatic.com/firebasejs/' + BAN_FIREBASE + '/firebase-messaging.js');
+        if (!(await fm.isSupported())) throw new Error('Trình duyệt này không hỗ trợ thông báo.');
+        const app = fa.getApps().length ? fa.getApp() : fa.initializeApp(FB);
+        token = await fm.getToken(fm.getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+        if (!token) throw new Error('Không lấy được mã thiết bị.');
+        const kq = await K.goi({ action: 'dangKyThietBi', token, team, may: tenMay(), khoaPin: KHOA_PIN });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không đăng ký được.');
+      }
+      localStorage.setItem(KHOA_TB, token);
+    } catch (e) {
+      alert('Không bật được thông báo: ' + e.message);
+    }
+    ve(); veDau();
+  }
+  async function tatTb() {
+    const token = localStorage.getItem(KHOA_TB);
+    if (!confirm('Tắt thông báo trên máy này?')) return;
+    try {
+      if (token && token !== 'demo') await K.goi({ action: 'huyThietBi', token, khoaPin: KHOA_PIN });
+      const reg = await navigator.serviceWorker.getRegistration('../');
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+    } catch (e) { /* vẫn xoá trong máy */ }
+    localStorage.removeItem(KHOA_TB);
+    ve(); veDau();
+  }
+  // Đổi team → báo lại cho Apps Script để nhận đúng thông báo của team mới.
+  function capNhatTeamTb() {
+    const token = localStorage.getItem(KHOA_TB);
+    if (token && token !== 'demo') K.goi({ action: 'dangKyThietBi', token, team, may: tenMay(), khoaPin: KHOA_PIN }).catch(() => {});
+  }
+  // Demo: giả thông báo khi tải thấy thay đổi mới (thật thì Apps Script gửi qua Firebase).
+  function mocMoiNhat() { return viec().map(luc).sort().pop() || ''; }
+  async function thongBaoDemo() {
+    if (!DEMO || trangThaiTb() !== 'bat') return;
+    const moc = localStorage.getItem(KHOA_TB_DEMO_MOC) || '';
+    const ds = viec().filter((x) => cuaToi(x) && x.thayDoi && luc(x) > moc);
+    localStorage.setItem(KHOA_TB_DEMO_MOC, mocMoiNhat());
+    if (!ds.length || !moc) return;
+    const reg = await navigator.serviceWorker.getRegistration('../');
+    if (reg) reg.showNotification(ds.length === 1 ? 'Naia · Lịch thay đổi' : 'Naia · ' + ds.length + ' thay đổi lịch', {
+      body: ds.slice(0, 4).map((x) => '↻ ' + x.khach + ' · ' + (x.gio || '') + ' ' + x.hd + ': ' + x.thayDoi).join('\n'),
+      icon: 'icons/icon-192.png', tag: 'naia-thay-doi', data: { url: location.href.split('?')[0] + '?man=thay-doi' } });
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -55,6 +141,7 @@
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
       duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, cu: false };
+      thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
       return true;
@@ -78,6 +165,9 @@
     $('#cap-nhat').textContent = duLieu ? (duLieu.cu ? 'bản lưu ' : 'cập nhật ') + String(duLieu.capNhat || '').slice(-5) : '';
     const daXem = localStorage.getItem(KHOA_DA_XEM) || '';
     $('#cham-moi').hidden = !viec().some((x) => cuaToi(x) && moiDoi(x) && luc(x) > daXem);
+    const bat = trangThaiTb() === 'bat';
+    $('#nut-chuong').textContent = bat ? '🔔' : '🔕';
+    $('#nut-chuong').title = bat ? 'Đang bật thông báo (bấm để tắt)' : 'Bật thông báo';
   }
   // Thời điểm sửa dạng so sánh được (yyyyMMddHHmm).
   function luc(x) { const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(x.suaLuc || ''); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; }
@@ -103,6 +193,7 @@
     const b = e.target.closest('[data-team]');
     if (!b) return;
     team = b.dataset.team; localStorage.setItem(KHOA_TEAM, team);
+    capNhatTeamTb();
     vaoApp();
   });
   $('#nut-team').addEventListener('click', () => { $('#app').hidden = true; $('#man-team').hidden = false; });
@@ -235,7 +326,7 @@
   function ve() {
     if (!duLieu) return;
     const nd = $('#noi-dung');
-    if (man === 'hom-nay') nd.innerHTML = veNgay(homNay());
+    if (man === 'hom-nay') nd.innerHTML = oThongBao() + veNgay(homNay());
     else if (man === 'ngay-mai') nd.innerHTML = veNgay(L.congNgay(homNay(), 1));
     else if (man === 'khach') nd.innerHTML = veKhach();
     else nd.innerHTML = veThayDoi();
@@ -255,6 +346,8 @@
   }));
 
   $('#noi-dung').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-bat-tb]')) { e.target.disabled = true; e.target.textContent = 'Đang bật…'; batTb(); return; }
+    if (e.target.closest('[data-an-tb]')) { sessionStorage.setItem('naia_tb_an', '1'); ve(); return; }
     const kh = e.target.closest('[data-khach]');
     if (kh) { khachChon = kh.dataset.khach; ve(); window.scrollTo(0, 0); return; }
     if (e.target.closest('[data-ve-ds]')) { khachChon = null; ve(); return; }
@@ -293,6 +386,19 @@
   }
 
   $('#nut-tai').addEventListener('click', async () => { if (await tai(false)) ve(); });
+  $('#nut-chuong').addEventListener('click', () => {
+    const tt = trangThaiTb();
+    if (tt === 'bat') return tatTb();
+    if (tt === 'chua') return batTb();
+    sessionStorage.removeItem('naia_tb_an'); man = 'hom-nay'; ve(); window.scrollTo(0, 0);   // hiện hướng dẫn
+  });
+  function moThayDoi() { const b = document.querySelector('.thanh-duoi [data-man="thay-doi"]'); if (b && duLieu) b.click(); }
+  // Tin từ service worker: có thông báo mới → tải lại; bấm thông báo khi app đang mở → sang màn Thay đổi.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', async (e) => {
+    const d = e.data || {};
+    if (d.loai === 'thay-doi' && duLieu && await tai(true)) ve();
+    if (d.loai === 'mo-thay-doi') { if (await tai(true)) moThayDoi(); }
+  });
 
   // Tự tải lại: mở lại app sau 2 phút, và mỗi 3 phút khi đang mở.
   let anLuc = 0;
@@ -306,7 +412,10 @@
   (async function batDau() {
     if (DEMO) $('#bao-demo').hidden = false;
     if (!DEMO && !localStorage.getItem(KHOA_PIN)) { $('#man-pin').hidden = false; return; }
-    if (await tai(true)) vaoApp();
+    if (await tai(true)) {
+      vaoApp();
+      if (/[?&]man=thay-doi/.test(location.search) && team) { moThayDoi(); history.replaceState(null, '', location.pathname); }
+    }
     else if ($('#man-pin').hidden) { $('#man-pin').hidden = false; }
   })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});

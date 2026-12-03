@@ -1,7 +1,7 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v7';
+const PHIEN_BAN = 'naia-v8';
 const TEP = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'ket_noi.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -46,4 +46,34 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+// ---------- Thông báo điện thoại (app Vận hành) ----------
+// Apps Script gửi qua Firebase dạng { data: { title, body, url, tag } }.
+self.addEventListener('push', (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (x) { p = { data: { body: e.data ? e.data.text() : '' } }; }
+  const d = Object.assign({}, p.notification || {}, p.data || {});
+  const goc = self.registration.scope;
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Naia Vận hành', {
+      body: d.body || 'Lịch có thay đổi.',
+      tag: d.tag || 'naia',
+      renotify: true,
+      icon: new URL('van-hanh/icons/icon-192.png', goc).href,
+      badge: new URL('van-hanh/icons/icon-192.png', goc).href,
+      data: { url: new URL(d.url || 'van-hanh/?man=thay-doi', goc).href },
+    }),
+    // App đang mở thì tải lại dữ liệu ngay.
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ds) => ds.forEach((c) => c.postMessage({ loai: 'thay-doi' }))),
+  ]));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || new URL('van-hanh/', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ds) => {
+    const c = ds.find((x) => x.url.includes('/van-hanh/'));
+    if (c) { c.postMessage({ loai: 'mo-thay-doi' }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

@@ -14,6 +14,8 @@
  * Lịch thực tế: tab "Lịch thực tế" (tự tạo), mỗi hoạt động 1 dòng. App Quản lý chốt / sửa,
  * app Vận hành chỉ xem + đánh dấu "Đã làm".
  * 2 mã PIN: PIN Quản lý (datPin) và PIN Vận hành (datPinVanHanh). PIN Vận hành KHÔNG mở được app Quản lý.
+ * Thông báo điện thoại (app Vận hành): qua Firebase Cloud Messaging. Khoá Firebase để trong
+ * Script Properties (FCM_SA), KHÔNG dán vào code. Bật bằng hàm batThongBao() — xem HUONG_DAN.md.
  * Số điện thoại / email lỡ ghi trong tên khách hoặc Remark sẽ bị xoá trước khi gửi.
  */
 
@@ -73,7 +75,7 @@ function doPost(e) {
   const v = vaiTro_(String(b.pin || ''));
   if (v.loi) return traJson_(v);
   const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_ };
-  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_ };
+  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
@@ -472,6 +474,215 @@ function sach_(s) {
 
 function traJson_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- Thông báo điện thoại (Firebase Cloud Messaging) ----------
+// Mỗi 5 phút (trigger) gom các thay đổi mới ở tab "Lịch thực tế" → gửi 1 thông báo cho mỗi máy,
+// đúng team (Lễ tân nhận tất cả). Chỉ báo việc của hôm nay → 2 ngày tới (và việc bị đổi ngày).
+const TEN_TAB_TB = 'Thiết bị';
+const TIEU_DE_TB = ['Token thông báo (đừng sửa)', 'Team', 'Cập nhật', 'Máy'];
+const PHUT_TB = 5;
+const URL_MO_TB = 'van-hanh/?man=thay-doi';
+
+function tabTb_() {
+  const ss = SpreadsheetApp.getActive();
+  let t = ss.getSheetByName(TEN_TAB_TB);
+  if (!t) {
+    t = ss.insertSheet(TEN_TAB_TB);
+    t.getRange(1, 1, 1, TIEU_DE_TB.length).setValues([TIEU_DE_TB]).setFontWeight('bold');
+    t.setFrozenRows(1);
+  }
+  return t;
+}
+function timToken_(t, token) {
+  if (t.getLastRow() < 2) return 0;
+  const v = t.getRange(2, 1, t.getLastRow() - 1, 1).getDisplayValues();
+  for (let i = 0; i < v.length; i++) if (v[i][0] === token) return i + 2;
+  return 0;
+}
+function docThietBi_() {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_TB);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, 2).getDisplayValues()
+    .filter(function (d) { return d[0]; })
+    .map(function (d) { return { token: d[0], team: d[1] }; });
+}
+
+// App Vận hành gửi lên sau khi người dùng bấm "Bật thông báo". b = { token, team, may }
+function dangKyThietBi_(b) {
+  const token = String(b.token || ''), team = String(b.team || '');
+  if (!/^[\w:.\-]{20,4096}$/.test(token)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Mã thiết bị không hợp lệ.' };
+  if (!TEAM_HOP_LE[team] || team === 'khach') return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
+  return voiKhoa_(function () {
+    const t = tabTb_();
+    const so = timToken_(t, token) || t.getLastRow() + 1;
+    t.getRange(so, 1, 1, TIEU_DE_TB.length).setNumberFormat('@').setValues([[token, team, bayGio_(), chu_(b.may, 60)]]);
+    return { ok: true };
+  });
+}
+function huyThietBi_(b) {
+  return voiKhoa_(function () {
+    const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_TB);
+    const so = t ? timToken_(t, String(b.token || '')) : 0;
+    if (so) t.deleteRow(so);
+    return { ok: true };
+  });
+}
+function xoaToken_(ds) {
+  if (!ds.length) return;
+  voiKhoa_(function () {
+    const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_TB);
+    if (!t) return;
+    ds.forEach(function (token) { const so = timToken_(t, token); if (so) t.deleteRow(so); });
+  });
+}
+
+// Khoá nhận biết 1 lần sửa (sửa 2 lần trong cùng 1 phút vẫn khác khoá).
+function khoaSua_(x) { return [x.id, x.suaLuc, x.thayDoi, x.ngay, x.gio, x.hd, x.tt, x.ghiChu.length].join('|'); }
+
+// "03/12/2026 14:05" → "202612031405" (so sánh được)
+function moc_(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(String(s || ''));
+  return m ? m[3] + m[2] + m[1] + m[4] + m[5] : '';
+}
+
+// Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
+function guiThongBaoDinhKy() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('FCM_SA')) return;
+  const khoa = LockService.getScriptLock();
+  if (!khoa.tryLock(5000)) return;   // đang có người sửa → để lần sau
+  let tin = [];
+  let lanDau = false;
+  try {
+    const tatCa = docTatCaLich_();
+    const mocCu = p.getProperty('TB_MOC') || '';
+    let daGui = {};
+    try { daGui = JSON.parse(p.getProperty('TB_DA_GUI') || '{}'); } catch (e) { daGui = {}; }
+    const moi = tatCa.filter(function (x) { const m = moc_(x.suaLuc); return m && m >= mocCu && !daGui[khoaSua_(x)]; });
+    let mocMoi = mocCu;
+    moi.forEach(function (x) { const m = moc_(x.suaLuc); if (m > mocMoi) mocMoi = m; });
+    // Nhớ các dòng ở đúng phút mốc (để lần sau không gửi lại, mà dòng mới cùng phút vẫn được gửi).
+    const ganMoc = mocMoi === mocCu ? daGui : {};
+    tatCa.forEach(function (x) { if (moc_(x.suaLuc) === mocMoi) ganMoc[khoaSua_(x)] = 1; });
+    p.setProperty('TB_MOC', mocMoi);
+    p.setProperty('TB_DA_GUI', JSON.stringify(ganMoc));
+    lanDau = !mocCu;
+    if (!lanDau) tin = tinThayDoi_(moi, tatCa);
+  } finally {
+    khoa.releaseLock();
+  }
+  if (lanDau || !tin.length) return;
+  const hong = [];
+  docThietBi_().forEach(function (tb) {
+    const daCo = {};
+    const cua = tin.filter(function (t) {
+      if (!(t.team === '*' || tb.team === 'le_tan' || t.team === tb.team) || daCo[t.chu]) return false;
+      daCo[t.chu] = 1;
+      return true;
+    });
+    if (!cua.length) return;
+    const tieuDe = cua.length === 1 ? 'Naia · Lịch thay đổi' : 'Naia · ' + cua.length + ' thay đổi lịch';
+    const noiDung = cua.slice(0, 4).map(function (t) { return t.chu; }).join('\n') + (cua.length > 4 ? '\n… xem thêm trong app' : '');
+    if (guiFcm_(tb.token, tieuDe, noiDung) === 'hong') hong.push(tb.token);
+  });
+  xoaToken_(hong);
+}
+
+// Các dòng thay đổi → [{ team ('*' = mọi team), chu }]
+function tinThayDoi_(moi, tatCa) {
+  const hom = homNayIso_(), den = congNgay_(hom, 2);
+  const tin = [];
+  moi.forEach(function (x) {
+    if (x.team === 'khach') {
+      if (!x.thayDoi) {   // vừa chốt lịch
+        const teams = {};
+        tatCa.forEach(function (v) { if (v.ma === x.ma && v.team !== 'khach' && v.tt !== 'Huỷ' && v.ngay >= hom && v.ngay <= den) teams[v.team] = 1; });
+        Object.keys(teams).forEach(function (tm) { tin.push({ team: tm, chu: '📋 Lịch mới: ' + x.khach + (x.phong ? ' (' + x.phong + ')' : '') }); });
+      } else {
+        tin.push({ team: '*', chu: '📝 ' + x.khach + ': sửa thông tin khách' });
+      }
+      return;
+    }
+    if (!x.thayDoi) return;   // dòng tạo lúc chốt → đã báo bằng "Lịch mới"
+    if (!((x.ngay >= hom && x.ngay <= den) || /Đổi ngày/.test(x.thayDoi))) return;
+    const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
+    tin.push({ team: x.team, chu: '↻ ' + x.khach + ' · ' + ngay + ' ' + (x.gio || '') + ' ' + x.hd + ': ' + x.thayDoi });
+  });
+  return tin;
+}
+
+// Gửi 1 thông báo. Trả 'ok' | 'hong' (máy đã gỡ app / tắt thông báo → xoá) | 'loi'.
+function guiFcm_(token, tieuDe, noiDung) {
+  const sa = JSON.parse(PropertiesService.getScriptProperties().getProperty('FCM_SA'));
+  const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + tokenGoogle_(sa) },
+    payload: JSON.stringify({ message: {
+      token: token,
+      data: { title: tieuDe, body: noiDung.slice(0, 900), url: URL_MO_TB, tag: 'naia-thay-doi' },
+      webpush: { headers: { Urgency: 'high', TTL: '43200' } },
+    } }),
+  });
+  const c = r.getResponseCode();
+  if (c === 200) return 'ok';
+  const s = r.getContentText();
+  if (c === 404 || /UNREGISTERED|NOT_FOUND/.test(s)) return 'hong';
+  console.log('Firebase báo lỗi ' + c + ': ' + s.slice(0, 300));
+  return 'loi';
+}
+
+// Lấy quyền gửi của Firebase từ khoá service account (JWT ký RS256), nhớ 50 phút.
+function tokenGoogle_(sa) {
+  const cache = CacheService.getScriptCache();
+  const daCo = cache.get('fcm_oauth');
+  if (daCo) return daCo;
+  const bay = Math.floor(Date.now() / 1000);
+  const b64 = function (x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); };
+  const dau = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64(JSON.stringify({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: bay, exp: bay + 3600,
+  }));
+  const ky = b64(Utilities.computeRsaSha256Signature(dau, sa.private_key));
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: dau + '.' + ky },
+  });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Không lấy được quyền Firebase. Kiểm tra FCM_SA. ' + r.getContentText().slice(0, 200));
+  cache.put('fcm_oauth', j.access_token, 3000);
+  return j.access_token;
+}
+
+// Chạy 1 lần sau khi dán khoá Firebase vào Script Properties (FCM_SA).
+function batThongBao() {
+  const s = PropertiesService.getScriptProperties().getProperty('FCM_SA');
+  if (!s) throw new Error('Chưa có FCM_SA trong Script Properties (Cài đặt dự án → Thuộc tính tập lệnh).');
+  let sa;
+  try { sa = JSON.parse(s); } catch (e) { throw new Error('FCM_SA không phải JSON hợp lệ: hãy dán NGUYÊN nội dung file khoá .json.'); }
+  if (!sa.private_key || !sa.client_email || !sa.project_id) throw new Error('FCM_SA thiếu private_key / client_email / project_id.');
+  tokenGoogle_(sa);   // thử lấy quyền ngay để báo lỗi sớm
+  tatThongBao();
+  ScriptApp.newTrigger('guiThongBaoDinhKy').timeBased().everyMinutes(PHUT_TB).create();
+  guiThongBaoDinhKy();   // đặt mốc: thay đổi cũ không bị gửi lại
+  Logger.log('Đã bật thông báo: kiểm tra thay đổi mỗi ' + PHUT_TB + ' phút. Máy đã đăng ký: ' + docThietBi_().length);
+}
+function tatThongBao() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'guiThongBaoDinhKy') ScriptApp.deleteTrigger(tr);
+  });
+}
+// Gửi thử 1 thông báo tới mọi máy đã bật.
+function thuThongBao() {
+  const ds = docThietBi_();
+  const hong = [];
+  ds.forEach(function (tb) {
+    const kq = guiFcm_(tb.token, 'Naia · Thử thông báo', 'Thông báo hoạt động trên máy này (team ' + tb.team + ').');
+    Logger.log(tb.team + ': ' + kq);
+    if (kq === 'hong') hong.push(tb.token);
+  });
+  xoaToken_(hong);
+  Logger.log('Đã gửi tới ' + ds.length + ' máy.');
 }
 
 // Chạy thử trong Apps Script (không cần PIN): xem 5 dòng đầu trong Nhật ký.

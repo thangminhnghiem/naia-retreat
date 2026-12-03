@@ -102,6 +102,47 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 - **Thay đổi:** mọi thay đổi trong 24 giờ qua (chấm đỏ trên thanh dưới = có thay đổi mới chưa xem). Nút **Copy tin nhắn Zalo**
   để dán vào nhóm Zalo của team.
 - App tự tải lại mỗi 3 phút khi đang mở. Team **không sửa được lịch**, chỉ đánh dấu Đã làm.
+- **Thông báo điện thoại** 🔔: khi lễ tân / sales đổi lịch, điện thoại của team đó tự báo (không cần mở app).
+  Bật ở ô **"Bật thông báo"** đầu màn Hôm nay (hoặc nút 🔕 trên cùng) → **Cho phép**. Cần làm phần
+  "Cài thông báo (Firebase)" bên dưới một lần trước.
+  - **iPhone:** cần iOS 16.4 trở lên và phải mở app **từ icon trên màn hình chính** (mở trong Safari không nhận được).
+  - **Android:** dùng Chrome.
+  - Báo gì: việc của **hôm nay → 2 ngày tới** bị dời giờ / đổi / huỷ / thêm, việc bị đổi sang ngày khác, khách mới chốt lịch,
+    sửa thông tin khách. Team nào nhận việc của team đó; **Lễ tân nhận tất cả**. Bấm "Đã làm" thì không báo.
+  - Thông báo đến chậm nhất khoảng **5 phút** (Apps Script gom các thay đổi 5 phút một lần → 1 thông báo).
+  - Bấm vào thông báo → mở màn **Thay đổi**. Tắt trên 1 máy: bấm 🔔 trên cùng.
+
+## Cài thông báo (Firebase) — làm 1 lần, ~15 phút
+
+Firebase là dịch vụ miễn phí của Google dùng để gửi thông báo tới điện thoại. Làm bằng máy tính.
+
+**A. Tạo dự án Firebase**
+1. Mở <https://console.firebase.google.com>, đăng nhập Gmail (nên dùng tài khoản đang giữ Google Sheet).
+2. Bấm **Tạo dự án (Create a project)** → đặt tên, ví dụ `naia-van-hanh` → tắt **Google Analytics** (không cần) → **Tạo**.
+
+**B. Lấy mã cấu hình web (công khai — gửi cho Claude được)**
+3. Trong dự án, bấm biểu tượng **`</>`** (Web) → đặt tên `Naia Vận hành` → **không** tick Firebase Hosting → **Register app**.
+4. Màn hình hiện đoạn `const firebaseConfig = { apiKey: "...", ... };` → chép **phần trong ngoặc `{ … }`**.
+5. Bấm bánh răng ⚙ (cạnh "Project Overview") → **Project settings** → tab **Cloud Messaging** → mục **Web Push certificates** →
+   **Generate key pair** → chép chuỗi dài ở cột **Key pair**.
+6. Gửi 2 thứ ở bước 4 và 5 cho Claude (hoặc tự dán vào `config.js`: `window.NAIA_FIREBASE = { … };` và `window.NAIA_VAPID_KEY = "…";`).
+
+**C. Khoá gửi thông báo (BÍ MẬT — không gửi cho ai, kể cả Claude)**
+7. Vẫn trong **Project settings** → tab **Service accounts** → **Generate new private key** → **Generate key** → máy tải về 1 file `.json`.
+8. Mở file đó bằng **Notepad** → `Ctrl + A` → `Ctrl + C`.
+9. Mở **Apps Script** của Google Sheet → bánh răng ⚙ **Cài đặt dự án (Project Settings)** bên trái → kéo xuống cuối,
+   **Thuộc tính tập lệnh (Script properties)** → **Thêm thuộc tính tập lệnh** → Thuộc tính: `FCM_SA` → Giá trị: `Ctrl + V` →
+   **Lưu thuộc tính tập lệnh**.
+10. Xoá file `.json` vừa tải (đã nằm trong Apps Script rồi), rồi dọn cả Thùng rác.
+
+**D. Bật**
+11. Dán bản `apps_script/Code.gs` mới vào Apps Script → Lưu → **Triển khai → Quản lý triển khai → bút chì → Phiên bản mới → Triển khai**.
+12. Chọn hàm `batThongBao` → **Chạy** → Google hỏi thêm quyền ("kết nối với dịch vụ bên ngoài", "chạy khi bạn không có mặt") → **Cho phép**.
+    Nhật ký báo "Đã bật thông báo…" là xong. (Lỗi "Firebase Cloud Messaging API has not been used…": mở đường link trong lỗi → **Bật (Enable)** → chạy lại.)
+13. Từng nhân viên mở app Vận hành → **Bật thông báo** → **Cho phép**. Mỗi máy bật sẽ thêm 1 dòng ở tab **Thiết bị** (tự tạo, đừng sửa tay).
+14. Thử: chạy hàm `thuThongBao` → mọi máy đã bật nhận "Naia · Thử thông báo".
+
+Tắt thông báo cho cả team: chạy hàm `tatThongBao`. Máy nào gỡ app / chặn thông báo sẽ tự bị xoá khỏi tab Thiết bị.
 
 ## Lưu ý
 
