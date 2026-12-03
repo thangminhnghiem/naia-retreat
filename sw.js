@@ -8,7 +8,7 @@ const TEP = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(PHIEN_BAN).then((c) => c.addAll(TEP)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(PHIEN_BAN).then((c) => c.addAll(TEP.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
