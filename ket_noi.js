@@ -18,13 +18,16 @@
     { id: 'yoga', ten: 'Yoga', icon: '🧘', rieng: true, kw: ['yoga', 'breathwork', 'meditation', 'sound healing', 'pilates', 'thiền', 'nidra'] },
     { id: 'bep', ten: 'Bếp', icon: '🍽️', kw: ['breakfast', 'lunch', 'dinner', 'meal', 'brunch', 'tea break', 'snack', 'ăn sáng', 'ăn trưa', 'ăn tối', 'bữa'] },
     { id: 'le_tan', ten: 'Lễ tân', icon: '🛎️', kw: [] },
+    // Lịch riêng của khách (đi phố cổ, ra ngoài…): mọi team đều thấy, không có "Đã làm".
+    { id: 'ngoai', ten: 'Khách ra ngoài', icon: '🚶', chung: true,
+      kw: ['phố cổ', 'old town', 'free time', 'tự do', 'ra ngoài', 'shopping', 'đi chợ', 'city tour', 'tham quan', 'sightseeing', 'day trip', 'đi chơi', 'hội an', 'beach', 'biển'] },
   ];
   function teamCua(text) {
     const t = String(text || '').toLowerCase();
-    const x = TEAM.find((k) => k.kw.some((w) => t.includes(w)));
+    const x = TEAM.find((k) => k.kw.some((w) => t.includes(w)) && k.id !== 'ngoai') || TEAM.find((k) => k.id === 'ngoai' && k.kw.some((w) => t.includes(w)));
     return x ? x.id : 'le_tan';
   }
-  function thongTinTeam(id) { return TEAM.find((t) => t.id === id) || TEAM[3]; }
+  function thongTinTeam(id) { return TEAM.find((t) => t.id === id) || TEAM.find((t) => t.id === 'le_tan'); }
   // Bữa ăn (cho team Bếp): 'Sáng' | 'Trưa' | 'Tối' | ''.
   function buaAn(text) {
     const t = String(text || '').toLowerCase();
@@ -44,6 +47,31 @@
     if (h > 23 || ph > 59) return '';
     return String(h).padStart(2, '0') + ':' + String(ph).padStart(2, '0');
   }
+
+  // "4:00-5:00pm" / "4pm – 5pm" / "16:00–17:00" / "8:30am" → { gio: "16:00", den: "17:00" } (den = "" nếu không có)
+  function khoangGio(s) {
+    const p = String(s || '').split(/\s*[-–—]\s*|\s+to\s+|\s+đến\s+/i);
+    let gio = gio24(p[0]);
+    const den = p.length > 1 ? gio24(p[1]) : '';
+    // "4:00-5:00pm": giờ đầu không ghi am/pm → theo giờ sau.
+    if (gio && den && !/am|pm/i.test(p[0]) && /pm/i.test(p[1]) && +gio.slice(0, 2) < 12 && +gio.slice(0, 2) + 12 <= +den.slice(0, 2)) {
+      gio = String(+gio.slice(0, 2) + 12).padStart(2, '0') + gio.slice(2);
+    }
+    return { gio, den: den && den > gio ? den : '' };
+  }
+  const phut = (g) => +g.slice(0, 2) * 60 + +g.slice(3, 5);
+  // Hoạt động nằm trong giờ khách ra ngoài → { id hoạt động: dòng "ra ngoài" }.
+  function trungGioVang(dong) {
+    const vang = dong.filter((x) => x.team === 'ngoai' && x.tt !== 'Huỷ' && x.gio && x.den);
+    const kq = {};
+    dong.forEach((x) => {
+      if (x.team === 'ngoai' || x.team === 'khach' || x.tt === 'Huỷ' || !x.gio) return;
+      const v = vang.find((n) => n.ma === x.ma && n.ngay === x.ngay && phut(x.gio) >= phut(n.gio) && phut(x.gio) < phut(n.den));
+      if (v) kq[x.id] = v;
+    });
+    return kq;
+  }
+  function khungGio(x) { return (x.gio || '—') + (x.den ? '–' + x.den : ''); }
 
   function congNgay(iso, n) {
     const p = iso.split('-');
@@ -67,7 +95,8 @@
       (d.rows || []).forEach((r) => {
         const hd = String(r.text || '').trim();
         if (!hd) return;
-        kq.push({ ngay: congNgay(vao, i), gio: gio24(r.time), hd, team: teamCua(hd) });
+        const k = khoangGio(r.time);
+        kq.push({ ngay: congNgay(vao, i), gio: k.gio, den: k.den, hd, team: teamCua(hd) });
       });
     });
     return kq;
@@ -143,6 +172,8 @@
     if (benSpa) sua(benSpa, { gio: '16:00' }, 'Dời giờ ' + benSpa.gio + ' → 16:00', 'Lan (lễ tân)', 45);
     sua(tim('David Demo', h, 'Sound Healing') || tim('David Demo', h, 'Yoga nidra'), { hd: 'Breathwork 1:1' }, 'Đổi: Sound Healing → Breathwork 1:1', 'Thắng (sales)', 90);
     sua(tim('David Demo', congNgay(h, 1), 'Dinner'), { tt: 'Huỷ' }, 'Huỷ', 'Lan (lễ tân)', 30);
+    const emma = dong.find((x) => x.khach === 'Emma Test');
+    dong.push(Object.assign({}, emma, { id: id(), ngay: h, gio: '16:00', den: '18:00', hd: 'Đi phố cổ', team: 'ngoai', tt: 'Chưa làm', ghiChu: 'Đi xe Grab, tự về', thayDoi: 'Thêm mới', suaBoi: 'Lan (lễ tân)', suaLuc: bayGio(10), xongLuc: '' }));
     const ben = dong.find((x) => x.khach === 'Ben & Clara');
     dong.push(Object.assign({}, ben, { id: id(), ngay: congNgay(h, 1), gio: '10:00', hd: 'Đưa ra sân bay', team: 'le_tan', tt: 'Chưa làm', ghiChu: 'Xe 7 chỗ, 2 vali lớn', thayDoi: 'Thêm mới', suaBoi: 'Lan (lễ tân)', suaLuc: bayGio(20), xongLuc: '' }));
     return { ngay: h, dong };
@@ -173,7 +204,7 @@
       const moi = [Object.assign({ id: idMoi(k.dong), ngay: lenh.hoatDong[0].ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: lenh.thongTin || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung)];
       k.dong.push(moi[0]);
       lenh.hoatDong.forEach((h) => {
-        const x = Object.assign({ id: idMoi(k.dong), ngay: h.ngay, gio: h.gio || '', hd: h.hd, team: h.team || 'le_tan', tt: 'Chưa làm', ghiChu: h.ghiChu || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung);
+        const x = Object.assign({ id: idMoi(k.dong), ngay: h.ngay, gio: h.gio || '', den: h.den || '', hd: h.hd, team: h.team || 'le_tan', tt: 'Chưa làm', ghiChu: h.ghiChu || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung);
         k.dong.push(x); moi.push(x);
       });
       luuKhoLich(k);
@@ -186,6 +217,7 @@
       const s = lenh.sua || {}, mo = [];
       if (s.ngay !== undefined && s.ngay !== x.ngay) { mo.push('Đổi ngày ' + ngayNgan(x.ngay) + ' → ' + ngayNgan(s.ngay)); x.ngay = s.ngay; }
       if (s.gio !== undefined && s.gio !== x.gio) { mo.push('Dời giờ ' + (x.gio || '?') + ' → ' + (s.gio || '?')); x.gio = s.gio; }
+      if (s.den !== undefined && s.den !== (x.den || '')) { mo.push(s.den ? 'Kết thúc ' + s.den : 'Bỏ giờ kết thúc'); x.den = s.den; }
       if (s.hd !== undefined && s.hd !== x.hd) { mo.push('Đổi: ' + x.hd + ' → ' + s.hd); x.hd = s.hd; }
       if (s.team !== undefined && s.team !== x.team && x.team !== 'khach') { mo.push('Chuyển team'); x.team = s.team; }
       if (s.tt !== undefined && s.tt !== x.tt && x.team !== 'khach') { mo.push(s.tt === 'Huỷ' ? 'Huỷ' : 'Khôi phục'); x.tt = s.tt; x.xongLuc = ''; }
@@ -199,7 +231,7 @@
       const goc = k.dong.find((x) => x.ma === lenh.ma);
       if (!goc) return { ok: false, thongBao: 'Booking này chưa chốt lịch.' };
       const h = lenh.hd || {};
-      const x = { id: idMoi(k.dong), ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '', hd: h.hd, team: h.team || 'le_tan',
+      const x = { id: idMoi(k.dong), ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '', den: h.den || '', hd: h.hd, team: h.team || 'le_tan',
         tt: 'Chưa làm', ghiChu: h.ghiChu || '', thayDoi: 'Thêm mới', suaBoi: lenh.nguoi || '', suaLuc: bayGio(), xongLuc: '' };
       k.dong.push(x); luuKhoLich(k);
       return { ok: true, dong: x };
@@ -213,6 +245,7 @@
       const x = k.dong.find((d) => d.id === lenh.id);
       if (!x || x.team === 'khach') return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };
       if (x.tt === 'Huỷ') return { ok: false, thongBao: 'Hoạt động này đã bị huỷ.' };
+      if (x.team === 'ngoai') return { ok: false, thongBao: 'Lịch riêng của khách không cần đánh dấu.' };
       x.tt = lenh.xong ? 'Đã làm' : 'Chưa làm'; x.xongLuc = lenh.xong ? bayGio() : '';
       luuKhoLich(k);
       return { ok: true, dong: x };
@@ -259,5 +292,5 @@
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo };
-  window.NaiaLich = { TEAM, teamCua, thongTinTeam, buaAn, gio24, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

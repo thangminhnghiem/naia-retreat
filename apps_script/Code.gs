@@ -251,9 +251,11 @@ function docItin_(b) {
 // ---------- Lịch thực tế (tab "Lịch thực tế": mỗi hoạt động 1 dòng) ----------
 const TEN_TAB_LICH = 'Lịch thực tế';
 const TIEU_DE_LICH = ['ID', 'Mã booking', 'Khách', 'Phòng', 'Số khách', 'Ngày', 'Giờ', 'Hoạt động', 'Team',
-  'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc'];
+  'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc', 'Đến giờ'];
 const SO_COT_LICH = TIEU_DE_LICH.length;
-const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, khach: 1 };   // khach = dòng "Thông tin khách"
+const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, ngoai: 1, khach: 1 };   // khach = dòng "Thông tin khách"
+// ngoai = lịch riêng của khách (đi phố cổ, ra ngoài…): mọi team đều thấy, không có "Đã làm", đổi thì báo mọi team.
+const TEAM_CHUNG = { ngoai: 1 };
 // Yoga: lớp theo lịch tháng, giáo viên yoga riêng phụ trách → chỉ để xem, không thông báo, không đăng ký máy.
 const TEAM_RIENG = { yoga: 1 };
 const TT_HOP_LE = { 'Chưa làm': 1, 'Đã làm': 1, 'Huỷ': 1 };
@@ -265,6 +267,9 @@ function tabLich_() {
     t = ss.insertSheet(TEN_TAB_LICH);
     t.getRange(1, 1, 1, SO_COT_LICH).setValues([TIEU_DE_LICH]).setFontWeight('bold');
     t.setFrozenRows(1);
+  } else if (!t.getRange(1, SO_COT_LICH, 1, 1).getDisplayValues()[0][0]) {
+    // Tab tạo từ bản cũ (15 cột) → thêm tiêu đề cột "Đến giờ".
+    t.getRange(1, SO_COT_LICH, 1, 1).setValues([[TIEU_DE_LICH[SO_COT_LICH - 1]]]).setFontWeight('bold');
   }
   return t;
 }
@@ -275,7 +280,7 @@ function docTatCaLich_() {
   return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_LICH).getDisplayValues().map(function (d, i) {
     return {
       so: i + 2, id: d[0], ma: d[1], khach: d[2], phong: d[3], pax: d[4], ngay: d[5], gio: d[6], hd: d[7],
-      team: d[8], tt: d[9], ghiChu: d[10], thayDoi: d[11], suaBoi: d[12], suaLuc: d[13], xongLuc: d[14],
+      team: d[8], tt: d[9], ghiChu: d[10], thayDoi: d[11], suaBoi: d[12], suaLuc: d[13], xongLuc: d[14], den: d[15],
     };
   }).filter(function (x) { return x.id; });
 }
@@ -294,7 +299,7 @@ function ngayHopLe_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
 function gioHopLe_(s) { return s === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s)); }
 
 function hangLich_(x) {
-  return [x.id, x.ma, x.khach, x.phong, x.pax, x.ngay, x.gio, x.hd, x.team, x.tt, x.ghiChu, x.thayDoi, x.suaBoi, x.suaLuc, x.xongLuc];
+  return [x.id, x.ma, x.khach, x.phong, x.pax, x.ngay, x.gio, x.hd, x.team, x.tt, x.ghiChu, x.thayDoi, x.suaBoi, x.suaLuc, x.xongLuc, x.den || ''];
 }
 
 function ghiDong_(t, so, x) { t.getRange(so, 1, 1, SO_COT_LICH).setNumberFormat('@').setValues([hangLich_(x)]); }
@@ -321,7 +326,7 @@ function chotLich_(b) {
   const ds = Array.isArray(b.hoatDong) ? b.hoatDong.slice(0, 200) : [];
   if (!ds.length) return { ok: false, loi: 'trong', thongBao: 'Lịch chưa có hoạt động nào.' };
   for (let i = 0; i < ds.length; i++) {
-    if (!ngayHopLe_(ds[i].ngay) || !gioHopLe_(ds[i].gio || '')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày / giờ không hợp lệ ở hoạt động ' + (i + 1) + '.' };
+    if (!ngayHopLe_(ds[i].ngay) || !gioHopLe_(ds[i].gio || '') || !gioHopLe_(ds[i].den || '')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày / giờ không hợp lệ ở hoạt động ' + (i + 1) + '.' };
   }
   return voiKhoa_(function () {
     const t = tabLich_();
@@ -335,11 +340,11 @@ function chotLich_(b) {
     const ids = idMoi_(conLai, ds.length + 1);
     const chung = { ma: bk.ma, khach: chu_(bk.ten, 80), phong: chu_(bk.phong, 40), pax: chu_(bk.pax, 10) };
     const moi = [Object.assign({}, chung, { id: ids[0], ngay: ds[0].ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '',
-      ghiChu: chu_(b.thongTin, 1000), thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '' })];
+      ghiChu: chu_(b.thongTin, 1000), thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: '' })];
     ds.forEach(function (h, i) {
       moi.push(Object.assign({}, chung, { id: ids[i + 1], ngay: h.ngay, gio: h.gio || '', hd: chu_(h.hd, 200),
         team: TEAM_HOP_LE[h.team] && h.team !== 'khach' ? h.team : 'le_tan', tt: 'Chưa làm', ghiChu: chu_(h.ghiChu, 300),
-        thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '' }));
+        thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: h.den || '' }));
     });
     const dau = t.getLastRow() + 1;
     t.getRange(dau, 1, moi.length, SO_COT_LICH).setNumberFormat('@').setValues(moi.map(hangLich_));
@@ -357,6 +362,7 @@ function suaLich_(b) {
   const sua = b.sua || {};
   if (sua.ngay !== undefined && !ngayHopLe_(sua.ngay)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày không hợp lệ.' };
   if (sua.gio !== undefined && !gioHopLe_(sua.gio)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Giờ không hợp lệ.' };
+  if (sua.den !== undefined && !gioHopLe_(sua.den)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Giờ kết thúc không hợp lệ.' };
   if (sua.tt !== undefined && sua.tt !== 'Chưa làm' && sua.tt !== 'Huỷ') return { ok: false, loi: 'sai_du_lieu', thongBao: 'Trạng thái không hợp lệ.' };
   if (sua.team !== undefined && (!TEAM_HOP_LE[sua.team] || sua.team === 'khach')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
   return voiKhoa_(function () {
@@ -365,6 +371,7 @@ function suaLich_(b) {
     const mo = [];
     if (sua.ngay !== undefined && sua.ngay !== x.ngay) { mo.push('Đổi ngày ' + ngayNgan_(x.ngay) + ' → ' + ngayNgan_(sua.ngay)); x.ngay = sua.ngay; }
     if (sua.gio !== undefined && sua.gio !== x.gio) { mo.push('Dời giờ ' + (x.gio || '?') + ' → ' + (sua.gio || '?')); x.gio = sua.gio; }
+    if (sua.den !== undefined && sua.den !== x.den) { mo.push(sua.den ? 'Kết thúc ' + sua.den : 'Bỏ giờ kết thúc'); x.den = sua.den; }
     if (sua.hd !== undefined && chu_(sua.hd, 200) !== x.hd) { mo.push('Đổi: ' + x.hd + ' → ' + chu_(sua.hd, 200)); x.hd = chu_(sua.hd, 200); }
     if (sua.team !== undefined && sua.team !== x.team && x.team !== 'khach') { mo.push('Chuyển team'); x.team = sua.team; }
     if (sua.tt !== undefined && sua.tt !== x.tt && x.team !== 'khach') {
@@ -384,7 +391,7 @@ function suaLich_(b) {
 // Thêm 1 hoạt động. b = { ma, hd:{ngay,gio,hd,team,ghiChu}, nguoi }
 function themLich_(b) {
   const h = b.hd || {};
-  if (!ngayHopLe_(h.ngay) || !gioHopLe_(h.gio || '')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày / giờ không hợp lệ.' };
+  if (!ngayHopLe_(h.ngay) || !gioHopLe_(h.gio || '') || !gioHopLe_(h.den || '')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày / giờ không hợp lệ.' };
   if (!chu_(h.hd)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Chưa ghi tên hoạt động.' };
   return voiKhoa_(function () {
     const tatCa = docTatCaLich_();
@@ -392,7 +399,7 @@ function themLich_(b) {
     if (!goc) return { ok: false, loi: 'chua_chot', thongBao: 'Booking này chưa chốt lịch.' };
     const x = { id: idMoi_(tatCa, 1)[0], ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '',
       hd: chu_(h.hd, 200), team: TEAM_HOP_LE[h.team] && h.team !== 'khach' ? h.team : 'le_tan', tt: 'Chưa làm',
-      ghiChu: chu_(h.ghiChu, 300), thayDoi: 'Thêm mới', suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(), xongLuc: '' };
+      ghiChu: chu_(h.ghiChu, 300), thayDoi: 'Thêm mới', suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(), xongLuc: '', den: h.den || '' };
     const t = tabLich_();
     ghiDong_(t, t.getLastRow() + 1, x);
     return { ok: true, dong: x };
@@ -418,6 +425,7 @@ function danhDau_(b) {
     const x = docTatCaLich_().filter(function (d) { return d.id === String(b.id || ''); })[0];
     if (!x || x.team === 'khach') return { ok: false, loi: 'khong_co', thongBao: 'Không tìm thấy hoạt động.' };
     if (x.tt === 'Huỷ') return { ok: false, loi: 'da_huy', thongBao: 'Hoạt động này đã bị huỷ.' };
+    if (TEAM_CHUNG[x.team]) return { ok: false, loi: 'khong_can', thongBao: 'Lịch riêng của khách không cần đánh dấu.' };
     x.tt = b.xong ? 'Đã làm' : 'Chưa làm';
     x.xongLuc = b.xong ? bayGio_() : '';
     ghiDong_(SpreadsheetApp.getActive().getSheetByName(TEN_TAB_LICH), x.so, x);
@@ -599,7 +607,7 @@ function tinThayDoi_(moi, tatCa) {
     if (x.team === 'khach') {
       if (!x.thayDoi) {   // vừa chốt lịch
         const teams = {};
-        tatCa.forEach(function (v) { if (v.ma === x.ma && v.team !== 'khach' && !TEAM_RIENG[v.team] && v.tt !== 'Huỷ' && v.ngay >= hom && v.ngay <= den) teams[v.team] = 1; });
+        tatCa.forEach(function (v) { if (v.ma === x.ma && v.team !== 'khach' && !TEAM_RIENG[v.team] && !TEAM_CHUNG[v.team] && v.tt !== 'Huỷ' && v.ngay >= hom && v.ngay <= den) teams[v.team] = 1; });
         Object.keys(teams).forEach(function (tm) { tin.push({ team: tm, chu: '📋 Lịch mới: ' + x.khach + (x.phong ? ' (' + x.phong + ')' : '') }); });
       } else {
         tin.push({ team: '*', chu: '📝 ' + x.khach + ': sửa thông tin khách' });
@@ -609,7 +617,9 @@ function tinThayDoi_(moi, tatCa) {
     if (!x.thayDoi || TEAM_RIENG[x.team]) return;   // dòng tạo lúc chốt → đã báo bằng "Lịch mới"; yoga không báo
     if (!((x.ngay >= hom && x.ngay <= den) || /Đổi ngày/.test(x.thayDoi))) return;
     const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
-    tin.push({ team: x.team, chu: '↻ ' + x.khach + ' · ' + ngay + ' ' + (x.gio || '') + ' ' + x.hd + ': ' + x.thayDoi });
+    const gio = (x.gio || '') + (x.den ? '–' + x.den : '');
+    if (TEAM_CHUNG[x.team]) tin.push({ team: '*', chu: '🚶 ' + x.khach + ' · ' + ngay + ' ' + gio + ' ' + x.hd + ': ' + x.thayDoi });
+    else tin.push({ team: x.team, chu: '↻ ' + x.khach + ' · ' + ngay + ' ' + gio + ' ' + x.hd + ': ' + x.thayDoi });
   });
   return tin;
 }

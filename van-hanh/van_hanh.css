@@ -83,3 +83,7 @@
 .o-tb p { margin: 0; flex: 1 1 200px; }
 .o-tb button { border: 0; border-radius: 999px; background: var(--chinh); color: var(--chu-tren-chinh); font-weight: 650; padding: 8px 14px; font-size: 14px; }
 .o-tb .an-tb { background: transparent; color: var(--mo); padding: 8px 6px; font-weight: 500; }
+/* Khách ra ngoài (lịch riêng của khách) */
+.viec .gio small { display: block; font-size: 13px; font-weight: 600; color: var(--mo); }
+.viec.ngoai { box-shadow: none; border-style: dashed; background: repeating-linear-gradient(135deg, var(--the) 0 10px, color-mix(in srgb, var(--mo) 8%, var(--the)) 10px 20px); }
+.viec .trung-vang { margin-top: 6px; font-size: 13px; font-weight: 650; color: var(--gap); }

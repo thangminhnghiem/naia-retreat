@@ -79,15 +79,23 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
     (chưa có itinerary thì dùng lịch mẫu theo số đêm) thành lịch thực tế, mỗi hoạt động 1 dòng ở tab **Lịch thực tế** (tự tạo).
     Itinerary gửi khách vẫn giữ nguyên.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
-    huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
+    huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
   - Ô **Thông tin khách cho team**: ăn uống, sức khoẻ, yêu cầu (lấy từ phần Team briefing của itinerary; không lấy số điện thoại).
   - Team được xếp tự động theo từ khoá: massage, scrub, foot bath… → Spa; yoga, meditation, sound healing… → Yoga;
     breakfast, lunch, dinner… → Bếp; còn lại → Lễ tân. Sai thì sửa team trong hộp sửa.
+  - **Khách ra ngoài** (lịch riêng của khách, không có trong itinerary mẫu — VD 16:00–17:00 đi phố cổ): bấm **+ Thêm** ở ngày đó →
+    ghi Từ giờ, **Đến giờ** (bắt buộc), tên (VD `Đi phố cổ`) → team tự chọn **🚶 Khách ra ngoài** (gõ phố cổ, old town, free time,
+    tự do, đi chợ, shopping, tham quan, biển… là tự nhận; không thì chọn tay) → **Thêm**.
+    - **Mọi team** (Spa, Bếp, Lễ tân) đều thấy thẻ sọc xám "🚶 Khách ra ngoài 16:00–17:00", nhận thông báo khi thêm / đổi / huỷ.
+      Không có nút "Đã làm", không tính vào số việc.
+    - Hoạt động nào của khách nằm trong giờ khách vắng (VD massage 16:30) bị đánh dấu đỏ **⚠ Trùng giờ khách vắng** ở cả 2 app;
+      lúc lưu, app Quản lý hỏi lại "Vẫn lưu?". Bếp thấy "⚠ vắng 16:00–17:00" cạnh tên khách nếu trùng bữa.
+    - Biết trước khi khách đến thì ghi luôn vào itinerary (giờ dạng `4:00-5:00pm`), lúc Chốt lịch sẽ tự chép sang kèm giờ kết thúc.
   - **Yoga** (yoga, meditation, sound healing, breathwork…): lớp yoga xếp theo lịch tháng, do team giáo viên yoga riêng phụ trách,
     **không thuộc app Vận hành**. Hoạt động yoga vẫn nằm trong lịch thực tế của khách (để lễ tân biết khách có lớp lúc mấy giờ),
     nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
-  - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ dạng `14:30`).
+  - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.

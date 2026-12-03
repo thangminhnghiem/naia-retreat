@@ -33,12 +33,14 @@
     <form id="form-hd" method="dialog">
       <h3 id="hop-tieu-de">Sửa hoạt động</h3>
       <div id="vung-hd">
+        <label class="truong">Ngày<select id="f-ngay"></select></label>
         <div class="hai-cot">
-          <label class="truong">Ngày<select id="f-ngay"></select></label>
-          <label class="truong">Giờ<input id="f-gio" type="time"></label>
+          <label class="truong">Từ giờ<input id="f-gio" type="time"></label>
+          <label class="truong">Đến giờ (không bắt buộc)<input id="f-den" type="time"></label>
         </div>
-        <label class="truong">Hoạt động<input id="f-hd" type="text" maxlength="200" placeholder="VD: 60-min foot massage"></label>
+        <label class="truong">Hoạt động<input id="f-hd" type="text" maxlength="200" placeholder="VD: 60-min foot massage / Đi phố cổ"></label>
         <label class="truong">Team làm<select id="f-team"></select></label>
+        <p id="goi-y-team" class="chu-mo" hidden>🚶 Lịch riêng của khách: mọi team (Spa, Bếp, Lễ tân) đều thấy khách vắng giờ này, không cần "Đã làm".</p>
       </div>
       <label class="truong"><span id="nhan-ghi-chu">Ghi chú cho team</span><textarea id="f-ghi" maxlength="1000" placeholder="VD: khách muốn lực nhẹ"></textarea></label>
       <p class="chu-mo">Không ghi số điện thoại, email (sẽ bị xoá khi lưu).</p>
