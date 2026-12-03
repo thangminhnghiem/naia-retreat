@@ -280,4 +280,66 @@ i.o-trung { display: inline-block; width: 14px; height: 8px; border-radius: 3px;
 }
 .itin .nut-itin { margin-top: 0; }
 .itin.co span { color: var(--vao); font-weight: 650; }
-.itin.thieu span { color: var(--gap); font-weight: 650; }
+.itin.thieu span { color: var(--gap); font-weight: 650; }/* Nút Chốt lịch (đặc) */
+.nut-itin.nut-chot { background: var(--chinh); color: var(--chu-tren-chinh); }
+
+/* ---------- Trang lịch thực tế (lich.html) + app Vận hành ---------- */
+.dau .quay-lai { color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; opacity: .9; }
+.dau-trai { min-width: 0; }
+.dau-trai h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-khung { background: var(--the); border: 1px solid var(--vien); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: var(--bong); }
+.o-khung h3 { font-size: 15px; margin-bottom: 6px; }
+.o-khung p { margin: 6px 0; font-size: 14px; }
+.chu-mo { color: var(--mo); font-size: 13px; }
+.nut-phu {
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--vien); background: var(--the); color: var(--chu); font-weight: 600; font-size: 14px;
+}
+.nut-phu.nguy { color: var(--gap); border-color: color-mix(in srgb, var(--gap) 40%, var(--vien)); }
+.hang-nut { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.hang-nut > * { flex: 1; }
+.thong-tin-khach { white-space: pre-line; font-size: 14px; }
+.ngay-lich { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 2px 6px; }
+.ngay-lich h2 { font-size: 15px; }
+.ngay-lich.hom-nay h2 { color: var(--chinh); }
+.hd {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--the); border: 1px solid var(--vien);
+  border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; color: var(--chu);
+}
+.hd .gio { width: 48px; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
+.hd .noi { min-width: 0; flex: 1; }
+.hd .ten-hd { font-weight: 600; font-size: 15px; }
+.hd .phu-hd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 12.5px; color: var(--mo); align-items: center; }
+.hd .ghi { margin-top: 4px; font-size: 13px; color: var(--mo); white-space: pre-line; }
+.hd.huy { opacity: .55; }
+.hd.huy .ten-hd { text-decoration: line-through; }
+.hd.xong .gio, .hd.xong .ten-hd { color: var(--mo); }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--chinh-nhat); color: var(--chu); }
+.chip.team-spa { background: #f9dbe6; color: #8a1f4a; }
+.chip.team-yoga { background: #dcefe9; color: #135f55; }
+.chip.team-bep { background: #fbe8cc; color: #80520d; }
+.chip.team-le_tan { background: #e3e3f6; color: #393a85; }
+@media (prefers-color-scheme: dark) {
+  .chip.team-spa { background: #4a2233; color: #ffb7d0; } .chip.team-yoga { background: #1d3d37; color: #9fe5d8; }
+  .chip.team-bep { background: #45341a; color: #ffd393; } .chip.team-le_tan { background: #2c2d4f; color: #c5c6ff; }
+}
+.chip.xong { background: color-mix(in srgb, var(--vao) 18%, transparent); color: var(--vao); }
+.chip.huy { background: transparent; color: var(--gap); border: 1px solid var(--gap); }
+.chip.doi { background: color-mix(in srgb, var(--ra) 20%, transparent); color: var(--chu); }
+.doi-moi { margin-top: 5px; font-size: 12.5px; color: var(--ra); font-weight: 600; }
+@media (prefers-color-scheme: dark) { .doi-moi { color: var(--ra); } }
+
+/* Hộp sửa (dialog) */
+dialog.hop {
+  border: 0; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + var(--duoi)); width: 100%; max-width: 560px;
+  margin: auto auto 0; background: var(--the); color: var(--chu); max-height: 92vh; overflow: auto;
+}
+dialog.hop::backdrop { background: rgba(30, 15, 12, .45); }
+dialog.hop h3 { font-size: 17px; margin-bottom: 12px; }
+.truong { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mo); margin-bottom: 10px; }
+.truong input, .truong select, .truong textarea {
+  font: inherit; font-size: 16px; color: var(--chu); background: var(--nen); border: 1px solid var(--vien); border-radius: 12px; padding: 10px 12px;
+}
+.truong textarea { min-height: 70px; resize: vertical; }
+.hai-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.loi-hop { color: var(--gap); font-size: 13px; min-height: 1.2em; margin: 4px 0; }
+.hd .ten-hd, .hd .ghi, .hd .doi-moi { display: block; }

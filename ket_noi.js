@@ -1,26 +1,227 @@
-/* Kết nối Apps Script dùng chung cho app lịch và trang itinerary.
-   Cần config.js nạp trước (window.NAIA_API_URL). Không có URL = chế độ DEMO: itinerary lưu trong máy. */
+/* Kết nối Apps Script dùng chung cho app Quản lý, trang itinerary và app Vận hành.
+   Cần config.js nạp trước (window.NAIA_API_URL). Không có URL = chế độ DEMO: dữ liệu lưu trong máy,
+   các lệnh được giả lập giống hệt apps_script/Code.gs. */
 (function () {
   'use strict';
   const API = (window.NAIA_API_URL || '').trim();
   const DEMO = !API || /[?&]demo\b/.test(location.search);
   const KHOA_PIN = 'naia_pin';
   const KHOA_DEMO = 'naia_demo_itin';
+  const KHOA_DEMO_LICH = 'naia_demo_lich';
+
+  // ---------- Team vận hành ----------
+  // Thứ tự xét: Spa → Yoga → Bếp. Không khớp từ khoá nào → Lễ tân.
+  const TEAM = [
+    { id: 'spa', ten: 'Spa', icon: '💆', kw: ['massage', 'scrub', 'wrap', 'foot bath', 'facial', 'spa', 'treatment', 'xông', 'ngâm', 'tắm'] },
+    { id: 'yoga', ten: 'Yoga', icon: '🧘', kw: ['yoga', 'breathwork', 'meditation', 'sound healing', 'pilates', 'thiền', 'nidra'] },
+    { id: 'bep', ten: 'Bếp', icon: '🍽️', kw: ['breakfast', 'lunch', 'dinner', 'meal', 'brunch', 'tea break', 'snack', 'ăn sáng', 'ăn trưa', 'ăn tối', 'bữa'] },
+    { id: 'le_tan', ten: 'Lễ tân', icon: '🛎️', kw: [] },
+  ];
+  function teamCua(text) {
+    const t = String(text || '').toLowerCase();
+    const x = TEAM.find((k) => k.kw.some((w) => t.includes(w)));
+    return x ? x.id : 'le_tan';
+  }
+  function thongTinTeam(id) { return TEAM.find((t) => t.id === id) || TEAM[3]; }
+  // Bữa ăn (cho team Bếp): 'Sáng' | 'Trưa' | 'Tối' | ''.
+  function buaAn(text) {
+    const t = String(text || '').toLowerCase();
+    if (/breakfast|ăn sáng|brunch/.test(t)) return 'Sáng';
+    if (/lunch|ăn trưa/.test(t)) return 'Trưa';
+    if (/dinner|ăn tối/.test(t)) return 'Tối';
+    return '';
+  }
+
+  // "8:30am" / "12pm" / "14:00" / "9h" → "08:30"; không đọc được → "".
+  function gio24(s) {
+    const m = String(s || '').trim().toLowerCase().match(/^(\d{1,2})(?:[:.h](\d{2}))?\s*(am|pm|h)?/);
+    if (!m) return '';
+    let h = +m[1]; const ph = +(m[2] || 0);
+    if (m[3] === 'pm' && h < 12) h += 12;
+    if (m[3] === 'am' && h === 12) h = 0;
+    if (h > 23 || ph > 59) return '';
+    return String(h).padStart(2, '0') + ':' + String(ph).padStart(2, '0');
+  }
+
+  function congNgay(iso, n) {
+    const p = iso.split('-');
+    const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function homNay() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function soDem(vao, ra) {
+    if (!vao || !ra) return 0;
+    return Math.round((Date.parse(ra) - Date.parse(vao)) / 86400000);
+  }
+  function ngayNgan(iso) { const p = String(iso || '').split('-'); return p.length === 3 ? (+p[2]) + '/' + (+p[1]) : '?'; }
+
+  // Itinerary (state của trang itinerary) → danh sách hoạt động cho "Chốt lịch".
+  function tuItinerary(st, vao) {
+    const kq = [];
+    (st.days || []).forEach((d, i) => {
+      (d.rows || []).forEach((r) => {
+        const hd = String(r.text || '').trim();
+        if (!hd) return;
+        kq.push({ ngay: congNgay(vao, i), gio: gio24(r.time), hd, team: teamCua(hd) });
+      });
+    });
+    return kq;
+  }
+  // Thông tin khách cho team (KHÔNG lấy số điện thoại).
+  function thongTinTuItinerary(st, ghiChu) {
+    const g = (st && st.guest) || {};
+    return [
+      g.diet && 'Ăn uống: ' + g.diet,
+      g.health && 'Sức khoẻ: ' + g.health,
+      g.requests && 'Yêu cầu: ' + g.requests,
+      g.arrival && 'Đến: ' + g.arrival,
+      ghiChu && 'Remark: ' + ghiChu,
+    ].filter(Boolean).join('\n');
+  }
+
+  // Lịch mẫu theo số đêm (dùng khi booking chưa có itinerary).
+  const R = (gio, hd) => ({ gio, hd });
+  const NGAY_DAU = [R('14:00', 'Check-in & welcome tea'), R('15:30', 'Herbal foot bath'), R('17:00', 'Yoga class'), R('18:30', 'Dinner')];
+  const NGAY_A = [R('08:30', 'Yoga class'), R('09:30', 'Breakfast'), R('12:00', 'Sound Healing'), R('13:00', 'Lunch'), R('14:30', '90-min body massage'), R('16:30', 'Yoga class'), R('18:00', 'Dinner')];
+  const NGAY_B = [R('07:00', 'Meditation'), R('08:00', 'Breakfast'), R('10:00', 'Herbal scrub & wrap'), R('12:30', 'Lunch'), R('15:00', 'Yoga nidra'), R('18:00', 'Dinner')];
+  const NGAY_CUOI = [R('08:00', 'Yoga class'), R('09:00', 'Breakfast'), R('11:00', 'Check-out')];
+  function lichMau(vao, ra) {
+    const n = Math.min(Math.max(soDem(vao, ra), 1), 13);
+    const kq = [];
+    for (let i = 0; i <= n; i++) {
+      const mau = i === 0 ? NGAY_DAU : i === n ? NGAY_CUOI : (i % 2 ? NGAY_A : NGAY_B);
+      mau.forEach((r) => kq.push({ ngay: congNgay(vao, i), gio: r.gio, hd: r.hd, team: teamCua(r.hd) }));
+    }
+    return kq;
+  }
 
   // Phải giống maBooking_ trong apps_script/Code.gs.
   function maBooking(vao, ten) {
     return vao + '|' + String(ten || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 60);
   }
 
+  // ---------- DEMO: giả lập Apps Script trong máy ----------
   function khoDemo() { try { return JSON.parse(localStorage.getItem(KHOA_DEMO) || '{}'); } catch (e) { return {}; } }
-  function bayGio() {
-    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  function bayGio(phutTruoc) {
+    const d = new Date(Date.now() - (phutTruoc || 0) * 60000), p = (n) => String(n).padStart(2, '0');
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
-  // Gửi lệnh POST (luuItin / docItin). Trả object JSON của Apps Script, lỗi mạng thì throw.
+  // Khách giả đang ở (trùng tên + ngày với khách giả trong app.js) đã được chốt lịch sẵn.
+  function hatGiongLich() {
+    const h = homNay();
+    const khach = [
+      { ten: 'Ben & Clara', vao: congNgay(h, -2), dem: 3, phong: 'SPA - TRƯỚC', pax: '2', tt: 'Ăn uống: Clara dị ứng đậu phộng\nSức khoẻ: Ben đau lưng dưới, massage lực nhẹ\nRemark: Đón sân bay 10:30' },
+      { ten: 'David Demo', vao: congNgay(h, -1), dem: 4, phong: 'NAIA MỚI', pax: '1', tt: 'Ăn uống: không ăn cay\nYêu cầu: phòng yên tĩnh' },
+      { ten: 'Emma Test', vao: h, dem: 3, phong: 'SPA - LÚA', pax: '1', tt: 'Ăn uống: ăn chay, có ăn trứng\nRemark: Ăn chay' },
+    ];
+    const dong = [];
+    let so = 0;
+    const id = () => 'H' + String(++so).padStart(5, '0');
+    const gioNay = new Date().getHours() * 60 + new Date().getMinutes();
+    khach.forEach((k) => {
+      const ma = maBooking(k.vao, k.ten), ra = congNgay(k.vao, k.dem);
+      const chung = { ma, khach: k.ten, phong: k.phong, pax: k.pax };
+      const luc = bayGio(60 * 24 * Math.max(0, -soDem(h, k.vao)) + 120);
+      dong.push(Object.assign({ id: id(), ngay: k.vao, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: k.tt, thayDoi: '', suaBoi: 'Lan (lễ tân)', suaLuc: luc, xongLuc: '' }, chung));
+      lichMau(k.vao, ra).forEach((r) => {
+        const p = r.gio.split(':');
+        const daQua = r.ngay < h || (r.ngay === h && +p[0] * 60 + +p[1] < gioNay - 30);
+        dong.push(Object.assign({ id: id(), ngay: r.ngay, gio: r.gio, hd: r.hd, team: r.team, tt: daQua ? 'Đã làm' : 'Chưa làm',
+          ghiChu: '', thayDoi: '', suaBoi: 'Lan (lễ tân)', suaLuc: luc, xongLuc: daQua ? luc : '' }, chung));
+      });
+    });
+    // Vài thay đổi sau khi khách tới (để thấy ở bảng "Thay đổi").
+    const tim = (ten, ngay, hd) => dong.find((x) => x.khach === ten && x.ngay === ngay && x.hd === hd);
+    const sua = (x, moi, mo, ai, phut) => { if (!x) return; Object.assign(x, moi, { thayDoi: mo, suaBoi: ai, suaLuc: bayGio(phut), tt: moi.tt || 'Chưa làm', xongLuc: '' }); };
+    const benSpa = tim('Ben & Clara', h, '90-min body massage') || tim('Ben & Clara', h, 'Herbal scrub & wrap');
+    if (benSpa) sua(benSpa, { gio: '16:00' }, 'Dời giờ ' + benSpa.gio + ' → 16:00', 'Lan (lễ tân)', 45);
+    sua(tim('David Demo', h, 'Sound Healing') || tim('David Demo', h, 'Yoga nidra'), { hd: 'Breathwork 1:1' }, 'Đổi: Sound Healing → Breathwork 1:1', 'Thắng (sales)', 90);
+    sua(tim('David Demo', congNgay(h, 1), 'Dinner'), { tt: 'Huỷ' }, 'Huỷ', 'Lan (lễ tân)', 30);
+    const ben = dong.find((x) => x.khach === 'Ben & Clara');
+    dong.push(Object.assign({}, ben, { id: id(), ngay: congNgay(h, 1), gio: '10:00', hd: 'Đưa ra sân bay', team: 'le_tan', tt: 'Chưa làm', ghiChu: 'Xe 7 chỗ, 2 vali lớn', thayDoi: 'Thêm mới', suaBoi: 'Lan (lễ tân)', suaLuc: bayGio(20), xongLuc: '' }));
+    return { ngay: h, dong };
+  }
+  function khoLich() {
+    let k = null;
+    try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_LICH) || 'null'); } catch (e) { k = null; }
+    if (!k || k.ngay !== homNay()) { k = hatGiongLich(); luuKhoLich(k); }   // sang ngày mới: tạo lại khách giả
+    return k;
+  }
+  function luuKhoLich(k) { localStorage.setItem(KHOA_DEMO_LICH, JSON.stringify(k)); }
+  function idMoi(dong) {
+    let lon = 0;
+    dong.forEach((x) => { const m = /^H(\d+)$/.exec(x.id); if (m) lon = Math.max(lon, +m[1]); });
+    return 'H' + String(lon + 1).padStart(5, '0');
+  }
+
+  function demoLich(lenh) {
+    const k = khoLich();
+    const a = lenh.action;
+    if (a === 'chotLich') {
+      const bk = lenh.booking || {};
+      const cu = k.dong.filter((x) => x.ma === bk.ma);
+      if (cu.length && !lenh.ghiDe) return { ok: false, loi: 'da_chot', thongBao: 'Booking này đã chốt lịch rồi.', soDong: cu.length };
+      if (!(lenh.hoatDong || []).length) return { ok: false, thongBao: 'Lịch chưa có hoạt động nào.' };
+      k.dong = k.dong.filter((x) => x.ma !== bk.ma);
+      const luc = bayGio(), chung = { ma: bk.ma, khach: bk.ten, phong: bk.phong || '', pax: String(bk.pax || '') };
+      const moi = [Object.assign({ id: idMoi(k.dong), ngay: lenh.hoatDong[0].ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: lenh.thongTin || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung)];
+      k.dong.push(moi[0]);
+      lenh.hoatDong.forEach((h) => {
+        const x = Object.assign({ id: idMoi(k.dong), ngay: h.ngay, gio: h.gio || '', hd: h.hd, team: h.team || 'le_tan', tt: 'Chưa làm', ghiChu: h.ghiChu || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung);
+        k.dong.push(x); moi.push(x);
+      });
+      luuKhoLich(k);
+      return { ok: true, capNhat: luc, dong: moi };
+    }
+    if (a === 'docLich') return { ok: true, dong: k.dong.filter((x) => x.ma === lenh.ma) };
+    if (a === 'suaLich') {
+      const x = k.dong.find((d) => d.id === lenh.id);
+      if (!x) return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };
+      const s = lenh.sua || {}, mo = [];
+      if (s.ngay !== undefined && s.ngay !== x.ngay) { mo.push('Đổi ngày ' + ngayNgan(x.ngay) + ' → ' + ngayNgan(s.ngay)); x.ngay = s.ngay; }
+      if (s.gio !== undefined && s.gio !== x.gio) { mo.push('Dời giờ ' + (x.gio || '?') + ' → ' + (s.gio || '?')); x.gio = s.gio; }
+      if (s.hd !== undefined && s.hd !== x.hd) { mo.push('Đổi: ' + x.hd + ' → ' + s.hd); x.hd = s.hd; }
+      if (s.team !== undefined && s.team !== x.team && x.team !== 'khach') { mo.push('Chuyển team'); x.team = s.team; }
+      if (s.tt !== undefined && s.tt !== x.tt && x.team !== 'khach') { mo.push(s.tt === 'Huỷ' ? 'Huỷ' : 'Khôi phục'); x.tt = s.tt; x.xongLuc = ''; }
+      if (s.ghiChu !== undefined && s.ghiChu !== x.ghiChu) { mo.push('Sửa ghi chú'); x.ghiChu = s.ghiChu; }
+      if (!mo.length) return { ok: true, dong: x, khongDoi: true };
+      Object.assign(x, { thayDoi: mo.join(' · '), suaBoi: lenh.nguoi || '', suaLuc: bayGio() });
+      luuKhoLich(k);
+      return { ok: true, dong: x };
+    }
+    if (a === 'themLich') {
+      const goc = k.dong.find((x) => x.ma === lenh.ma);
+      if (!goc) return { ok: false, thongBao: 'Booking này chưa chốt lịch.' };
+      const h = lenh.hd || {};
+      const x = { id: idMoi(k.dong), ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '', hd: h.hd, team: h.team || 'le_tan',
+        tt: 'Chưa làm', ghiChu: h.ghiChu || '', thayDoi: 'Thêm mới', suaBoi: lenh.nguoi || '', suaLuc: bayGio(), xongLuc: '' };
+      k.dong.push(x); luuKhoLich(k);
+      return { ok: true, dong: x };
+    }
+    if (a === 'docVanHanh') {
+      const h = homNay(), tu = congNgay(h, -1), den = congNgay(h, 7), coMa = {};
+      k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
+      return { ok: true, capNhat: bayGio(), homNay: h, dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
+    }
+    if (a === 'danhDau') {
+      const x = k.dong.find((d) => d.id === lenh.id);
+      if (!x || x.team === 'khach') return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };
+      if (x.tt === 'Huỷ') return { ok: false, thongBao: 'Hoạt động này đã bị huỷ.' };
+      x.tt = lenh.xong ? 'Đã làm' : 'Chưa làm'; x.xongLuc = lenh.xong ? bayGio() : '';
+      luuKhoLich(k);
+      return { ok: true, dong: x };
+    }
+    return null;
+  }
+
+  // Gửi lệnh POST. Trả object JSON của Apps Script, lỗi mạng thì throw.
   async function goi(lenh) {
     if (DEMO) {
+      await new Promise((r) => setTimeout(r, 150));   // giả độ trễ mạng
       const kho = khoDemo();
       if (lenh.action === 'luuItin') {
         const bk = lenh.booking || {};
@@ -33,25 +234,28 @@
         const m = kho[lenh.ma];
         return m ? { ok: true, capNhat: m.capNhat, duLieu: m.duLieu } : { ok: false, thongBao: 'Không tìm thấy itinerary.' };
       }
-      return { ok: false, thongBao: 'Lệnh không hợp lệ.' };
+      return demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
     }
     const r = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain: không cần preflight CORS
-      body: JSON.stringify(Object.assign({ pin: localStorage.getItem(KHOA_PIN) || '' }, lenh)),
+      body: JSON.stringify(Object.assign({ pin: localStorage.getItem(lenh.khoaPin || KHOA_PIN) || '' }, lenh, { khoaPin: undefined })),
     });
     return r.json();
   }
 
-  // Demo: gắn trạng thái itinerary đã lưu trong máy vào danh sách booking giả.
+  // Demo: gắn trạng thái itinerary / lịch thực tế đã lưu trong máy vào danh sách booking giả.
   function ganItinDemo(ds) {
     const kho = khoDemo();
+    const dem = {};
+    khoLich().dong.forEach((x) => { if (x.team !== 'khach') dem[x.ma] = (dem[x.ma] || 0) + 1; });
     return ds.map((k) => {
       const ma = maBooking(k.vao, k.ten);
       const m = kho[ma];
-      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null });
+      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null, lich: dem[ma] || 0 });
     });
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo };
+  window.NaiaLich = { TEAM, teamCua, thongTinTeam, buaAn, gio24, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

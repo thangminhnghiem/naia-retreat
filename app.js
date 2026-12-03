@@ -1,4 +1,4 @@
-/* Naia 4D Retreat — app xem lịch retreat (chỉ đọc). */
+/* Naia 4D Retreat — app Quản lý: lịch retreat, phòng, itinerary, chốt lịch thực tế. */
 (function () {
   'use strict';
 
@@ -118,7 +118,7 @@
         kq = await r.json();
       }
       if (!kq.ok) {
-        if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
+        if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
       duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong) };
@@ -190,6 +190,14 @@
       retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu };
   }
   $('#noi-dung').addEventListener('click', async (e) => {
+    const nutLich = e.target.closest('[data-lich]');
+    if (nutLich && duLieu) {
+      const kl = duLieu.dong.find((x) => String(x.hang) === nutLich.dataset.lich);
+      if (!kl) return;
+      sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign(thongTinBooking(kl), { itin: kl.itin || null, lich: kl.lich || 0 })));
+      location.href = 'lich.html';
+      return;
+    }
     const nutTao = e.target.closest('[data-itin]'), nutMo = e.target.closest('[data-mo-itin]');
     const nut = nutTao || nutMo;
     if (!nut || !duLieu) return;
@@ -238,7 +246,7 @@
         (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
       '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
-      oItin(k) +
+      oItin(k) + oLich(k) +
       '</article>';
   }
 
@@ -249,9 +257,22 @@
       return '<div class="itin co"><span>✓ Có itinerary · lưu ' + esc(k.itin.capNhat) + '</span>' +
         '<button class="nut-itin" data-mo-itin="' + k.hang + '">Mở itinerary</button></div>';
     }
-    const gan = soDem(homNay(), k.vao) <= 7;
+    const gan = k.vao >= homNay() && soDem(homNay(), k.vao) <= 7;   // khách đã đến thì không báo đỏ nữa
     return '<div class="itin' + (gan ? ' thieu' : '') + '"><span>' + (gan ? '⚠ Chưa có itinerary' : 'Chưa có itinerary') + '</span>' +
       '<button class="nut-itin" data-itin="' + k.hang + '">✎ Tạo itinerary</button></div>';
+  }
+
+  // Lịch thực tế (cho team vận hành): hiện từ 1 ngày trước khi khách đến tới lúc khách đi.
+  function canChot(k) { const hn = homNay(); return !k.huy && k.vao && k.ra && k.vao <= congNgay(hn, 1) && k.ra >= hn; }
+  function oLich(k) {
+    if (!canChot(k)) return '';
+    if (k.lich) {
+      return '<div class="itin co"><span>📋 Đã chốt lịch thực tế · ' + k.lich + ' hoạt động</span>' +
+        '<button class="nut-itin" data-lich="' + k.hang + '">Sửa lịch thực tế</button></div>';
+    }
+    const den = k.vao <= homNay();
+    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? '⚠ Chưa chốt lịch thực tế' : 'Chốt lịch khi khách check-in') + '</span>' +
+      '<button class="nut-itin nut-chot" data-lich="' + k.hang + '">Chốt lịch</button></div>';
   }
 
   // Dòng gọn: cột ngày bên trái, tên + retreat bên phải.
@@ -286,8 +307,10 @@
 
     const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
     const thieuItin = hopLe().filter((k) => !k.huy && !k.itin && k.vao >= hn && k.vao <= tuan);
+    const chuaChot = hopLe().filter((k) => canChot(k) && !k.lich && k.vao <= hn);
     let html = baoLoiNgay() +
       (soTrung ? '<p class="bao bao-loi" style="margin:0 0 12px" data-di-phong>⚠ ' + soTrung + ' chỗ trùng phòng. Bấm để xem màn Phòng.</p>' : '') +
+      (chuaChot.length ? '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + chuaChot.length + ' khách đã check-in chưa chốt lịch thực tế (team vận hành chưa thấy lịch): ' + chuaChot.map((k) => esc(k.ten)).join(', ') + '.</p>' : '') +
       (thieuItin.length ? '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + thieuItin.length + ' booking đến trong 7 ngày tới chưa có itinerary: ' + thieuItin.map((k) => esc(k.ten)).join(', ') + '.</p>' : '') +
       (soChuaXep ? '<p class="bao" style="margin:0 0 12px" data-di-phong>' + soChuaXep + ' booking chưa xếp phòng (chỉ ghi SPA). Bấm để xem.</p>' : '') +
       '<div class="tong">' +
@@ -295,6 +318,11 @@
       '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
       '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>';
 
+    // Khách đang ở: hiện đủ thẻ (để chốt / sửa lịch thực tế).
+    if (dangO.length) {
+      html += '<h2 class="nhom">Đang ở (' + tongKhach(dangO) + ' khách)</h2>' +
+        dangO.map((k) => theKhach(k, 'o', true)).join('');
+    }
     if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới.</p>';
     let thang = '', ngay = '';
     toi.forEach((k) => {
@@ -312,10 +340,6 @@
       html += theKhach(k, 'vao', true);
     });
 
-    if (dangO.length) {
-      html += '<details class="gap-lai"><summary>Đang ở (' + tongKhach(dangO) + ' khách)</summary>' +
-        dangO.map((k) => dongGon(k, 'đi ' + ngayNgan(k.ra))).join('') + '</details>';
-    }
     return html;
   }
 

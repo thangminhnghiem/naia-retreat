@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Naia Vận hành</title>
+  <meta name="theme-color" content="#1f9184">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Naia Vận hành">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="van_hanh.css">
+</head>
+<body>
+  <!-- PIN -->
+  <section id="man-pin" class="man-pin" hidden>
+    <img src="icons/icon-192.png" alt="" class="logo-pin">
+    <h1>Naia Vận hành</h1>
+    <p class="phu">Nhập mã PIN của team vận hành</p>
+    <form id="form-pin" autocomplete="off">
+      <input id="o-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="••••••" aria-label="Mã PIN" required>
+      <button type="submit" class="nut-chinh">Mở</button>
+    </form>
+    <p id="loi-pin" class="loi" role="alert"></p>
+  </section>
+
+  <!-- Chọn team -->
+  <section id="man-team" class="man-pin" hidden>
+    <img src="icons/icon-192.png" alt="" class="logo-pin">
+    <h1>Bạn ở team nào?</h1>
+    <p class="phu">Chọn 1 lần, đổi lại được ở thanh trên cùng.</p>
+    <div id="chon-team" class="chon-team"></div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="dau">
+      <div class="dau-trai">
+        <h1>Naia Vận hành</h1>
+        <p class="phu"><button id="nut-team" class="nut-team" aria-label="Đổi team"></button> <span id="cap-nhat"></span></p>
+      </div>
+      <button id="nut-tai" class="nut-tron" aria-label="Tải lại dữ liệu" title="Tải lại">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+      </button>
+    </header>
+    <p id="bao-demo" class="bao" hidden>Chế độ DEMO — khách giả. Bấm "Đã làm" thử thoải mái.</p>
+    <p id="bao-loi" class="bao bao-loi" hidden></p>
+
+    <main id="noi-dung"></main>
+
+    <nav class="thanh-duoi bon" aria-label="Chuyển màn">
+      <button data-man="hom-nay" class="dang-chon"><span class="bieu-tuong">●</span>Hôm nay</button>
+      <button data-man="ngay-mai"><span class="bieu-tuong">○</span>Ngày mai</button>
+      <button data-man="khach"><span class="bieu-tuong">☺</span>Khách</button>
+      <button data-man="thay-doi"><span class="bieu-tuong">↻</span>Thay đổi<i id="cham-moi" class="cham-moi" hidden></i></button>
+    </nav>
+  </div>
+
+  <script src="../config.js"></script>
+  <script src="../ket_noi.js"></script>
+  <script src="van_hanh.js"></script>
+</body>
+</html>
