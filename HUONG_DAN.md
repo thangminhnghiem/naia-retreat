@@ -97,6 +97,15 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
+- **Báo cáo tháng** (nút biểu đồ 📊 góc trên phải, cho chủ doanh nghiệp): ‹ › để đổi tháng.
+  - Ô số: **retreat đến trong tháng** (kèm số khách ở tiếp từ tháng trước), **khách đến**, **đêm khách**,
+    **công suất Spa House** (SPA - LÚA + SPA - TRƯỚC), **số đêm trung bình / retreat**, **booking huỷ** —
+    mỗi ô so với tháng trước (▲ / ▼).
+  - Biểu đồ **khách ở mỗi đêm** (bấm cột để xem số), **retreat đến theo tháng** (6 tháng trước → 2 tháng sau; cột nhạt = tháng
+    chưa tới, còn tăng), **theo loại retreat**, **công suất từng phòng**, và bảng **chuẩn bị** (bao nhiêu booking đã có itinerary,
+    đã chốt lịch, chưa xếp phòng, trùng phòng).
+  - Tháng hiện tại tính cả booking sắp đến trong tháng. Booking huỷ không tính vào khách / đêm.
+  - **Chưa có doanh thu:** app không gửi cột tiền từ Sheet (vì người có PIN Quản lý đều xem được).
 
 Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang và không tính vào số khách.
 
