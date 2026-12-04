@@ -472,3 +472,60 @@ h3.nhom-nho.vao, h3.nhom-nho.o, h3.nhom-nho.ra { color: var(--mo); }
 .ds-qua-gio li { padding: 2px 0; }
 .ds-qua-gio b { display: inline-block; min-width: 46px; margin-right: 6px; font-variant-numeric: tabular-nums; color: var(--gap); }
 .chip.qua-gio { background: var(--gap); color: #fff; }
+
+/* ---------- Icon tự vẽ (12/2026): nét mảnh, đầu tròn ---------- */
+svg.ve { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.ve .dac { fill: currentColor; stroke: none; }
+.nut-tron svg.ve { width: 20px; height: 20px; }
+/* Thanh dưới chỉ icon; mục đang chọn = icon + tên trong viên thuốc */
+.thanh-duoi.icon { display: flex; justify-content: space-around; align-items: center; padding: 8px 10px calc(8px + var(--duoi)); }
+.thanh-duoi.icon button { flex: 0 1 auto; flex-direction: row; gap: 7px; padding: 10px 14px; border-radius: 999px; color: var(--mo); font-size: 13.5px; font-weight: 650; }
+.thanh-duoi.icon button span { display: none; }
+.thanh-duoi.icon button.dang-chon { background: var(--chinh-nhat); color: var(--chinh); }
+.thanh-duoi.icon button.dang-chon span { display: inline; }
+.thanh-duoi.icon button.dang-chon::before { display: none; }
+.thanh-duoi.icon button.dang-chon svg.ve { stroke-width: 1.9; }
+.dau .nut-tron.dang-chon { background: var(--chinh-nhat); color: var(--chinh); border-color: transparent; }
+
+/* Nút chuyển Tháng / Phòng, Đón / Tiễn */
+.phan-doan { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--xam-nhat); margin-bottom: 14px; }
+.phan-doan button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px; font-size: 14px; font-weight: 600; color: var(--mo); }
+.phan-doan button.chon { background: var(--the); color: var(--chu); box-shadow: var(--bong); }
+
+/* Màn Thêm */
+.khung-them { background: var(--the); border: 1px solid var(--vien); border-radius: 16px; overflow: hidden; }
+.dong-them { display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--vien); background: none; padding: 14px 16px; color: var(--chu); }
+.dong-them:first-child { border-top: 0; }
+.dong-them b { font-size: 15.5px; font-weight: 650; }
+.dong-them span { grid-column: 1; font-size: 13px; color: var(--mo); margin-top: 2px; }
+.dong-them em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 22px; color: var(--mo); }
+
+/* Màn Đưa đón */
+.dau-man { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.dau-man .nut-itin { margin-top: 0; }
+.the-xe { display: flex; gap: 14px; background: var(--the); border: 1px solid var(--vien); border-radius: 16px; padding: 13px 14px; margin-bottom: 10px; box-shadow: var(--bong); }
+.the-xe.xong { opacity: .6; box-shadow: none; }
+.the-xe.qua { border-color: var(--gap); }
+.xe-gio { width: 52px; flex: none; }
+.xe-gio b { display: block; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.xe-gio span { font-size: 12px; font-weight: 650; color: var(--mo); text-transform: uppercase; letter-spacing: .05em; }
+.xe-noi { flex: 1; min-width: 0; }
+.xe-ten { font-size: 16px; font-weight: 650; }
+.xe-tuyen { font-size: 14px; margin-top: 1px; }
+.xe-phu { font-size: 13px; color: var(--mo); margin-top: 3px; }
+.xe-trang-thai { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.xe-trang-thai .xe-phu { margin-top: 0; }
+.xe-nut { margin-top: 10px; }
+.xe-nut > * { flex: 0 1 auto; margin-top: 0; }
+.chip.chua-bao { background: color-mix(in srgb, var(--gap) 10%, var(--the)); color: var(--gap); }
+.can-xu-ly .cxl-dong .nut-itin { margin-top: 0; align-self: center; }
+/* Dòng xe trên thẻ khách */
+.itin.xe > span { display: flex; flex-direction: column; gap: 2px; }
+.xe-gon { color: var(--mo); }
+.xe-gon.thieu { color: var(--gap); font-weight: 600; }
+.xe-gon.huy { text-decoration: line-through; }
+/* Hộp đưa đón */
+#hop-xe .phan-doan { margin-bottom: 10px; }
+#hop-xe .hang-nut { margin-top: 6px; }
+.hai-cot > * { min-width: 0; }
+.truong input, .truong select, .truong textarea { width: 100%; min-width: 0; }

@@ -147,7 +147,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, cu: false };
+      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], cu: false };
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -173,7 +173,7 @@
     const daXem = localStorage.getItem(KHOA_DA_XEM) || '';
     $('#cham-moi').hidden = !viec().some((x) => hienCho(x) && moiDoi(x) && luc(x) > daXem);
     const bat = trangThaiTb() === 'bat';
-    $('#nut-chuong').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' + (bat ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
+    $('#nut-chuong').innerHTML = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16v-4.5a5.5 5.5 0 0 1 11 0V16l1.5 2h-14Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' + (bat ? '' : '<path d="M4.5 4.5l15 15"/>') + '</svg>';
     $('#nut-chuong').title = bat ? 'Đang bật thông báo (bấm để tắt)' : 'Bật thông báo';
   }
   // Thời điểm sửa dạng so sánh được (yyyyMMddHHmm).
@@ -253,9 +253,28 @@
       const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
       if (sot.length) h += '<h2 class="nhom canh-bao-chu">Hôm qua còn sót (' + sot.length + ') · bấm bù nếu đã làm</h2>' + sot.map((x) => theViec(x, true)).join('');
     }
+    // Lễ tân: chuyến đưa đón trong ngày.
+    if (team === 'le_tan') {
+      const xe = ((duLieu && duLieu.duaDon) || []).filter((x) => x.ngay === d && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
+      if (xe.length) h += '<h2 class="nhom">Đưa đón (' + xe.length + ')</h2>' + xe.map(theXe).join('');
+    }
     if (team === 'bep') h += veBua(conHieuLuc);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
     return h + ds.map((x) => theViec(x, true)).join('');
+  }
+
+  // Thẻ chuyến đưa đón cho lễ tân.
+  function theXe(x) {
+    const xong = x.tt === 'Xong';
+    const tu = x.loai === 'Tiễn' ? 'Naia' : (x.diem || '?'), den = x.loai === 'Tiễn' ? (x.diem || '?') : 'Naia';
+    const chi = [x.chuyenBay, x.soKhach && x.soKhach + ' khách', x.hanhLy, x.xe, x.taiXe].filter(Boolean).map(esc).join(' · ');
+    return '<article class="viec' + (xong ? ' xong' : '') + '"><div class="tren"><div class="gio">' + esc(x.gio || '--:--') + '</div><div class="noi">' +
+      '<div class="ten-hd">' + (x.loai === 'Tiễn' ? 'Tiễn' : 'Đón') + ' · ' + esc(x.khach) + '</div>' +
+      '<div class="ai">' + esc(tu) + ' → ' + esc(den) + '</div>' +
+      (chi ? '<div class="ghi">' + chi + '</div>' : '') + (x.ghiChu ? '<div class="ghi">' + esc(x.ghiChu) + '</div>' : '') +
+      (x.tt === 'Chưa báo' ? '<div class="luu-y">Quản lý chưa báo tài xế</div>' : '') + '</div></div>' +
+      '<button class="nut-xong' + (xong ? ' da' : '') + '" data-xong-xe="' + esc(x.id) + '">' +
+      (xong ? (x.loai === 'Tiễn' ? 'Đã tiễn' : 'Đã đón') + (x.xongLuc ? ' lúc ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi ' + (x.loai === 'Tiễn' ? 'đã tiễn khách' : 'đã đón khách')) + '</button></article>';
   }
 
   // Bếp: số suất theo bữa + ăn kiêng.
@@ -372,6 +391,22 @@
       const ok = await chep(tinZalo());
       e.target.textContent = ok ? 'Đã copy, dán vào nhóm Zalo' : 'Không copy được, thử lại';
       setTimeout(() => ve(), 2500);
+      return;
+    }
+    const nutXe = e.target.closest('[data-xong-xe]');
+    if (nutXe) {
+      const x = ((duLieu && duLieu.duaDon) || []).find((d) => d.id === nutXe.dataset.xongXe);
+      if (!x) return;
+      const xong = x.tt !== 'Xong';
+      if (!xong && !confirm('Bỏ đánh dấu chuyến ' + x.loai + ' ' + x.khach + '?')) return;
+      nutXe.disabled = true; nutXe.textContent = 'Đang lưu…';
+      try {
+        const kq = await K.goi({ action: 'xongXe', id: x.id, xong, khoaPin: KHOA_PIN });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+        Object.assign(x, kq.xe);
+        if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+      } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+      ve();
       return;
     }
     const nut = e.target.closest('[data-xong]');

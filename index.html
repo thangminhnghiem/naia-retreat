@@ -37,11 +37,11 @@
         <p id="cap-nhat" class="phu"></p>
       </div>
       <div class="nut-dau">
-      <button id="nut-bao-cao" class="nut-tron" aria-label="Báo cáo tháng" title="Báo cáo tháng">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 20V11M12 20V5M19 20v-6"/></svg>
+      <button id="nut-tim" class="nut-tron" aria-label="Tìm booking" title="Tìm">
+        <svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></svg>
       </button>
       <button id="nut-tai" class="nut-tron" aria-label="Tải lại dữ liệu" title="Tải lại">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+        <svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5V8h-3.5"/></svg>
       </button>
       </div>
     </header>
@@ -50,13 +50,46 @@
 
     <main id="noi-dung"></main>
 
-    <nav class="thanh-duoi" aria-label="Chuyển màn">
-      <button data-man="sap-toi" class="dang-chon">Sắp tới</button>
-      <button data-man="lich">Lịch tháng</button>
-      <button data-man="phong">Phòng</button>
-      <button data-man="itinerary">Itinerary</button>
-      <button data-man="tim">Tìm</button>
+    <nav class="thanh-duoi icon" aria-label="Chuyển màn">
+      <button data-man="sap-toi" class="dang-chon" aria-label="Sắp tới"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a5 5 0 0 1 10 0"/><path d="M3.5 15.5h17"/><path d="M5 19.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0"/></svg><span>Sắp tới</span></button>
+      <button data-man="lich" aria-label="Lịch"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M4 10h16"/><circle cx="8.6" cy="14.6" r="1" class="dac"/></svg><span>Lịch</span></button>
+      <button data-man="dua-don" aria-label="Đưa đón"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6"/></svg><span>Đưa đón</span></button>
+      <button data-man="them" aria-label="Thêm"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3" class="dac"/><circle cx="12" cy="12" r="1.3" class="dac"/><circle cx="18" cy="12" r="1.3" class="dac"/></svg><span>Thêm</span></button>
     </nav>
+
+    <!-- Hộp thêm / sửa chuyến đưa đón -->
+    <dialog id="hop-xe" class="hop">
+      <form id="form-xe" method="dialog">
+        <h3 id="xe-tieu-de">Thêm chuyến</h3>
+        <label class="truong">Khách<select id="x-khach"></select></label>
+        <div class="phan-doan" role="radiogroup" aria-label="Đón hay tiễn">
+          <button type="button" data-loai="Đón" class="chon">Đón</button><button type="button" data-loai="Tiễn">Tiễn</button>
+        </div>
+        <div class="hai-cot">
+          <label class="truong">Ngày<input id="x-ngay" type="date" required></label>
+          <label class="truong">Giờ đón<input id="x-gio" type="time"></label>
+        </div>
+        <div class="hai-cot">
+          <label class="truong">Chuyến bay<input id="x-chuyen-bay" placeholder="VN 125 · hạ cánh 10:10"></label>
+          <label class="truong">Số khách<input id="x-so-khach" inputmode="numeric"></label>
+        </div>
+        <label class="truong" id="nhan-diem">Đón tại<input id="x-diem" list="ds-diem"></label>
+        <datalist id="ds-diem"><option value="Sân bay Đà Nẵng"><option value="Ga Đà Nẵng"><option value="Sân bay Chu Lai"><option value="Phố cổ Hội An"></datalist>
+        <div class="hai-cot">
+          <label class="truong">Xe<select id="x-xe"><option>4 chỗ</option><option>7 chỗ</option><option>16 chỗ</option></select></label>
+          <label class="truong">Tài xế<input id="x-tai-xe"></label>
+        </div>
+        <label class="truong">Hành lý<input id="x-hanh-ly" placeholder="2 vali lớn"></label>
+        <label class="truong">Ghi chú<textarea id="x-ghi-chu" rows="2"></textarea></label>
+        <label class="truong">Trạng thái<select id="x-tt"><option>Chưa báo</option><option>Đã báo</option><option>Xong</option><option value="Huỷ">Huỷ / khách tự đi</option></select></label>
+        <label class="truong">Tên bạn<input id="x-nguoi" autocomplete="name"></label>
+        <p id="loi-xe" class="loi-hop" role="alert"></p>
+        <div class="hang-nut">
+          <button type="button" class="nut-phu" data-dong-xe>Đóng</button>
+          <button type="submit" class="nut-chinh" id="nut-luu-xe">Lưu</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <script src="config.js"></script>

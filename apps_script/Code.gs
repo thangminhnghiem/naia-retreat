@@ -13,6 +13,7 @@
  * Itinerary: lưu / mở qua doPost, lưu ở tab "Itinerary" (tự tạo), mỗi booking 1 dòng.
  * Lịch thực tế: tab "Lịch thực tế" (tự tạo), mỗi hoạt động 1 dòng. App Quản lý chốt / sửa,
  * app Vận hành chỉ xem + đánh dấu "Đã làm".
+ * Đưa đón: tab "Đưa đón" (tự tạo), mỗi chuyến xe 1 dòng. App Quản lý tạo / sửa, lễ tân bấm "Đã đón / Đã tiễn".
  * 2 mã PIN: PIN Quản lý (datPin) và PIN Vận hành (datPinVanHanh). PIN Vận hành KHÔNG mở được app Quản lý.
  * Thông báo điện thoại (app Vận hành): qua Firebase Cloud Messaging. Khoá Firebase để trong
  * Script Properties (FCM_SA), KHÔNG dán vào code. Bật bằng hàm batThongBao() — xem HUONG_DAN.md.
@@ -74,8 +75,8 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { b = {}; }
   const v = vaiTro_(String(b.pin || ''));
   if (v.loi) return traJson_(v);
-  const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_ };
-  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_ };
+  const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_ };
+  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
@@ -174,7 +175,8 @@ function xuLy_(pin) {
       viec: ra.iso && ra.iso >= homQua ? (lich.viec[ma] || []) : [],   // chỉ booking chưa đi (đỡ nặng)
     });
   }
-  return { ok: true, capNhat: new Date().toISOString(), dong: dong };
+  // Đưa đón: 7 ngày trước → 4 tháng tới.
+  return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)) };
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
@@ -422,9 +424,85 @@ function docVanHanh_() {
   const coMa = {};
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
   return {
-    ok: true, capNhat: bayGio_(), homNay: hom,
+    ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den),
     dong: tatCa.filter(function (x) { return coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den)); }).map(sachLich_),
   };
+}
+
+// ---------- Đưa đón (tab "Đưa đón": mỗi chuyến xe 1 dòng) ----------
+// App Quản lý tạo / sửa chuyến; lễ tân (app Vận hành) bấm "Đã đón / Đã tiễn". Không lưu số điện thoại.
+const TEN_TAB_XE = 'Đưa đón';
+const TIEU_DE_XE = ['ID', 'Mã booking', 'Khách', 'Đón/Tiễn', 'Ngày', 'Giờ', 'Chuyến bay', 'Điểm', 'Số khách', 'Hành lý', 'Xe',
+  'Tài xế', 'Ghi chú', 'Trạng thái', 'Sửa bởi', 'Sửa lúc', 'Xong lúc'];
+const SO_COT_XE = TIEU_DE_XE.length;
+const TT_XE = { 'Chưa báo': 1, 'Đã báo': 1, 'Xong': 1, 'Huỷ': 1 };
+
+function tabXe_() {
+  const ss = SpreadsheetApp.getActive();
+  let t = ss.getSheetByName(TEN_TAB_XE);
+  if (!t) {
+    t = ss.insertSheet(TEN_TAB_XE);
+    t.getRange(1, 1, 1, SO_COT_XE).setValues([TIEU_DE_XE]).setFontWeight('bold');
+    t.setFrozenRows(1);
+  }
+  return t;
+}
+function docTatCaXe_() {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_XE);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_XE).getDisplayValues().map(function (d, i) {
+    return { so: i + 2, id: d[0], ma: d[1], khach: d[2], loai: d[3], ngay: d[4], gio: d[5], chuyenBay: d[6], diem: d[7], soKhach: d[8],
+      hanhLy: d[9], xe: d[10], taiXe: d[11], ghiChu: d[12], tt: d[13], suaBoi: d[14], suaLuc: d[15], xongLuc: d[16] };
+  }).filter(function (x) { return x.id; });
+}
+function ghiXe_(t, so, x) {
+  t.getRange(so, 1, 1, SO_COT_XE).setNumberFormat('@').setValues([[x.id, x.ma, x.khach, x.loai, x.ngay, x.gio, x.chuyenBay, x.diem,
+    x.soKhach, x.hanhLy, x.xe, x.taiXe, x.ghiChu, x.tt, x.suaBoi, x.suaLuc, x.xongLuc]]);
+}
+function docDuaDon_(tu, den) {
+  return docTatCaXe_().filter(function (x) { return x.ngay >= tu && x.ngay <= den; }).map(sachLich_);
+}
+
+// Tạo (không có id) hoặc sửa 1 chuyến. b = { xe:{ id?, ma, khach, loai, ngay, gio, chuyenBay, diem, soKhach, hanhLy, xe, taiXe, ghiChu, tt }, nguoi }
+function luuXe_(b) {
+  const v = b.xe || {};
+  const loai = v.loai === 'Tiễn' ? 'Tiễn' : 'Đón';
+  if (!ngayHopLe_(v.ngay)) return { ok: false, thongBao: 'Ngày không hợp lệ.' };
+  if (!gioHopLe_(String(v.gio || ''))) return { ok: false, thongBao: 'Giờ không hợp lệ.' };
+  const tt = TT_XE[v.tt] ? v.tt : 'Chưa báo';
+  return voiKhoa_(function () {
+    const t = tabXe_();
+    const ds = docTatCaXe_();
+    let x = v.id ? ds.filter(function (d) { return d.id === String(v.id); })[0] : null;
+    if (v.id && !x) return { ok: false, thongBao: 'Không tìm thấy chuyến xe.' };
+    if (!x) {
+      let lon = 0;
+      ds.forEach(function (d) { const m = /^X(\d+)$/.exec(d.id); if (m) lon = Math.max(lon, +m[1]); });
+      x = { so: t.getLastRow() + 1, id: 'X' + ('00000' + (lon + 1)).slice(-5), xongLuc: '' };
+    }
+    Object.assign(x, {
+      ma: chu_(v.ma, 80), khach: chu_(v.khach, 120), loai: loai, ngay: v.ngay, gio: String(v.gio || ''),
+      chuyenBay: chu_(v.chuyenBay, 30), diem: chu_(v.diem, 100), soKhach: chu_(v.soKhach, 5), hanhLy: chu_(v.hanhLy, 60),
+      xe: chu_(v.xe, 40), taiXe: chu_(v.taiXe, 60), ghiChu: chu_(v.ghiChu, 300), tt: tt,
+      suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(),
+    });
+    if (tt !== 'Xong') x.xongLuc = '';
+    ghiXe_(t, x.so, x);
+    return { ok: true, xe: sachLich_(x) };
+  });
+}
+
+// Lễ tân bấm "Đã đón / Đã tiễn" (hoặc bỏ). b = { id, xong:true|false }
+function xongXe_(b) {
+  return voiKhoa_(function () {
+    const x = docTatCaXe_().filter(function (d) { return d.id === String(b.id || ''); })[0];
+    if (!x) return { ok: false, thongBao: 'Không tìm thấy chuyến xe.' };
+    if (x.tt === 'Huỷ') return { ok: false, thongBao: 'Chuyến này đã huỷ.' };
+    x.tt = b.xong ? 'Xong' : 'Đã báo';
+    x.xongLuc = b.xong ? bayGio_() : '';
+    ghiXe_(SpreadsheetApp.getActive().getSheetByName(TEN_TAB_XE), x.so, x);
+    return { ok: true, xe: sachLich_(x) };
+  });
 }
 
 // Team đánh dấu "Đã làm" (hoặc bỏ đánh dấu). b = { id, xong:true|false }

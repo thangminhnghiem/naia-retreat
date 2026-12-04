@@ -8,6 +8,7 @@
   const KHOA_PIN = 'naia_pin';
   const KHOA_DEMO = 'naia_demo_itin';
   const KHOA_DEMO_LICH = 'naia_demo_lich';
+  const KHOA_DEMO_XE = 'naia_demo_xe';
 
   // ---------- Team vận hành ----------
   // Thứ tự xét: Spa → Yoga → Bếp. Không khớp từ khoá nào → Lễ tân.
@@ -194,6 +195,56 @@
     return 'H' + String(lon + 1).padStart(5, '0');
   }
 
+  // ---------- Demo đưa đón ----------
+  function khoXe() {
+    let k = null;
+    try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_XE) || 'null'); } catch (e) { k = null; }
+    if (!k || k.ngay !== homNay()) {
+      const h = homNay();
+      const xe = (so, ten, vaoLech, loai, ngayLech, gio, tt, them) => Object.assign({ id: 'X' + String(so).padStart(5, '0'),
+        ma: maBooking(congNgay(h, vaoLech), ten), khach: ten, loai, ngay: congNgay(h, ngayLech), gio, chuyenBay: '', diem: 'Sân bay Đà Nẵng',
+        soKhach: '1', hanhLy: '', xe: '4 chỗ', taiXe: 'anh Hiệu', ghiChu: '', tt, suaBoi: 'Lan (lễ tân)', suaLuc: bayGio(600), xongLuc: tt === 'Xong' ? bayGio(300) : '' }, them || {});
+      k = { ngay: h, ds: [
+        xe(1, 'Ben & Clara', -2, 'Đón', -2, '10:30', 'Xong', { chuyenBay: 'VN 125', soKhach: '2', hanhLy: '2 vali lớn', xe: '7 chỗ' }),
+        xe(2, 'Frank Mẫu', 0, 'Đón', 0, '08:15', 'Đã báo', { chuyenBay: 'VJ 512', soKhach: '2', hanhLy: '2 vali' }),
+        xe(3, 'Ben & Clara', -2, 'Tiễn', 1, '10:00', 'Đã báo', { chuyenBay: 'VN 130 · bay 12:30', soKhach: '2', hanhLy: '2 vali lớn', xe: '7 chỗ', ghiChu: 'Khách muốn ghé phố cổ 15 phút' }),
+        xe(4, 'Hana Ví Dụ', 4, 'Đón', 4, '14:20', 'Chưa báo', { chuyenBay: 'QH 103' }),
+        xe(5, 'Hana Ví Dụ', 4, 'Tiễn', 7, '', 'Chưa báo', { ghiChu: 'Đưa sân bay chiều về, chưa có giờ bay' }),
+      ] };
+      localStorage.setItem(KHOA_DEMO_XE, JSON.stringify(k));
+    }
+    return k;
+  }
+  function xeDemo(tu, den) { return khoXe().ds.filter((x) => x.ngay >= tu && x.ngay <= den); }
+  function demoXe(lenh) {
+    const k = khoXe();
+    if (lenh.action === 'luuXe') {
+      const v = lenh.xe || {};
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.ngay || '')) return { ok: false, thongBao: 'Ngày không hợp lệ.' };
+      let x = v.id ? k.ds.find((d) => d.id === v.id) : null;
+      if (v.id && !x) return { ok: false, thongBao: 'Không tìm thấy chuyến xe.' };
+      if (!x) {
+        let lon = 0;
+        k.ds.forEach((d) => { const m = /^X(\d+)$/.exec(d.id); if (m) lon = Math.max(lon, +m[1]); });
+        x = { id: 'X' + String(lon + 1).padStart(5, '0'), xongLuc: '' };
+        k.ds.push(x);
+      }
+      Object.assign(x, v, { id: x.id, loai: v.loai === 'Tiễn' ? 'Tiễn' : 'Đón', tt: v.tt || 'Chưa báo', suaBoi: lenh.nguoi || '', suaLuc: bayGio() });
+      if (x.tt !== 'Xong') x.xongLuc = '';
+      localStorage.setItem(KHOA_DEMO_XE, JSON.stringify(k));
+      return { ok: true, xe: x };
+    }
+    if (lenh.action === 'xongXe') {
+      const x = k.ds.find((d) => d.id === lenh.id);
+      if (!x) return { ok: false, thongBao: 'Không tìm thấy chuyến xe.' };
+      if (x.tt === 'Huỷ') return { ok: false, thongBao: 'Chuyến này đã huỷ.' };
+      x.tt = lenh.xong ? 'Xong' : 'Đã báo'; x.xongLuc = lenh.xong ? bayGio() : '';
+      localStorage.setItem(KHOA_DEMO_XE, JSON.stringify(k));
+      return { ok: true, xe: x };
+    }
+    return null;
+  }
+
   function demoLich(lenh) {
     const k = khoLich();
     const a = lenh.action;
@@ -242,7 +293,7 @@
     if (a === 'docVanHanh') {
       const h = homNay(), tu = congNgay(h, -1), den = congNgay(h, 7), coMa = {};
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
-      return { ok: true, capNhat: bayGio(), homNay: h, dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
+      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
     }
     if (a === 'danhDau') {
       const x = k.dong.find((d) => d.id === lenh.id);
@@ -272,7 +323,7 @@
         const m = kho[lenh.ma];
         return m ? { ok: true, capNhat: m.capNhat, duLieu: m.duLieu } : { ok: false, thongBao: 'Không tìm thấy itinerary.' };
       }
-      return demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
+      return demoXe(lenh) || demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
     }
     const r = await fetch(API, {
       method: 'POST',
@@ -324,6 +375,6 @@
       quaGio: ds.filter((x) => chuaXongQuaGio(x, luc)).sort((a, b) => (a.ngay + a.gio).localeCompare(b.ngay + b.gio)) };
   }
 
-  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo };
+  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo };
   window.NaiaLich = { canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

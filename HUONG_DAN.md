@@ -50,6 +50,18 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 
 ## Các màn trong app
 
+Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Đưa đón · Thêm**
+(Itinerary, Báo cáo tháng, Tìm booking). Nút **kính lúp** góc trên = tìm booking nhanh.
+
+- **Đưa đón:** mỗi chuyến xe 1 dòng ở tab **Đưa đón** của Google Sheet (tự tạo, đừng sửa tay).
+  - Tạo: nút **Thêm chuyến** ở màn Đưa đón, hoặc **Thêm xe** trên thẻ khách (điền sẵn khách, ngày đến/đi, số khách).
+    Ghi: Đón / Tiễn, ngày, giờ, chuyến bay, điểm đón, số khách, hành lý, xe, tài xế (mặc định anh Hiệu), ghi chú.
+  - **Copy tin cho tài xế** → dán vào Zalo; chuyến tự chuyển sang "Đã báo".
+  - Lễ tân (app Vận hành) thấy chuyến trong Hôm nay / Ngày mai, bấm **Đã đón / Đã tiễn**.
+  - Khung **Cần xử lý** báo: chuyến 48 giờ tới chưa báo tài xế; chuyến qua giờ 60 phút chưa bấm xong;
+    khách đi ngày mai chưa có xe tiễn (bấm **Tự đi** nếu khách không cần xe).
+  - Không lưu số điện thoại, không tính tiền.
+
 - **Sắp tới** (màn mở đầu): số khách đến ngày mai, số booking 7 ngày tới, số khách đang ở. Booking xếp theo
   ngày khách đến, mỗi ngày có nhãn đếm ngược (đỏ = hôm nay / ngày mai, vàng = còn ≤ 3 ngày).
   Cuối trang: danh sách khách đang ở (bấm để mở). Báo các dòng có ngày ghi sai trong Sheet.

@@ -112,7 +112,8 @@
     try {
       let kq;
       if (DEMO) {
-        kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()) };
+        kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()),
+          duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)) };
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -121,7 +122,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong) };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [] };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -173,15 +174,15 @@
     else { thoat('Không tải được dữ liệu. Kiểm tra mạng rồi thử lại.'); }
   });
 
-  $('#nut-bao-cao').addEventListener('click', () => { man = 'bao-cao'; thangBC = homNay().slice(0, 7); cotChon = ''; ve(); window.scrollTo(0, 0); });
+  $('#nut-tim').addEventListener('click', () => { man = 'tim'; ve(); window.scrollTo(0, 0); const o = $('#o-tim'); if (o) o.focus(); });
   $('#nut-tai').addEventListener('click', async () => {
     if (await tai(localStorage.getItem(KHOA_PIN) || '', false)) ve();
   });
 
   document.querySelectorAll('.thanh-duoi button').forEach((b) => {
     b.addEventListener('click', () => {
-      if (b.dataset.man === 'itinerary') { location.href = 'itinerary/'; return; }
-      man = b.dataset.man; ve(); window.scrollTo(0, 0);
+      man = b.dataset.man === 'lich' && man === 'phong' ? 'phong' : b.dataset.man;
+      ve(); window.scrollTo(0, 0);
     });
   });
 
@@ -247,7 +248,7 @@
         (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
       '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
-      oItin(k) + oLich(k) +
+      oXe(k) + oItin(k) + oLich(k) +
       '</article>';
   }
 
@@ -300,9 +301,9 @@
   function khungCanXuLy(viec) {
     if (!viec.length) return '';
     return '<section class="can-xu-ly"><h2>Cần xử lý <span>' + viec.length + '</span></h2>' +
-      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : '') + '>' +
+      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
         '<i></i><div><b>' + v.tieu + '</b>' + (v.chi ? '<span>' + v.chi + '</span>' : '') + '</div>' +
-        (v.diPhong ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
+        (v.diPhong || v.di ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
   }
 
   // ---------- Sắp tới ----------
@@ -324,6 +325,7 @@
       const n = quaGio.reduce((s, x) => s + x.n, 0);
       viec.push({ muc: 'gap', tieu: n + ' việc quá giờ, team chưa bấm "Đã làm"', chi: quaGio.map((x) => esc(x.k.ten) + ' (' + x.n + ')').join(', ') + ' · hỏi team đã làm chưa' });
     }
+    canhBaoXe().forEach((v) => viec.push(v));
     if (soTrung) viec.push({ muc: 'gap', tieu: soTrung + ' chỗ trùng phòng', chi: 'Bấm để xem màn Phòng', diPhong: true });
     if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
     if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
@@ -474,6 +476,10 @@
   }
 
   // ---------- Lịch tháng ----------
+  function phanDoanLich() {
+    return '<div class="phan-doan lich-con"><button data-man-con="lich"' + (man === 'lich' ? ' class="chon"' : '') + '>Tháng</button>' +
+      '<button data-man-con="phong"' + (man === 'phong' ? ' class="chon"' : '') + '>Phòng</button></div>';
+  }
   function veLich() {
     const [y, m] = thangChon.split('-').map(Number);
     const dau = new Date(y, m - 1, 1);
@@ -645,11 +651,15 @@
 
   function ve() {
     if (!duLieu) return;
-    document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === man));
+    const tab = man === 'phong' ? 'lich' : man === 'bao-cao' ? 'them' : man;
+    document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
+    $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
-    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? veLich() : man === 'phong' ? vePhong() : man === 'bao-cao' ? veBaoCao() : veTim();
-    $('#nut-bao-cao').classList.toggle('dang-chon', man === 'bao-cao');
+    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : veTim();
     if (man === 'phong') ganPhong(nd);
+    nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
+    nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
 
     nd.querySelectorAll('[data-di-phong]').forEach((b) => b.onclick = () => { man = 'phong'; ve(); window.scrollTo(0, 0); });
     if (man === 'lich') {
@@ -677,6 +687,248 @@
       o.oninput = () => { tuKhoa = o.value; nd.querySelector('#kq-tim').innerHTML = ketQuaTim(); };
     }
   }
+
+  // ---------- Thêm ----------
+  function veThem() {
+    const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
+    return '<h2 class="nhom" style="margin-top:4px">Thêm</h2><div class="khung-them">' +
+      muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
+      muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
+      muc('tim', 'Tìm booking', 'Tìm cả booking cũ theo tên, retreat, nơi ở') +
+      '</div>';
+  }
+
+  // ---------- Đưa đón ----------
+  const TAI_XE_MAC_DINH = 'anh Hiệu';
+  const NHAC_XE = /sân bay|san bay|airport|đưa đón|đón|tiễn|pick ?up|transfer/i;
+  function dsXe() { return (duLieu && duLieu.duaDon) || []; }
+  function xeCua(k) { const ma = k.ma || NaiaKetNoi.maBooking(k.vao, k.ten); return dsXe().filter((x) => x.ma === ma); }
+  function bookingCua(x) { return hopLe().find((k) => (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)) === x.ma); }
+  function gioPhut(g) { const p = String(g || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; }
+  // Chuyến đã qua giờ hơn 60 phút mà lễ tân chưa bấm "Đã đón / Đã tiễn".
+  function xeQuaGio(x) {
+    if (x.tt === 'Xong' || x.tt === 'Huỷ') return false;
+    const hn = homNay();
+    if (x.ngay < hn) return true;
+    if (x.ngay > hn || gioPhut(x.gio) == null) return false;
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes() > gioPhut(x.gio) + 60;
+  }
+  function sapXepXe(a, b) { return (a.ngay + (a.gio || '99')).localeCompare(b.ngay + (b.gio || '99')); }
+  // Khách đi ngày mai mà chưa có chuyến tiễn (kể cả chuyến "Huỷ / khách tự đi" = đã hỏi rồi).
+  function chuaCoXeTien() {
+    const mai = congNgay(homNay(), 1);
+    return hopLe().filter((k) => !k.huy && k.ra === mai && !xeCua(k).some((x) => x.loai === 'Tiễn'));
+  }
+  function canhBaoXe() {
+    const hn = homNay(), v = [];
+    const qua = dsXe().filter(xeQuaGio);
+    if (qua.length) v.push({ muc: 'gap', tieu: qua.length + ' chuyến xe qua giờ, lễ tân chưa bấm xong', chi: qua.map((x) => esc(x.loai + ' ' + x.khach)).join(', '), di: 'dua-don' });
+    const chuaBao = dsXe().filter((x) => x.tt === 'Chưa báo' && x.ngay >= hn && x.ngay <= congNgay(hn, 2));
+    if (chuaBao.length) v.push({ muc: chuaBao.some((x) => x.ngay <= congNgay(hn, 1)) ? 'gap' : 'vua', tieu: chuaBao.length + ' chuyến xe 48 giờ tới chưa báo tài xế',
+      chi: chuaBao.map((x) => esc(x.loai + ' ' + x.khach + ' ' + ngayNgan(x.ngay))).join(', '), di: 'dua-don' });
+    const tien = chuaCoXeTien();
+    if (tien.length) v.push({ muc: 'vua', tieu: tien.length + ' khách đi ngày mai chưa có xe tiễn', chi: tien.map((k) => esc(k.ten)).join(', ') + ' · hỏi khách có cần xe', di: 'dua-don' });
+    return v;
+  }
+  function trangThaiXe(x) {
+    if (x.tt === 'Xong') return '<span class="chip xong">' + (x.loai === 'Tiễn' ? 'Đã tiễn' : 'Đã đón') + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>';
+    if (x.tt === 'Huỷ') return '<span class="chip huy">Huỷ / khách tự đi</span>';
+    if (xeQuaGio(x)) return '<span class="chip qua-gio">Qua giờ, chưa bấm xong</span>';
+    if (x.tt === 'Chưa báo') return '<span class="chip chua-bao">Chưa báo tài xế</span>';
+    return '<span class="chip">Đã báo ' + esc(x.taiXe || 'tài xế') + '</span>';
+  }
+  // 1 dòng gọn trên thẻ khách.
+  function oXe(k) {
+    if (k.huy || !k.vao || !k.ra || k.ra < congNgay(homNay(), -1)) return '';
+    const ds = xeCua(k).sort(sapXepXe);
+    if (!ds.length && !NHAC_XE.test(k.ghiChu || '')) return '';
+    const chu = ds.length
+      ? ds.map((x) => '<span class="xe-gon' + (x.tt === 'Huỷ' ? ' huy' : xeQuaGio(x) || x.tt === 'Chưa báo' ? ' thieu' : '') + '">' + x.loai + ' ' + ngayNgan(x.ngay) + (x.gio ? ' ' + x.gio : '') +
+          ' · ' + (x.tt === 'Xong' ? 'xong' : x.tt === 'Huỷ' ? 'tự đi' : x.tt === 'Chưa báo' ? 'chưa báo xe' : 'đã báo xe') + '</span>').join('')
+      : '<span class="xe-gon thieu">Remark có nhắc đưa đón · chưa tạo chuyến</span>';
+    return '<div class="itin xe"><span>' + chu + '</span><button class="nut-itin" data-xe-them="' + k.hang + '">Thêm xe</button></div>';
+  }
+  function theXe(x) {
+    const k = bookingCua(x);
+    const tu = x.loai === 'Tiễn' ? 'Naia' : (x.diem || '?'), den = x.loai === 'Tiễn' ? (x.diem || '?') : 'Naia';
+    const chiTiet = [x.chuyenBay, (x.soKhach || (k ? soKhach(k) : '')) && (x.soKhach || soKhach(k)) + ' khách', x.hanhLy, x.xe].filter(Boolean).map(esc).join(' · ');
+    const xong = x.tt === 'Xong' || x.tt === 'Huỷ';
+    return '<article class="the-xe' + (xong ? ' xong' : '') + (xeQuaGio(x) ? ' qua' : '') + '">' +
+      '<div class="xe-gio"><b>' + esc(x.gio || '--:--') + '</b><span>' + x.loai + '</span></div>' +
+      '<div class="xe-noi"><div class="xe-ten">' + esc(x.khach) + '</div>' +
+      '<div class="xe-tuyen">' + esc(tu) + ' → ' + esc(den) + '</div>' +
+      (chiTiet ? '<div class="xe-phu">' + chiTiet + '</div>' : '') +
+      (x.ghiChu ? '<div class="xe-phu">' + esc(x.ghiChu) + '</div>' : '') +
+      '<div class="xe-trang-thai">' + trangThaiXe(x) + (x.taiXe && x.tt !== 'Đã báo' ? '<span class="xe-phu">' + esc(x.taiXe) + '</span>' : '') + '</div>' +
+      '<div class="hang-nut xe-nut">' + (xeQuaGio(x) ? '<button class="nut-itin nut-chot" data-xe-xong="' + esc(x.id) + '">Đã xong</button>' : '') +
+      (xong ? '' : '<button class="nut-itin' + (x.tt === 'Chưa báo' ? ' nut-chot' : '') + '" data-xe-copy="' + esc(x.id) + '">' + (x.tt === 'Chưa báo' ? 'Copy tin cho tài xế' : 'Copy lại tin') + '</button>') +
+      '<button class="nut-itin" data-xe-sua="' + esc(x.id) + '">Sửa</button></div></div></article>';
+  }
+  function veDuaDon() {
+    const hn = homNay();
+    let h = '<div class="dau-man"><h2 class="nhom" style="margin:4px 2px 0">Đưa đón</h2><button class="nut-itin nut-chot" data-xe-them="">Thêm chuyến</button></div>';
+    const tien = chuaCoXeTien();
+    if (tien.length) {
+      h += '<section class="can-xu-ly"><h2>Đi ngày mai, chưa có xe tiễn <span>' + tien.length + '</span></h2>' +
+        tien.map((k) => '<div class="cxl-dong"><i></i><div><b>' + esc(k.ten) + '</b><span>' + [k.noiO, soKhach(k) + ' khách'].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+          '<button class="nut-itin" data-xe-tu-di="' + k.hang + '">Tự đi</button><button class="nut-itin nut-chot" data-xe-them="' + k.hang + '" data-loai="Tiễn">Thêm xe</button></div>').join('') + '</section>';
+    }
+    const sap = dsXe().filter((x) => x.ngay >= hn || xeQuaGio(x)).sort(sapXepXe);
+    if (!sap.length) h += '<p class="trong">Chưa có chuyến nào sắp tới. Bấm "Thêm chuyến", hoặc "Thêm xe" trên thẻ khách.</p>';
+    let ngay = '';
+    sap.forEach((x) => {
+      if (x.ngay !== ngay) {
+        ngay = x.ngay;
+        const dn = demNguoc(ngay);
+        h += '<h2 class="nhom">' + ngayDayDu(ngay) + ' · <span class="dem-nguoc ' + dn.lop + '">' + dn.chu + '</span></h2>';
+      }
+      h += theXe(x);
+    });
+    const cu = dsXe().filter((x) => x.ngay < hn && !xeQuaGio(x)).sort(sapXepXe).reverse();
+    if (cu.length) h += '<details class="gap-lai"><summary>7 ngày qua (' + cu.length + ')</summary>' + cu.map(theXe).join('') + '</details>';
+    return h;
+  }
+
+  // Tin nhắn Zalo cho tài xế.
+  function tinTaiXe(x) {
+    const k = bookingCua(x);
+    const tu = x.loai === 'Tiễn' ? 'Naia' : (x.diem || '?'), den = x.loai === 'Tiễn' ? (x.diem || '?') : 'Naia';
+    return ['Chào ' + (x.taiXe || 'anh') + ', Naia nhờ ' + (x.taiXe || 'anh') + ' chuyến xe:',
+      (x.loai === 'Tiễn' ? 'TIỄN' : 'ĐÓN') + ' · ' + ngayDayDu(x.ngay) + (x.gio ? ' · ' + x.gio : ''),
+      'Khách: ' + x.khach + ' (' + (x.soKhach || (k ? soKhach(k) : 1)) + ' khách)',
+      x.chuyenBay ? 'Chuyến bay: ' + x.chuyenBay : '',
+      'Đi: ' + tu + ' → ' + den,
+      x.hanhLy ? 'Hành lý: ' + x.hanhLy : '',
+      x.xe ? 'Xe: ' + x.xe : '',
+      x.ghiChu ? 'Ghi chú: ' + x.ghiChu : '',
+      'Cảm ơn ' + (x.taiXe || 'anh') + '!'].filter(Boolean).join('\n');
+  }
+  async function chepChu(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+      const t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove(); return ok;
+    }
+  }
+  async function luuXe(xe) {
+    const kq = await NaiaKetNoi.goi({ action: 'luuXe', xe, nguoi: localStorage.getItem('naia_ten') || '' });
+    if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+    const ds = dsXe().filter((x) => x.id !== kq.xe.id);
+    ds.push(kq.xe);
+    duLieu.duaDon = ds;
+    return kq.xe;
+  }
+
+  // Hộp thêm / sửa chuyến
+  let xeDangSua = null, loaiXe = 'Đón';
+  function chonLoai(l) {
+    loaiXe = l;
+    document.querySelectorAll('#hop-xe [data-loai]').forEach((b) => b.classList.toggle('chon', b.dataset.loai === l));
+    $('#nhan-diem').firstChild.textContent = l === 'Tiễn' ? 'Đưa tới' : 'Đón tại';
+  }
+  function moHopXe(x, k, loai) {
+    xeDangSua = x || null;
+    const ds = hopLe().filter((b) => !b.huy && b.ra >= congNgay(homNay(), -1)).sort((a, b) => a.vao.localeCompare(b.vao));
+    if (k && !ds.includes(k)) ds.unshift(k);
+    $('#x-khach').innerHTML = ds.map((b) => '<option value="' + b.hang + '">' + esc(b.ten) + ' · ' + ngayNgan(b.vao) + '→' + ngayNgan(b.ra) + '</option>').join('');
+    if (x) { const b = bookingCua(x); if (b) $('#x-khach').value = b.hang; }
+    else if (k) $('#x-khach').value = k.hang;
+    $('#x-khach').disabled = !!x;
+    const b = x ? bookingCua(x) : k || duLieu.dong.find((d) => String(d.hang) === $('#x-khach').value);
+    const l = x ? x.loai : loai || (b && b.vao < homNay() ? 'Tiễn' : 'Đón');
+    chonLoai(l);
+    $('#x-ngay').value = x ? x.ngay : b ? (l === 'Tiễn' ? b.ra : b.vao) : homNay();
+    $('#x-gio').value = x ? x.gio : '';
+    $('#x-chuyen-bay').value = x ? x.chuyenBay : '';
+    $('#x-so-khach').value = x ? x.soKhach : b ? soKhach(b) : '';
+    $('#x-diem').value = x ? x.diem : 'Sân bay Đà Nẵng';
+    $('#x-xe').value = x && x.xe ? x.xe : (b && soKhach(b) > 3 ? '7 chỗ' : '4 chỗ');
+    $('#x-tai-xe').value = x ? x.taiXe : TAI_XE_MAC_DINH;
+    $('#x-hanh-ly').value = x ? x.hanhLy : '';
+    $('#x-ghi-chu').value = x ? x.ghiChu : '';
+    $('#x-tt').value = x ? x.tt : 'Chưa báo';
+    $('#x-nguoi').value = localStorage.getItem('naia_ten') || '';
+    $('#xe-tieu-de').textContent = x ? 'Sửa chuyến' : 'Thêm chuyến';
+    $('#loi-xe').textContent = '';
+    $('#hop-xe').showModal();
+  }
+  document.querySelectorAll('#hop-xe [data-loai]').forEach((b) => b.addEventListener('click', () => {
+    chonLoai(b.dataset.loai);
+    const k = duLieu && duLieu.dong.find((d) => String(d.hang) === $('#x-khach').value);
+    if (k && !xeDangSua) $('#x-ngay').value = b.dataset.loai === 'Tiễn' ? k.ra : k.vao;
+  }));
+  $('#x-khach').addEventListener('change', () => {
+    const k = duLieu.dong.find((d) => String(d.hang) === $('#x-khach').value);
+    if (k) { $('#x-ngay').value = loaiXe === 'Tiễn' ? k.ra : k.vao; $('#x-so-khach').value = soKhach(k); }
+  });
+  document.querySelector('[data-dong-xe]').addEventListener('click', () => $('#hop-xe').close());
+  $('#form-xe').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ten = $('#x-nguoi').value.trim();
+    if (!ten) { $('#loi-xe').textContent = 'Ghi tên bạn để team biết ai tạo chuyến.'; return; }
+    localStorage.setItem('naia_ten', ten.slice(0, 40));
+    const k = duLieu.dong.find((d) => String(d.hang) === $('#x-khach').value);
+    if (!k && !xeDangSua) { $('#loi-xe').textContent = 'Chọn khách.'; return; }
+    const xe = {
+      id: xeDangSua ? xeDangSua.id : '', ma: xeDangSua ? xeDangSua.ma : (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)), khach: xeDangSua ? xeDangSua.khach : k.ten,
+      loai: loaiXe, ngay: $('#x-ngay').value, gio: $('#x-gio').value, chuyenBay: $('#x-chuyen-bay').value.trim(), diem: $('#x-diem').value.trim(),
+      soKhach: $('#x-so-khach').value.trim(), hanhLy: $('#x-hanh-ly').value.trim(), xe: $('#x-xe').value, taiXe: $('#x-tai-xe').value.trim(),
+      ghiChu: $('#x-ghi-chu').value.trim(), tt: $('#x-tt').value,
+    };
+    if (!xe.ngay) { $('#loi-xe').textContent = 'Chọn ngày.'; return; }
+    const nut = $('#nut-luu-xe'); nut.disabled = true; nut.textContent = 'Đang lưu…';
+    try { await luuXe(xe); $('#hop-xe').close(); ve(); }
+    catch (loi) { $('#loi-xe').textContent = loi.message; }
+    finally { nut.disabled = false; nut.textContent = 'Lưu'; }
+  });
+  $('#noi-dung').addEventListener('click', async (e) => {
+    const them = e.target.closest('[data-them]');
+    if (them) {
+      const id = them.dataset.them;
+      if (id === 'itinerary') { location.href = 'itinerary/'; return; }
+      if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
+      man = id; ve(); window.scrollTo(0, 0); return;
+    }
+    const nThem = e.target.closest('[data-xe-them]');
+    if (nThem) {
+      const k = nThem.dataset.xeThem ? duLieu.dong.find((d) => String(d.hang) === nThem.dataset.xeThem) : null;
+      moHopXe(null, k, nThem.dataset.loai); return;
+    }
+    const nSua = e.target.closest('[data-xe-sua]');
+    if (nSua) { moHopXe(dsXe().find((x) => x.id === nSua.dataset.xeSua)); return; }
+    const nTuDi = e.target.closest('[data-xe-tu-di]');
+    if (nTuDi) {
+      const k = duLieu.dong.find((d) => String(d.hang) === nTuDi.dataset.xeTuDi);
+      if (!k) return;
+      nTuDi.disabled = true;
+      try {
+        await luuXe({ ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), khach: k.ten, loai: 'Tiễn', ngay: k.ra, gio: '', chuyenBay: '', diem: '', soKhach: String(soKhach(k)),
+          hanhLy: '', xe: '', taiXe: '', ghiChu: 'Khách tự đi, không cần xe', tt: 'Huỷ' });
+        ve();
+      } catch (loi) { alert(loi.message); nTuDi.disabled = false; }
+      return;
+    }
+    const nXong = e.target.closest('[data-xe-xong]');
+    if (nXong) {
+      const x = dsXe().find((d) => d.id === nXong.dataset.xeXong);
+      if (!x) return;
+      nXong.disabled = true;
+      try { const kq = await NaiaKetNoi.goi({ action: 'xongXe', id: x.id, xong: true }); if (!kq.ok) throw new Error(kq.thongBao); Object.assign(x, kq.xe); ve(); }
+      catch (loi) { alert(loi.message || 'Không lưu được.'); nXong.disabled = false; }
+      return;
+    }
+    const nCopy = e.target.closest('[data-xe-copy]');
+    if (nCopy) {
+      const x = dsXe().find((d) => d.id === nCopy.dataset.xeCopy);
+      if (!x) return;
+      const ok = await chepChu(tinTaiXe(x));
+      nCopy.textContent = ok ? 'Đã copy, dán vào Zalo' : 'Không copy được';
+      if (ok && x.tt === 'Chưa báo') {
+        try { await luuXe(Object.assign({}, x, { tt: 'Đã báo' })); } catch (loi) { /* vẫn copy được, lần sau bấm lại */ }
+        setTimeout(ve, 1200);
+      }
+    }
+  });
 
   // ---------- Demo ----------
   function duLieuDemo() {
