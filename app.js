@@ -493,12 +493,12 @@
       const s = iso(d);
       if (i >= 35 && d.getMonth() !== m - 1) break;
       const dangO = tongKhach(ds.filter((k) => k.vao <= s && s < k.ra));
-      const den = tongKhach(ds.filter((k) => k.vao === s));
+      const den = ds.filter((k) => k.vao === s).length; // số retreat đến, không phải số người
       const di = ds.some((k) => k.ra === s);
       o += '<button class="ngay' + (d.getMonth() !== m - 1 ? ' ngoai' : '') + (s === hn ? ' hom-nay' : '') +
         (s === ngayChon ? ' dang-chon' : '') + (s < hn ? ' da-qua' : '') +
         (den ? ' co-den' : dangO ? ' co-khach' : '') + '" data-ngay="' + s + '" aria-label="' + ngayDai(s) + ': ' +
-        den + ' khách đến, ' + dangO + ' khách ở">' +
+        den + ' retreat đến, ' + dangO + ' khách ở">' +
         '<span class="so-ngay">' + d.getDate() + '</span>' +
         (den ? '<span class="den">+' + den + '</span>' : '<span class="den rong"></span>') +
         '<span class="day-duoi">' + (dangO ? '<span class="o-dem">' + dangO + '</span>' : '') +
@@ -525,7 +525,7 @@
     return '<div class="dau-thang"><button class="nut-nho" data-thang="-1" aria-label="Tháng trước">‹</button>' +
       '<h2>' + tenThang(thangChon) + '</h2><button class="nut-nho" data-thang="1" aria-label="Tháng sau">›</button></div>' +
       '<div class="luoi">' + o + '</div>' +
-      '<div class="chu-thich"><span><b class="mau-den">+2</b> khách đến</span><span><b class="mau-o">3</b> khách ở đêm đó</span>' +
+      '<div class="chu-thich"><span><b class="mau-den">+1</b> retreat đến</span><span><b class="mau-o">3</b> khách ở đêm đó</span>' +
       '<span><i class="di"></i> có khách đi</span></div>' +
       chiTiet + dsThang;
   }
