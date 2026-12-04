@@ -50,8 +50,8 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 
 ## Các màn trong app
 
-Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Theo ngày · Thêm** (Đưa đón nằm trong Thêm)
-(Itinerary, Báo cáo tháng, Tìm booking). Nút **kính lúp** góc trên = tìm booking nhanh.
+Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Theo ngày · Thêm**
+(Đưa đón, Itinerary, Báo cáo tháng, Tìm booking). Nút **kính lúp** góc trên = tìm booking nhanh.
 
 - **Đưa đón** (Thêm → Đưa đón; khung Cần xử lý cũng bấm vào được): mỗi chuyến xe 1 dòng ở tab **Đưa đón** của Google Sheet (tự tạo, đừng sửa tay).
   - Tạo: nút **Thêm chuyến** ở màn Đưa đón, hoặc **Thêm xe** trên thẻ khách (điền sẵn khách, ngày đến/đi, số khách).
