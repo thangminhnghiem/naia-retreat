@@ -716,6 +716,8 @@
     if (chuMode && !MAN_CHU.includes(man) && man !== 'tim') man = 'chu';
     if (!chuMode && /^chu/.test(man)) man = 'sap-toi';
     document.body.classList.toggle('che-do-chu', chuMode);
+    if (man === 'chu-bl' && !blDangXem) { vaoTabBl(); blDangXem = true; }
+    if (man !== 'chu-bl') blDangXem = false;
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
@@ -762,7 +764,20 @@
   // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
   const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-bl', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
-  let blLoc = 'chua';   // lọc bình luận: chua | tat-ca | spa | bep | le_tan
+  let blLoc = 'moi';   // lọc bình luận: moi (chưa xem) | tat-ca | spa | bep | le_tan
+  // "Chưa xem": bình luận (không phải của Owner) mới hơn mốc đã xem, lưu trên máy. Mở tab Bình luận = đã xem.
+  const KHOA_BL_XEM = 'naia_bl_xem';
+  const soBl = (x) => Number(String(x.id || '').replace(/\D/g, '')) || 0;
+  const mocXem = () => Number(localStorage.getItem(KHOA_BL_XEM) || 0);
+  let blMocCu = 0, blDangXem = false;
+  function blMoi(ds, moc) { return ds.filter((x) => x.boPhan !== 'chu' && soBl(x) > moc); }
+  function vaoTabBl() {
+    const bl = (duLieu && duLieu.binhLuan) || [];
+    blMocCu = mocXem();
+    blLoc = blMoi(bl, blMocCu).length ? 'moi' : 'tat-ca';
+    const lon = bl.reduce((m, x) => Math.max(m, soBl(x)), blMocCu);
+    localStorage.setItem(KHOA_BL_XEM, String(lon));
+  }
   const VAN_DE = ['Khách đến muộn', 'Khách không đến', 'Khách muốn đổi giờ', 'Hết dầu', 'Hết nguyên liệu', 'Khách không ăn', 'Khách muốn đổi món', 'Khách khen'];
   function soLieuChu() {
     const hn = homNay(), mai = congNgay(hn, 1), L = NaiaLich;
@@ -770,7 +785,7 @@
     const dangO = ds.filter((k) => k.vao <= hn && k.ra > hn), den = ds.filter((k) => k.vao === hn), di = ds.filter((k) => k.ra === hn);
     const chay = ds.filter((k) => k.vao <= hn && k.ra >= hn).sort((a, b) => a.vao.localeCompare(b.vao));
     const viecHn = chay.flatMap((k) => (k.viec || []).filter((x) => x.ngay === hn && L.canDanhDau(x)));
-    const bl = duLieu.binhLuan || [], blChua = L.blChuaTraLoi(bl);
+    const bl = duLieu.binhLuan || [], blChua = blMoi(bl, mocXem());
     const daHoiMai = {}; (duLieu.xacNhan || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
     const blChuaMa = {}; blChua.forEach((x) => { blChuaMa[x.ma] = (blChuaMa[x.ma] || 0) + 1; });
     return { hn, mai, L, dangO, den, di, chay, viecHn, bl, blChua, daHoiMai, blChuaMa,
@@ -790,7 +805,7 @@
       if (k.ra === hn) c.push(['', 'Check-out hôm nay']);
       if (!k.lich) c.push(['gap', 'Chưa chốt lịch']);
       if (td && td.quaGio.length) c.push(['gap', td.quaGio.length + ' việc quá giờ']);
-      if (blChuaMa[ma]) c.push(['gap', '💬 ' + blChuaMa[ma] + ' chưa trả lời']);
+      if (blChuaMa[ma]) c.push(['vua', '💬 ' + blChuaMa[ma] + ' bình luận mới']);
       if (k.ra > mai && !daHoiMai[ma] && new Date().getHours() >= 12) c.push(['vua', 'Chưa hỏi lịch mai']);
       if (xeCua(k).some((x) => x.tt === 'Chưa báo' && x.ngay <= congNgay(hn, 2))) c.push(['vua', 'Xe chưa báo']);
       const viec = (k.viec || []).filter((x) => x.ngay === hn && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
@@ -817,7 +832,7 @@
       o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
       o(xong + '/' + viecHn.length, 'việc team đã làm', '', 'chu-rt') +
       o(quaGio, 'việc quá giờ', quaGio ? 'gap' : 'ok', 'chu-rt') +
-      o(blChua.length, 'bình luận chưa trả lời', blChua.length ? 'gap' : 'ok', 'chu-bl') +
+      o(blChua.length, 'bình luận chưa xem', blChua.length ? 'vua' : 'ok', 'chu-bl') +
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
     const can = chay.map((k) => theRtChu(k, n)).filter((x) => x.van);
     if (!can.length) return h + '<p class="bao bao-ok" style="margin:0 0 14px">✓ Mọi việc hôm nay đang ổn.</p>';
@@ -832,28 +847,29 @@
   }
   // Chế độ Owner · Bình luận nhân viên 30 ngày + vấn đề lặp lại
   function veChuBl() {
-    const { hn, L, bl, blChua } = soLieuChu();
+    const { hn, L, bl } = soLieuChu();
+    const blChua = blMoi(bl, blMocCu), moiId = {}; blChua.forEach((x) => { moiId[x.id] = 1; });
     let h = '';
     // Bình luận nhân viên (30 ngày)
     const tu = congNgay(hn, -30), ds30 = bl.filter((x) => x.ngay >= tu);
     const theoViec = L.blTheoViec(ds30), chuaId = {}; blChua.forEach((x) => { chuaId[x.idViec] = 1; });
     let chuoi = Object.keys(theoViec).map((id) => theoViec[id]);
-    if (blLoc === 'chua') chuoi = chuoi.filter((c) => chuaId[c[0].idViec]);
+    if (blLoc === 'moi') chuoi = chuoi.filter((c) => chuaId[c[0].idViec]);
     else if (blLoc !== 'tat-ca') chuoi = chuoi.filter((c) => c.some((b) => b.boPhan === blLoc));
     chuoi.sort((a, b) => b[b.length - 1].id.localeCompare(a[a.length - 1].id));
     const nv = ds30.filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep' || x.boPhan === 'le_tan');
     const lap = VAN_DE.map((v) => [v, nv.filter((x) => x.noiDung.toLowerCase().includes(v.toLowerCase())).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     h += '<h2 class="nhom" style="margin-top:4px">Bình luận nhân viên · 30 ngày (' + nv.length + ')</h2>' +
       (lap.length ? '<div class="o-khung lap-lai"><b>Hay gặp</b><div class="chip-gon">' + lap.map((x) => '<span class="cg' + (/khen/i.test(x[0]) ? ' ok' : x[1] >= 2 ? ' vua' : '') + '">' + esc(x[0]) + ' ×' + x[1] + '</span>').join('') + '</div></div>' : '') +
-      '<div class="loc-bl">' + [['chua', 'Chưa trả lời (' + blChua.length + ')'], ['tat-ca', 'Tất cả'], ['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']]
+      '<div class="loc-bl">' + [['moi', 'Chưa xem (' + blChua.length + ')'], ['tat-ca', 'Tất cả'], ['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']]
         .map((x) => '<button data-bl-loc="' + x[0] + '"' + (blLoc === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
-    if (!chuoi.length) h += '<p class="trong">' + (blLoc === 'chua' ? '✓ Không có bình luận nào chờ trả lời.' : 'Chưa có bình luận.') + '</p>';
+    if (!chuoi.length) h += '<p class="trong">' + (blLoc === 'moi' ? '✓ Đã xem hết bình luận.' : 'Chưa có bình luận.') + '</p>';
     chuoi.slice(0, 40).forEach((c) => {
       const d = c[0], chua = chuaId[d.idViec];
       h += '<div class="o-khung chuoi-bl' + (chua ? ' chua' : '') + '"><div class="dau-chuoi"><b>' + esc(d.khach) + '</b> · ' + esc(ngayNgan(d.ngay)) + ' ' + esc(d.viec) +
         ' <span class="chip team-' + esc(d.team) + '">' + esc(L.thongTinTeam(d.team).ten) + '</span></div>' +
-        c.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b>' + (L.BO_PHAN_BL[b.boPhan] && L.BO_PHAN_BL[b.boPhan] !== b.nguoi ? ' · ' + esc(L.BO_PHAN_BL[b.boPhan]) : '') + ' · ' + esc(b.luc) + '</div>' + esc(b.noiDung) + '</div>').join('') +
-        (d.ngay >= congNgay(hn, -7) && !/^CU/.test(d.ma) ? '<button class="nut-lien" data-chu-ngay="' + d.ngay + '">' + (chua ? 'Trả lời ›' : 'Mở ngày này ›') + '</button>' : '') + '</div>';
+        c.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai">' + (moiId[b.id] ? '<span class="nhan-moi">Mới</span> ' : '') + '<b>' + esc(b.nguoi) + '</b>' + (L.BO_PHAN_BL[b.boPhan] && L.BO_PHAN_BL[b.boPhan] !== b.nguoi ? ' · ' + esc(L.BO_PHAN_BL[b.boPhan]) : '') + ' · ' + esc(b.luc) + '</div>' + esc(b.noiDung) + '</div>').join('') +
+        (d.ngay >= congNgay(hn, -7) && !/^CU/.test(d.ma) ? '<button class="nut-lien" data-chu-ngay="' + d.ngay + '">' + 'Mở ngày này ›' + '</button>' : '') + '</div>';
     });
     return h;
   }
@@ -1070,7 +1086,7 @@
       man = id; ve(); window.scrollTo(0, 0); return;
     }
     const cd = e.target.closest('[data-chu-di]');
-    if (cd) { man = cd.dataset.chuDi; if (man === 'chu-bl') blLoc = 'chua'; ve(); window.scrollTo(0, 0); return; }
+    if (cd) { man = cd.dataset.chuDi; ve(); window.scrollTo(0, 0); return; }
     const cn = e.target.closest('[data-chu-ngay]');
     if (cn) { moNgay(cn.dataset.chuNgay); return; }
     const bloc = e.target.closest('[data-bl-loc]');

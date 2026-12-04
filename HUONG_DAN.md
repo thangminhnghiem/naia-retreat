@@ -129,14 +129,14 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
 - **Chế độ Owner** (chỉ khi mở app bằng **PIN Owner**): đầu trang có nút **Owner | Quản lý** để chuyển (máy nhớ lựa chọn).
-  Chế độ Owner có màu vàng cát nhạt và thanh dưới riêng: **Today · Retreat (logo Naia) · Lịch · Bình luận · Báo cáo**.
+  Chế độ Owner có màu vàng cát nhạt và thanh dưới riêng: **Today (chỉ chữ) · Retreat (logo Naia) · Lịch · Bình luận · Báo cáo**.
   Chế độ Quản lý là app như bình thường (Sắp tới, Lịch, Theo ngày, Thêm).
-  - **Today**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa trả lời,
+  - **Today**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa xem,
     xe chưa báo / lịch chưa chốt. Ô đỏ nhạt = cần để ý, bấm ô để mở chi tiết. Dưới là **Retreat cần để ý** (chỉ booking có vấn đề).
   - **Retreat**: mọi booking đang ở — Ngày 2/4, thanh tiến độ việc team, nhãn vấn đề (quá giờ, chưa hỏi lịch mai,
-    chưa chốt lịch, bình luận chưa trả lời). Bấm thẻ → việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
+    chưa chốt lịch, bình luận mới). Bấm thẻ → việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
   - **Bình luận**: bình luận nhân viên 30 ngày. Dòng **Hay gặp** đếm vấn đề lặp lại (khách đến muộn, hết dầu / đồ dùng, khách khen…).
-    Lọc **Chưa trả lời / Tất cả / Spa / Bếp / Lễ tân**. Bấm **Trả lời ›** để mở ngày đó và trả lời ngay trên việc
+    Lọc **Chưa xem / Tất cả / Spa / Bếp / Lễ tân**; bình luận chưa xem có nhãn **Mới**. Mở tab Bình luận là tính đã xem (nhớ trên máy). Không bắt buộc trả lời; muốn trả lời thì bấm **Mở ngày này ›** rồi trả lời ngay trên việc
     (team thấy tên kèm "Owner").
   - **Lịch**: lịch Tháng / Phòng giống chế độ Quản lý.
   - **Báo cáo**: Báo cáo tháng.
