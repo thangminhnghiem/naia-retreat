@@ -16,7 +16,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v32`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v33`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
@@ -44,7 +44,7 @@ Thông báo: tiêu đề theo team máy (`NHAN_TB`), bình luận mới báo tea
 
 **Chế độ Owner (04/12, Code.gs đổi):** PIN thứ 3 `PIN_CHU` (`MA_PIN_CHU`, `datPinChu`), vai trò `chu` = quyền QL + `xuLy_` gửi `vaiTro` và bình luận 30 ngày. Chữ hiện ra là "Owner" (không dùng "Chủ"); tên hàm / biến vẫn `chu`.
 App: **chế độ Owner riêng** (nút Owner | Quản lý ở header `#doi-che-do`, localStorage `naia_che_do`, `cheDoChu()`, body `.che-do-chu` màu vàng cát), thanh dưới `#nav-chu`:
-Hôm nay (`veChu`), Retreat (`veChuRetreat`), Bình luận 30 ngày (`veChuBl`, Hay gặp `VAN_DE`, lọc `blLoc`), Báo cáo. Màn: `MAN_CHU`.
+Hôm nay (`veChu`), Retreat (`veChuRetreat`), Lịch (Tháng/Phòng như QL), Bình luận 30 ngày (`veChuBl`, Hay gặp `VAN_DE`, lọc `blLoc`), Báo cáo. Màn: `MAN_CHU`.
 Gợi ý chưa làm cho Owner: doanh thu, hiệu suất team, khách hài lòng, sắp tới cần chuẩn bị.
 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).

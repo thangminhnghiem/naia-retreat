@@ -719,7 +719,7 @@
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
-    const tab = chuMode ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
+    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
@@ -760,7 +760,7 @@
   // ---------- Chế độ Owner (PIN Owner) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
   // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
-  const MAN_CHU = ['chu', 'chu-rt', 'chu-bl', 'bao-cao'];
+  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-bl', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'chua';   // lọc bình luận: chua | tat-ca | spa | bep | le_tan
   const VAN_DE = ['Khách đến muộn', 'Khách không đến', 'Khách muốn đổi giờ', 'Hết dầu', 'Hết nguyên liệu', 'Khách không ăn', 'Khách muốn đổi món', 'Khách khen'];
