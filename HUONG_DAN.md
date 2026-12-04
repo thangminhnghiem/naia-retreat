@@ -100,7 +100,8 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - **Lịch theo ngày** (nút **Theo ngày** ở thanh dưới): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
     Cách làm hằng ngày của lễ tân:
     1. Chiều hôm trước, hỏi từng khách lịch ngày mai: giờ spa, có ra ngoài không, **món ăn và đồ uống** từng bữa.
-    2. Bấm vào hoạt động để sửa. Bữa ăn (team Bếp) có ô **Món ăn** và **Đồ uống**. Nhãn "chưa hỏi món" nghĩa là chưa ghi món.
+    2. Bấm vào hoạt động để sửa. Bữa ăn (team Bếp) có ô **Món ăn** và **Đồ uống**; việc Spa có ô **Liệu trình** (dầu, lực, vùng tránh…).
+       Nhãn "chưa hỏi món" nghĩa là chưa ghi món. App Vận hành: Bếp thấy món + đồ uống, Spa thấy liệu trình + sức khoẻ, ngay trên thẻ việc.
     3. Hỏi xong khách nào thì bấm **Đã hỏi khách** của khách đó (lưu ở tab **Xác nhận lịch**, tự tạo).
     4. Team Spa, Bếp, Lễ tân thấy ngay trong app Vận hành, kèm dòng "Lễ tân đã hỏi lịch 2/3 khách". Cần nhắn nhóm Zalo thì bấm
        **Tin cho Bếp / Spa / Lễ tân** để copy tin (Bếp: số suất từng bữa, món, đồ uống, dị ứng).

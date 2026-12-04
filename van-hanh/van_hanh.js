@@ -234,7 +234,9 @@
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
       (x.an ? '<div class="mon"><i>Món</i>' + esc(x.an) + '</div>' : '') +
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
-      (x.ghiChu ? '<div class="ghi">' + esc(x.ghiChu) + '</div>' : '') +
+      (x.team === 'bep' && !x.an && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
+      (x.lieuTrinh ? '<div class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</div>' : '') +
+      (x.ghiChu ? '<div class="mon"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
       '</div></div>' +
       (duocDanh ? '<button class="nut-xong' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '">' +

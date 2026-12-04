@@ -144,6 +144,7 @@
       (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') + '</span>' +
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
+      (x.lieuTrinh ? '<span class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</span>' : '') +
       canhBaoTrung(x, trung || {}) +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
@@ -189,7 +190,7 @@
   $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); goiYTeam(); } });
   $('#f-team').addEventListener('change', goiYTeam);
-  function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; $('#vung-an').hidden = $('#f-team').value !== 'bep'; }
+  function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; $('#vung-an').hidden = $('#f-team').value !== 'bep'; $('#vung-spa').hidden = $('#f-team').value !== 'spa'; }
 
   function moHop(x, ngay) {
     dangSua = x || null; ngayThem = ngay || '';
@@ -205,6 +206,7 @@
     $('#f-team').value = x && !laKhach ? x.team : 'le_tan';
     $('#f-an').value = x ? (x.an || '') : '';
     $('#f-uong').value = x ? (x.uong || '') : '';
+    $('#f-lieu').value = x ? (x.lieuTrinh || '') : '';
     goiYTeam();
     $('#f-ghi').value = x ? x.ghiChu : '';
     $('#f-ghi').rows = laKhach ? 6 : 2;
@@ -239,9 +241,10 @@
   $('#form-hd').addEventListener('submit', (e) => {
     e.preventDefault();
     const nut = $('#nut-luu');
-    const bep = $('#f-team').value === 'bep';
+    const bep = $('#f-team').value === 'bep', spa = $('#f-team').value === 'spa';
     const moi = { ngay: $('#f-ngay').value, gio: $('#f-gio').value, den: $('#f-den').value, hd: $('#f-hd').value.trim(), team: $('#f-team').value,
-      an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''), ghiChu: $('#f-ghi').value.trim() };
+      an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''),
+      lieuTrinh: spa ? $('#f-lieu').value.trim() : (dangSua ? dangSua.lieuTrinh || '' : ''), ghiChu: $('#f-ghi').value.trim() };
     if (dangSua && dangSua.team === 'khach') return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu: moi.ghiChu } }, nut);
     if (!moi.hd) { $('#loi-hop').textContent = 'Chưa ghi tên hoạt động.'; return; }
     if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
@@ -256,7 +259,7 @@
     }
     if (!dangSua) return gui({ action: 'themLich', ma: bk.ma, hd: moi }, nut);
     const sua = {};
-    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
+    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'lieuTrinh', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
     if (!Object.keys(sua).length) { hop.close(); return; }
     gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
   });

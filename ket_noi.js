@@ -185,6 +185,12 @@
     mon('Ben & Clara', congNgay(h, 1), 'Breakfast', 'Bánh mì trứng ×2', '1 cà phê sữa, 1 trà gừng');
     mon('Emma Test', h, 'Dinner', 'Đậu hũ sốt cà, cơm gạo lứt', 'Trà sả');
     mon('David Demo', congNgay(h, 1), 'Lunch', 'Phở gà (không ớt)', 'Nước dừa');
+    // Liệu trình spa lễ tân đã ghi (cho team Spa).
+    dong.forEach((x) => {
+      if (x.team !== 'spa') return;
+      if (x.khach === 'Ben & Clara') x.lieuTrinh = /scrub/i.test(x.hd) ? 'Tẩy da chết thảo mộc + ủ lá. Ben: lực nhẹ, tránh lưng dưới' : 'Ben: massage Thuỵ Điển lực nhẹ · Clara: đá nóng';
+      else if (x.khach === 'David Demo') x.lieuTrinh = 'Dầu sả chanh, lực vừa, tập trung vai gáy';
+    });
     const ben = dong.find((x) => x.khach === 'Ben & Clara');
     dong.push(Object.assign({}, ben, { id: id(), ngay: congNgay(h, 1), gio: '10:00', hd: 'Đưa ra sân bay', team: 'le_tan', tt: 'Chưa làm', ghiChu: 'Xe 7 chỗ, 2 vali lớn', thayDoi: 'Thêm mới', suaBoi: 'Lan (lễ tân)', suaLuc: bayGio(20), xongLuc: '' }));
     // Hôm qua lễ tân đã hỏi lịch hôm nay của cả 3 khách; lịch ngày mai mới hỏi Ben & Clara.
@@ -269,7 +275,7 @@
       const moi = [Object.assign({ id: idMoi(k.dong), ngay: lenh.hoatDong[0].ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: lenh.thongTin || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung)];
       k.dong.push(moi[0]);
       lenh.hoatDong.forEach((h) => {
-        const x = Object.assign({ id: idMoi(k.dong), ngay: h.ngay, gio: h.gio || '', den: h.den || '', hd: h.hd, team: h.team || 'le_tan', tt: 'Chưa làm', ghiChu: h.ghiChu || '', an: h.an || '', uong: h.uong || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung);
+        const x = Object.assign({ id: idMoi(k.dong), ngay: h.ngay, gio: h.gio || '', den: h.den || '', hd: h.hd, team: h.team || 'le_tan', tt: 'Chưa làm', ghiChu: h.ghiChu || '', an: h.an || '', uong: h.uong || '', lieuTrinh: h.lieuTrinh || '', thayDoi: '', suaBoi: lenh.nguoi || '', suaLuc: luc, xongLuc: '' }, chung);
         k.dong.push(x); moi.push(x);
       });
       luuKhoLich(k);
@@ -288,6 +294,7 @@
       if (s.tt !== undefined && s.tt !== x.tt && x.team !== 'khach') { mo.push(s.tt === 'Huỷ' ? 'Huỷ' : 'Khôi phục'); x.tt = s.tt; x.xongLuc = ''; }
       if (s.an !== undefined && s.an !== (x.an || '') && x.team !== 'khach') { mo.push(s.an ? 'Món: ' + s.an : 'Bỏ món'); x.an = s.an; }
       if (s.uong !== undefined && s.uong !== (x.uong || '') && x.team !== 'khach') { mo.push(s.uong ? 'Đồ uống: ' + s.uong : 'Bỏ đồ uống'); x.uong = s.uong; }
+      if (s.lieuTrinh !== undefined && s.lieuTrinh !== (x.lieuTrinh || '') && x.team !== 'khach') { mo.push(s.lieuTrinh ? 'Liệu trình: ' + s.lieuTrinh : 'Bỏ liệu trình'); x.lieuTrinh = s.lieuTrinh; }
       if (s.ghiChu !== undefined && s.ghiChu !== x.ghiChu) { mo.push('Sửa ghi chú'); x.ghiChu = s.ghiChu; }
       if (!mo.length) return { ok: true, dong: x, khongDoi: true };
       Object.assign(x, { thayDoi: mo.join(' · '), suaBoi: lenh.nguoi || '', suaLuc: bayGio() });
@@ -299,7 +306,7 @@
       if (!goc) return { ok: false, thongBao: 'Booking này chưa chốt lịch.' };
       const h = lenh.hd || {};
       const x = { id: idMoi(k.dong), ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '', den: h.den || '', hd: h.hd, team: h.team || 'le_tan',
-        tt: 'Chưa làm', ghiChu: h.ghiChu || '', an: h.an || '', uong: h.uong || '', thayDoi: 'Thêm mới', suaBoi: lenh.nguoi || '', suaLuc: bayGio(), xongLuc: '' };
+        tt: 'Chưa làm', ghiChu: h.ghiChu || '', an: h.an || '', uong: h.uong || '', lieuTrinh: h.lieuTrinh || '', thayDoi: 'Thêm mới', suaBoi: lenh.nguoi || '', suaLuc: bayGio(), xongLuc: '' };
       k.dong.push(x); luuKhoLich(k);
       return { ok: true, dong: x };
     }

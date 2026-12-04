@@ -16,7 +16,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
 - 2 PIN: Quản lý và Vận hành (PIN Vận hành không mở được app Quản lý).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v23`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v24`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
@@ -36,8 +36,8 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Sắp tới · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
 
 **Lịch theo ngày (04/12, Code.gs đổi):** `ngay.html` + `lich_ngay.js`: mọi khách trong 1 ngày (mặc định mai), lễ tân hỏi lịch từ hôm trước,
-bấm "Đã hỏi khách" (`xacNhanNgay_` → tab "Xác nhận lịch"; `docNgay_`), tin Zalo cho Bếp/Spa/Lễ tân. Tab Lịch thực tế thêm cột 17–18
-"Món ăn", "Đồ uống" (`an`, `uong`) cho bữa ăn. `xuLy_` + `docVanHanh_` gửi kèm `xacNhan`. App Quản lý mở trang qua sessionStorage `naia-ds-ngay`.
+bấm "Đã hỏi khách" (`xacNhanNgay_` → tab "Xác nhận lịch"; `docNgay_`), tin Zalo cho Bếp/Spa/Lễ tân. Tab Lịch thực tế thêm cột 17–19
+"Món ăn", "Đồ uống" (`an`, `uong`) cho bữa ăn; cột 19 "Liệu trình" (`lieuTrinh`) cho Spa. `xuLy_` + `docVanHanh_` gửi kèm `xacNhan`. App Quản lý mở trang qua sessionStorage `naia-ds-ngay`.
 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).
 
