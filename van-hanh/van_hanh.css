@@ -162,3 +162,20 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .viec .remark i { display: block; font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #8a5a10; margin-bottom: 1px; }
 @media (prefers-color-scheme: dark) { .viec .remark i { color: #f3c27a; } }
 .viec.xong .remark { background: var(--xam-nhat); border-left-color: var(--vien); font-weight: 500; }
+
+/* Housekeeping: thẻ dọn phòng (tên phòng to) */
+.viec.don .ten-khach { font-size: 20px; }
+.viec.gap { border-color: var(--gap); border-width: 2px; }
+.viec .don-gap { margin-top: 6px; font-size: 14px; font-weight: 650; color: var(--gap); }
+.viec.khong-don { opacity: .7; box-shadow: none; }
+.chip.cho-hoi { background: color-mix(in srgb, var(--remark) 18%, var(--the)); color: var(--chu); }
+.hoi-don { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: var(--xam-nhat); }
+.hoi-don > span { flex-basis: 100%; font-size: 14px; font-weight: 650; }
+.hoi-don label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mo); }
+.hoi-don input[type="time"] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--vien); background: var(--the); color: var(--chu); }
+.hoi-don button { flex: 1; min-width: 92px; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--vien); background: var(--the); color: var(--chu); font-weight: 650; font-size: 14.5px; }
+.hoi-don button.chon { border-color: color-mix(in srgb, var(--chinh) 55%, transparent); background: var(--chinh-nhat); color: var(--chinh-chu); }
+.hoi-don button.dang-luu { opacity: .5; }
+.hoi-don { display: grid; grid-template-columns: 1fr 1fr; }
+.hoi-don > span, .hoi-don label { grid-column: 1 / -1; }
+.hoi-don button { min-width: 0; }

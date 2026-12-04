@@ -337,7 +337,7 @@
 
   // ---------- Hộp sửa / thêm ----------
   const hop = $('#hop');
-  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
+  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, Lễ tân xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); hienAn(); } });
   $('#f-team').addEventListener('change', hienAn);
   function hienAn() { $('#vung-an').hidden = $('#f-team').value !== 'bep'; $('#vung-spa').hidden = $('#f-team').value !== 'spa'; }

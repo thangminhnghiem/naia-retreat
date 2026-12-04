@@ -175,6 +175,16 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 - **Thông báo** ghi tên bộ phận ở tiêu đề: 🧖 SPA · …, 🍳 BẾP · …, 🛎 LỄ TÂN · … (máy Lễ tân có thêm [Spa] / [Bếp] đầu dòng).
 - **Lễ tân** thấy việc của mọi team (trừ lớp yoga). Màn **Khách** vẫn hiện lớp yoga của khách để xem, ghi "giáo viên phụ trách".
 - **Khách:** danh sách khách đã chốt lịch + tiến độ; bấm để xem dòng thời gian từng ngày.
+- **🧹 Housekeeping (dọn phòng):** chọn team **Housekeeping**. App tự tạo lịch dọn từ tab Retreat (cột Check in, Check out, Nơi ở), không cần nhập tay:
+  1. **Sau check-out**: ngày khách đi, sau **12:00** (có ghi giờ xe tiễn nếu đã tạo chuyến Đưa đón).
+  2. **Trước check-in**: ngày khách đến, xong trước **14:00**.
+     Cùng phòng vừa có khách trả vừa có khách đến trong ngày → thẻ viền đỏ **dọn gấp**.
+  3. **Trong kỳ ở**: mỗi ngày giữa kỳ ở. **Lễ tân hỏi khách trước** → trong app Vận hành (team Lễ tân), mục
+     **Hỏi khách dọn phòng**: ghi giờ khách muốn (không bắt buộc) → bấm **Cần dọn** hoặc **Không cần**.
+     Housekeeping thấy "Chờ lễ tân hỏi khách" cho tới khi lễ tân chọn; chọn "Cần dọn" thì máy Housekeeping nhận thông báo.
+  Dọn xong bấm **nút tròn ✓**. Lễ tân xem tiến độ ở mục **Housekeeping · đã dọn x/y phòng**. Tab **Khách** của Housekeeping = phòng nào có khách 7 ngày tới.
+  Trạng thái lưu ở tab **"Dọn phòng"** trong Sheet (tự tạo lần đầu). Giờ check-in / check-out mặc định: sửa `GIO_CHECK_IN`, `GIO_CHECK_OUT` trong `ket_noi.js`.
+  Việc dọn thêm (thay khăn, turn-down…) thì thêm hoạt động ở Lịch thực tế, chọn team **Housekeeping**.
 - **Thay đổi:** mọi thay đổi trong 24 giờ qua (chấm đỏ trên thanh dưới = có thay đổi mới chưa xem). Nút **Copy tin nhắn Zalo**
   để dán vào nhóm Zalo của team.
 - App tự tải lại mỗi 3 phút khi đang mở. Team **không sửa được lịch**, chỉ đánh dấu Đã làm.

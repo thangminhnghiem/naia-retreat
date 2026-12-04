@@ -142,7 +142,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
+      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], booking: kq.booking || [], donPhong: kq.donPhong || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -190,7 +190,7 @@
   });
 
   $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '">' + t.ten +
-    '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
+    '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', hk: 'dọn phòng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
   $('#chon-team').addEventListener('click', (e) => {
     const b = e.target.closest('[data-team]');
     if (!b) return;
@@ -255,7 +255,81 @@
       '</article>';
   }
 
+  // ---------- Housekeeping (dọn phòng) ----------
+  function viecDon(d) { return duLieu ? L.viecDonPhong(duLieu.booking, duLieu.donPhong, d, duLieu.duaDon) : []; }
+  function timDon(id) { return viecDon(String(id).split('|').pop()).find((x) => x.id === id); }
+  const canDon = (x) => x.can === 'Cần dọn';
+  function theDon(x) {
+    const choHoi = x.loai === 'o' && !x.can, khong = x.can === 'Không cần';
+    const duocTick = canDon(x) && (team === 'hk' || team === 'le_tan');
+    const nho = x.loai === 'ra' ? 'trả phòng' : x.loai === 'vao' ? 'khách đến' : x.gio ? 'khách hẹn' : '';
+    const pax = parseInt(x.pax, 10) || 1;
+    return '<article class="viec don' + (x.xong ? ' xong' : khong ? ' khong-don' : '') + (x.gap && !x.xong ? ' gap' : '') + '">' +
+      '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (nho ? '<small>' + nho + '</small>' : '') + '</div><div class="noi">' +
+      '<div class="ten-hd">' + esc(L.LOAI_DON[x.loai]) + '</div>' +
+      '<div class="ten-khach">' + (x.phong ? esc(x.phong) : '<span class="chu-mo">Chưa xếp phòng</span>') + '</div>' +
+      '<div class="ai">' + esc(x.khach) + (pax > 1 ? ' · ' + pax + ' khách' : '') + '</div>' +
+      (x.gap && !x.xong ? '<div class="don-gap">' + (x.loai === 'ra' ? 'Khách mới vào phòng này lúc ' + L.GIO_CHECK_IN + ' (' + esc(x.gap) + ') · dọn gấp'
+        : 'Phòng có khách trả hôm nay (' + esc(x.gap) + ') · dọn xong mới nhận khách') + '</div>' : '') +
+      (x.xeDi ? '<div class="ghi">Khách đi xe lúc ' + esc(x.xeDi) + '</div>' : '') +
+      (choHoi ? '<div class="chips"><span class="chip cho-hoi">' + (team === 'le_tan' ? 'Chưa hỏi khách' : 'Chờ lễ tân hỏi khách') + '</span></div>' : '') +
+      (khong ? '<div class="chips"><span class="chip">Khách không cần dọn</span></div>' : '') +
+      (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
+      (x.loai === 'o' && x.hoiBoi ? '<div class="ghi">Lễ tân ' + esc(x.hoiBoi) + ' hỏi lúc ' + esc(String(x.hoiLuc).slice(-5)) + '</div>' : '') +
+      '</div>' +
+      (duocTick ? '<div class="cot-nut"><button class="nut-tick' + (x.xong ? ' da' : '') + '" data-don-xong="' + esc(x.id) + '" aria-label="' +
+        (x.xong ? 'Đã dọn, bấm để bỏ' : 'Bấm khi dọn xong') + '" title="' + (x.xong ? 'Đã dọn, bấm để bỏ' : 'Bấm khi dọn xong') + '">' + ICON_TICK + '</button>' +
+        (x.xong && x.xongLuc ? '<small class="luc-xong">' + esc(x.xongLuc.slice(-5)) + '</small>' : '') + '</div>' : '') +
+      '</div>' +
+      (team === 'le_tan' && x.loai === 'o' && !x.xong ? '<div class="hoi-don"><span>Khách cần dọn phòng không?</span>' +
+        '<label>Giờ khách muốn<input type="time" data-don-gio="' + esc(x.id) + '" value="' + esc(x.gio) + '"></label>' +
+        '<button class="' + (canDon(x) ? 'chon' : '') + '" data-don-can="' + esc(x.id) + '">' + (canDon(x) ? '✓ ' : '') + 'Cần dọn</button>' +
+        '<button class="' + (khong ? 'chon' : '') + '" data-don-khong="' + esc(x.id) + '">' + (khong ? '✓ ' : '') + 'Không cần</button></div>' : '') +
+      '</article>';
+  }
+  let moDonXong = false, moDonLt = false;
+  function veNgayHk(d) {
+    const homnay = d === homNay();
+    const ds = viecDon(d), can = ds.filter(canDon), xong = can.filter((x) => x.xong).length;
+    const choHoi = ds.filter((x) => x.loai === 'o' && !x.can).length;
+    const khac = viec().filter((x) => x.ngay === d && cuaToi(x)).sort(sapXep);   // việc lễ tân giao thêm (team Housekeeping)
+    let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
+      (can.length ? '<span>Đã dọn <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>' : '<span><b>0</b> phòng</span>') +
+      (can.some((x) => !x.xong) ? '<small class="goi-y-tick">Dọn xong phòng nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>';
+    if (choHoi) h += '<p class="bao" style="margin:0 0 12px">' + choHoi + ' phòng khách đang ở: lễ tân chưa hỏi khách có cần dọn không.</p>';
+    const conLai = ds.filter((x) => !x.xong && x.can !== 'Không cần'), daXong = ds.filter((x) => x.xong || x.can === 'Không cần');
+    if (!ds.length && !khac.length) return h + '<p class="trong">Không có phòng nào cần dọn ngày này.</p>';
+    if (!conLai.length && !khac.some((x) => x.tt !== 'Đã làm' && x.tt !== 'Huỷ')) h += '<p class="xong-het">✓ Đã dọn xong hết</p>';
+    [['ra', 'Sau check-out'], ['vao', 'Trước check-in'], ['o', 'Trong kỳ ở']].forEach(([l, ten]) => {
+      const nhom = conLai.filter((x) => x.loai === l);
+      if (nhom.length) h += '<h2 class="nhom">' + ten + ' (' + nhom.length + ')</h2>' + nhom.map(theDon).join('');
+    });
+    if (khac.length) h += '<h2 class="nhom">Việc khác (' + khac.length + ')</h2>' + khac.map((x) => theViec(x, true)).join('');
+    if (daXong.length) h += '<details class="da-xong don-xong"' + (moDonXong ? ' open' : '') + '><summary>Đã dọn / không cần dọn (' + daXong.length + ')</summary>' + daXong.map(theDon).join('') + '</details>';
+    return h;
+  }
+  // Lễ tân: hỏi khách đang ở có cần dọn phòng không + xem tiến độ Housekeeping.
+  function oDonPhongLt(d) {
+    const ds = viecDon(d);
+    if (!ds.length) return '';
+    const hoi = ds.filter((x) => x.loai === 'o' && !x.xong), con = ds.filter((x) => !hoi.includes(x));
+    const can = ds.filter(canDon), xong = can.filter((x) => x.xong).length;
+    let h = '';
+    if (hoi.length) h += '<h2 class="nhom">Hỏi khách dọn phòng · đã hỏi ' + hoi.filter((x) => x.can).length + '/' + hoi.length + '</h2>' + hoi.map(theDon).join('');
+    if (con.length) h += '<details class="da-xong don-lt"' + (moDonLt ? ' open' : '') + '><summary>Housekeeping · đã dọn ' + xong + '/' + can.length + ' phòng</summary>' + con.map(theDon).join('') + '</details>';
+    return h;
+  }
+  function veKhachHk() {
+    const h0 = homNay();
+    const ds = ((duLieu && duLieu.booking) || []).filter((b) => b.ra >= h0).sort((a, b) => a.vao.localeCompare(b.vao) || String(a.phong).localeCompare(String(b.phong)));
+    if (!ds.length) return '<p class="trong">Không có khách trong 7 ngày tới.</p>';
+    return '<h2 class="nhom" style="margin-top:4px">Phòng có khách · 7 ngày tới (' + ds.length + ')</h2>' + ds.map((b) =>
+      '<div class="khach-the"><b>' + esc(b.phong || 'Chưa xếp phòng') + '</b><div class="phu">' + esc(b.ten) + ' · ' + esc(b.pax || 1) + ' khách</div>' +
+      '<div class="phu">' + tenNgay(b.vao) + ' → ' + tenNgay(b.ra) + (b.ra === h0 ? ' · trả phòng hôm nay' : b.vao === h0 ? ' · đến hôm nay' : b.vao < h0 ? ' · đang ở' : '') + '</div></div>').join('');
+  }
+
   function veNgay(d) {
+    if (team === 'hk') return veNgayHk(d);
     const homnay = d === homNay();
     const ds = viec().filter((x) => x.ngay === d && hienCho(x)).sort(sapXep);
     const can = ds.filter((x) => x.tt !== 'Huỷ' && cuaToi(x));
@@ -277,6 +351,7 @@
       const xe = ((duLieu && duLieu.duaDon) || []).filter((x) => x.ngay === d && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
       if (xe.length) h += '<h2 class="nhom">Đưa đón (' + xe.length + ')</h2>' + xe.map(theXe).join('');
     }
+    if (team === 'le_tan') h += oDonPhongLt(d);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
     if (!conLai.length) h += '<p class="xong-het">✓ Đã làm xong hết việc</p>';
     else if (team === 'bep') h += theoBua(conLai);
@@ -341,6 +416,7 @@
   }
 
   function veKhach() {
+    if (team === 'hk') return veKhachHk();
     if (khachChon) return veMotKhach(khachChon);
     const ds = cacKhach();
     if (!ds.length) return '<p class="trong">Chưa có khách nào được chốt lịch.</p>';
@@ -419,7 +495,12 @@
     ve(); veDau(); window.scrollTo(0, 0);
   }));
 
-  $('#noi-dung').addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.da-xong')) moDaXong = e.target.open; }, true);
+  $('#noi-dung').addEventListener('toggle', (e) => {
+    if (!e.target.matches) return;
+    if (e.target.matches('.don-xong')) moDonXong = e.target.open;
+    else if (e.target.matches('.don-lt')) moDonLt = e.target.open;
+    else if (e.target.matches('.da-xong')) moDaXong = e.target.open;
+  }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
     if (e.target.closest('[data-bat-tb]')) { e.target.disabled = true; e.target.textContent = 'Đang bật…'; batTb(); return; }
     if (e.target.closest('[data-an-tb]')) { sessionStorage.setItem('naia_tb_an', '1'); ve(); return; }
@@ -443,6 +524,31 @@
         const kq = await K.goi({ action: 'xongXe', id: x.id, xong, khoaPin: KHOA_PIN });
         if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
         Object.assign(x, kq.xe);
+        if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+      } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+      ve();
+      return;
+    }
+    const nd = e.target.closest('[data-don-xong],[data-don-can],[data-don-khong]');
+    if (nd) {
+      const id = nd.dataset.donXong || nd.dataset.donCan || nd.dataset.donKhong, x = timDon(id);
+      if (!x) return;
+      let sua;
+      if (nd.dataset.donXong) {
+        if (x.xong && !confirm('Bỏ đánh dấu "Đã dọn" phòng ' + (x.phong || x.khach) + '?')) return;
+        sua = { xong: !x.xong };
+      } else {
+        const muon = nd.dataset.donCan ? 'Cần dọn' : 'Không cần';
+        const o = document.querySelector('[data-don-gio="' + CSS.escape(id) + '"]');
+        sua = { can: x.can === muon ? '' : muon, gio: muon === 'Cần dọn' && o ? o.value : '' };
+      }
+      nd.disabled = true; nd.classList.add('dang-luu');
+      try {
+        const kq = await K.goi({ action: 'donPhong', viec: { id: x.id, khach: x.khach, phong: x.phong }, sua,
+          nguoi: localStorage.getItem('naia_ten') || L.thongTinTeam(team).ten, khoaPin: KHOA_PIN });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+        const ds = duLieu.donPhong = duLieu.donPhong || [], i = ds.findIndex((d) => d.id === kq.donPhong.id);
+        if (i >= 0) ds[i] = kq.donPhong; else ds.push(kq.donPhong);
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
@@ -475,6 +581,7 @@
     spa: ['Khách đến muộn', 'Khách không đến', 'Khách muốn đổi giờ', 'Hết dầu / đồ dùng', 'Khách khen 👍'],
     bep: ['Khách đến muộn', 'Khách không ăn', 'Khách muốn đổi món', 'Hết nguyên liệu', 'Khách khen 👍'],
     le_tan: ['Đã báo khách', 'Đã xử lý', 'Khách đến muộn', 'Khách không đến'],
+    hk: ['Khách còn trong phòng', 'Hết khăn / đồ dùng', 'Phòng có đồ hỏng', 'Khách để quên đồ'],
   };
   function veHopBl() {
     const x = blViec, ds = blMap[x.id] || [];

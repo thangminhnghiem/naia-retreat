@@ -102,7 +102,7 @@ function doPost(e) {
   const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_,
-    binhLuan: function (x) { return binhLuan_(x, v.vaiTro); } };
+    binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
@@ -154,13 +154,31 @@ function xuLy_(pin) {
   if (v.loi) return v;
   if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return { ok: false, loi: 'sai_app', thongBao: 'Mã PIN này dùng cho app Naia Vận hành.' };
 
+  const bang = docBangBooking_();
+  if (bang.loi) return bang;
+  const itin = mucLucItin_();   // itinerary đã lưu (chỉ mã + thời gian, không gửi nội dung)
+  const lich = demLich_();      // số hoạt động lịch thực tế đã chốt, theo mã booking
+  const homQua = congNgay_(homNayIso_(), -1);
+  const dong = bang.ds.map(function (x) {
+    const co = itin.theoMa[x.ma] || itin.theoHang[x.hang + '|' + x.vao];
+    return Object.assign(x, {
+      itin: co ? { ma: co.ma, capNhat: co.capNhat } : null,
+      lich: lich.dem[x.ma] || 0,
+      viec: x.ra && x.ra >= homQua ? (lich.viec[x.ma] || []) : [],   // chỉ booking chưa đi (đỡ nặng)
+    });
+  });
+  // Đưa đón: 7 ngày trước → 4 tháng tới.
+  return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
+    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(v.vaiTro === 'chu' ? congNgay_(homNayIso_(), -30) : homQua, congNgay_(homNayIso_(), 2)), vaiTro: v.vaiTro };
+}
+
+// Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.
+function docBangBooking_() {
   const tab = tabBooking_();
   if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat" (hoặc "4D Retreat").' };
-
   const giaTri = tab.getDataRange().getValues();
   const hienThi = tab.getDataRange().getDisplayValues();
-  if (giaTri.length < 2) return { ok: true, capNhat: new Date().toISOString(), dong: [] };
-
+  if (giaTri.length < 2) return { ds: [] };
   const tieuDe = giaTri[0].map(function (t) {
     return String(t).replace(/\s+/g, ' ').trim().toLowerCase();
   });
@@ -169,12 +187,8 @@ function xuLy_(pin) {
   if (viTri.checkIn < 0 || viTri.ten < 0) {
     return { ok: false, loi: 'sai_tieu_de', thongBao: 'Không thấy cột "Check in" hoặc "Guest name" ở hàng 1.' };
   }
-
-  const itin = mucLucItin_();   // itinerary đã lưu (chỉ mã + thời gian, không gửi nội dung)
-  const lich = demLich_();      // số hoạt động lịch thực tế đã chốt, theo mã booking
   const tz = Session.getScriptTimeZone();
-  const homQua = congNgay_(homNayIso_(), -1);
-  const dong = [];
+  const ds = [];
   for (let r = 1; r < giaTri.length; r++) {
     const lay = function (k) { return viTri[k] < 0 ? '' : giaTri[r][viTri[k]]; };
     const layChu = function (k) { return viTri[k] < 0 ? '' : String(hienThi[r][viTri[k]]).trim(); };
@@ -182,29 +196,67 @@ function xuLy_(pin) {
     const vao = ngay_(lay('checkIn'), layChu('checkIn'), tz);
     if (!ten && !vao.chu) continue; // hàng trống
     const ra = ngay_(lay('checkOut'), layChu('checkOut'), tz);
-    const ma = maBooking_(vao.iso, ten);
-    const co = itin.theoMa[ma] || itin.theoHang[(r + 1) + '|' + vao.iso];
-    dong.push({
-      hang: r + 1,
-      ma: ma,
-      status: layChu('status'),
-      vao: vao.iso,
-      ra: ra.iso,
-      vaoChu: vao.chu,
-      raChu: ra.chu,
-      retreat: layChu('retreat'),
-      noiO: layChu('noiO'),
-      ten: ten,
-      pax: layChu('pax'),
-      ghiChu: sach_(layChu('ghiChu')),
-      itin: co ? { ma: co.ma, capNhat: co.capNhat } : null,
-      lich: lich.dem[ma] || 0,
-      viec: ra.iso && ra.iso >= homQua ? (lich.viec[ma] || []) : [],   // chỉ booking chưa đi (đỡ nặng)
+    ds.push({
+      hang: r + 1, ma: maBooking_(vao.iso, ten), status: layChu('status'), vao: vao.iso, ra: ra.iso, vaoChu: vao.chu, raChu: ra.chu,
+      retreat: layChu('retreat'), noiO: layChu('noiO'), ten: ten, pax: layChu('pax'), ghiChu: sach_(layChu('ghiChu')),
     });
   }
-  // Đưa đón: 7 ngày trước → 4 tháng tới.
-  return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
-    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(v.vaiTro === 'chu' ? congNgay_(homNayIso_(), -30) : homQua, congNgay_(homNayIso_(), 2)), vaiTro: v.vaiTro };
+  return { ds: ds };
+}
+function laHuy_(x) { return /HUỶ|HỦY|HUỲ/.test(x.ten + ' ' + x.ghiChu) || /cancel|huỷ|hủy/i.test(x.status); }
+// Booking có ở Naia trong khoảng [tu, den] (cho Housekeeping): chỉ mã, tên, phòng, số khách, ngày — không remark, không tiền.
+function docBookingVh_(tu, den) {
+  const bang = docBangBooking_();
+  if (bang.loi) return [];
+  return bang.ds.filter(function (x) { return x.vao && x.ra && x.ra >= tu && x.vao <= den && !laHuy_(x); })
+    .map(function (x) { return { ma: x.ma, ten: x.ten, phong: x.noiO, pax: x.pax, vao: x.vao, ra: x.ra }; });
+}
+
+// ---------- Housekeeping: tab "Dọn phòng" ----------
+// Việc dọn phòng KHÔNG lưu sẵn: app tự tính từ booking (trước check-in, sau check-out, trong kỳ ở).
+// Tab chỉ lưu trạng thái: lễ tân hỏi khách có cần dọn không (trong kỳ ở), đã dọn chưa.
+// ID = loại|mã booking|ngày, loại: vao (trước check-in) | ra (sau check-out) | o (trong kỳ ở).
+const TEN_TAB_DP = 'Dọn phòng';
+const TIEU_DE_DP = ['ID', 'Ngày', 'Loại', 'Mã booking', 'Khách', 'Phòng', 'Khách cần dọn?', 'Giờ dọn', 'Lễ tân hỏi', 'Hỏi lúc', 'Trạng thái', 'Xong lúc', 'Người dọn', 'Ghi chú'];
+const SO_COT_DP = TIEU_DE_DP.length;
+const TEN_LOAI_DP = { vao: 'Trước check-in', ra: 'Sau check-out', o: 'Trong kỳ ở' };
+function docTatCaDp_() {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_DP);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_DP).getDisplayValues().map(function (d, i) {
+    return { so: i + 2, id: d[0], ngay: d[1], loai: d[2], ma: d[3], khach: d[4], phong: d[5], can: d[6], gio: d[7], hoiBoi: d[8], hoiLuc: d[9],
+      tt: d[10], xongLuc: d[11], nguoi: d[12], ghiChu: d[13] };
+  }).filter(function (x) { return x.id; });
+}
+function docDonPhong_(tu, den) {
+  return docTatCaDp_().filter(function (x) { return x.ngay >= tu && x.ngay <= den; }).map(sachLich_);
+}
+// b = { viec:{ id, khach, phong }, sua:{ can?: 'Cần dọn'|'Không cần'|'', gio?, xong?: true|false, ghiChu? }, nguoi }
+function donPhong_(b) {
+  const v = b.viec || {}, sua = b.sua || {};
+  const m = /^(vao|ra|o)\|(.+)\|(\d{4}-\d{2}-\d{2})$/.exec(String(v.id || ''));
+  if (!m) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Việc dọn phòng không hợp lệ.' };
+  if (sua.can !== undefined && ['Cần dọn', 'Không cần', ''].indexOf(sua.can) < 0) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Sai lựa chọn.' };
+  if (sua.gio !== undefined && !gioHopLe_(String(sua.gio))) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Giờ không hợp lệ.' };
+  return voiKhoa_(function () {
+    const ss = SpreadsheetApp.getActive();
+    let t = ss.getSheetByName(TEN_TAB_DP);
+    if (!t) {
+      t = ss.insertSheet(TEN_TAB_DP);
+      t.getRange(1, 1, 1, SO_COT_DP).setValues([TIEU_DE_DP]).setFontWeight('bold');
+      t.setFrozenRows(1);
+    }
+    let x = docTatCaDp_().filter(function (d) { return d.id === v.id; })[0];
+    if (!x) x = { so: t.getLastRow() + 1, id: v.id, ngay: m[3], loai: TEN_LOAI_DP[m[1]], ma: m[2], can: '', gio: '', hoiBoi: '', hoiLuc: '', tt: '', xongLuc: '', nguoi: '', ghiChu: '' };
+    x.khach = chu_(v.khach, 120); x.phong = chu_(v.phong, 60);
+    const nguoi = chu_(b.nguoi, 40);
+    if (sua.can !== undefined) { x.can = sua.can; x.hoiBoi = sua.can ? nguoi : ''; x.hoiLuc = sua.can ? bayGio_() : ''; }
+    if (sua.gio !== undefined) x.gio = String(sua.gio);
+    if (sua.ghiChu !== undefined) x.ghiChu = chu_(sua.ghiChu, 300);
+    if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio_() : ''; x.nguoi = sua.xong ? nguoi : ''; }
+    t.getRange(x.so, 1, 1, SO_COT_DP).setNumberFormat('@').setValues([[x.id, x.ngay, x.loai, x.ma, x.khach, x.phong, x.can, x.gio, x.hoiBoi, x.hoiLuc, x.tt, x.xongLuc, x.nguoi, x.ghiChu]]);
+    return { ok: true, donPhong: sachLich_(x) };
+  });
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
@@ -285,7 +337,7 @@ const TEN_TAB_LICH = 'Lịch thực tế';
 const TIEU_DE_LICH = ['ID', 'Mã booking', 'Khách', 'Phòng', 'Số khách', 'Ngày', 'Giờ', 'Hoạt động', 'Team',
   'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc', 'Đến giờ', 'Món ăn', 'Đồ uống', 'Liệu trình', 'Dầu massage'];
 const SO_COT_LICH = TIEU_DE_LICH.length;
-const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, ngoai: 1, khach: 1 };   // khach = dòng "Thông tin khách"
+const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, hk: 1, ngoai: 1, khach: 1 };   // hk = Housekeeping   // khach = dòng "Thông tin khách"
 // ngoai = lịch riêng của khách (đi phố cổ, ra ngoài…): chỉ Lễ tân thấy (Spa/Bếp chỉ xem việc của team mình), không có "Đã làm", đổi thì báo Lễ tân.
 const TEAM_CHUNG = { ngoai: 1 };
 // Yoga: lớp theo lịch tháng, giáo viên yoga riêng phụ trách → chỉ để xem, không thông báo, không đăng ký máy.
@@ -460,6 +512,7 @@ function docVanHanh_() {
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
   return {
     ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den), xacNhan: docXacNhan_(tu, den), binhLuan: docBinhLuan_(tu, den),
+    booking: docBookingVh_(tu, den), donPhong: docDonPhong_(tu, den),
     dong: tatCa.filter(function (x) { return coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den)); }).map(sachLich_),
   };
 }
@@ -515,7 +568,7 @@ function xacNhanNgay_(b) {
 // Team (app Vận hành) báo lại: khách đến muộn, hết dầu…; lễ tân / quản lý trả lời ngay dưới. Chỉ chữ, không ảnh.
 const TEN_TAB_BL = 'Bình luận';
 const TIEU_DE_BL = ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'];
-const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Owner' };
+const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', quan_ly: 'Quản lý', chu: 'Owner' };
 function docTatCaBl_() {
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_BL);
   if (!t || t.getLastRow() < 2) return [];
@@ -773,8 +826,8 @@ function moc_(s) {
 
 // Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
 // Tiêu đề thông báo theo bộ phận của máy: nhìn màn hình khoá là biết tin của team nào.
-const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN' };
-const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', yoga: 'Yoga', ngoai: 'Khách ra ngoài' };
+const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING' };
+const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài' };
 
 function guiThongBaoDinhKy() {
   const p = PropertiesService.getScriptProperties();
@@ -801,6 +854,18 @@ function guiThongBaoDinhKy() {
     const blMoc = bl.reduce(function (m, x) { return x.id > m ? x.id : m; }, blCu || '');
     if (blCu !== null) tin = tin.concat(bl.filter(function (x) { return x.id > blCu; }).map(tinBinhLuan_));
     p.setProperty('TB_BL_MOC', blMoc);
+    // Lễ tân vừa hỏi khách "Cần dọn" (dọn trong kỳ ở) → báo Housekeeping.
+    const dpCu = p.getProperty('TB_DP_MOC');
+    let dpMoc = dpCu || '';
+    docTatCaDp_().forEach(function (x) {
+      const m = moc_(x.hoiLuc);
+      if (!m) return;
+      if (m > dpMoc) dpMoc = m;
+      if (dpCu !== null && m > dpCu && x.can === 'Cần dọn' && !x.tt) {
+        tin.push({ team: 'hk', chu: '🧹 ' + (x.phong || '?') + ' · ' + x.khach + ': cần dọn ' + (x.ngay === homNayIso_() ? 'hôm nay' : ngayNgan_(x.ngay)) + (x.gio ? ' lúc ' + x.gio : '') });
+      }
+    });
+    p.setProperty('TB_DP_MOC', dpMoc);
   } finally {
     khoa.releaseLock();
   }
