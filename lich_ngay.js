@@ -54,12 +54,11 @@
   }
   function thongTin(ma) { return dong.find((x) => x.ma === ma && x.team === 'khach'); }
   function viecCua(ma) { return dong.filter((x) => x.ma === ma && x.team !== 'khach').sort(sapGio); }
-  // Dòng thông tin khách liên quan tới team (Bếp: ăn uống; Spa: sức khoẻ).
+  // Dòng thông tin khách liên quan tới team (Bếp: ăn uống + Remark Bếp; Spa: sức khoẻ + Remark Spa).
   function luuY(ma, team) {
     const t = thongTin(ma);
     if (!t || !t.ghiChu) return '';
-    const loc = team === 'bep' ? /^(ăn|diet|dị ứng)/i : /^(sức khoẻ|sức khỏe|health)/i;
-    return t.ghiChu.split('\n').filter((d) => loc.test(d)).join(' · ');
+    return L.luuYTeam(t.ghiChu, team).split('\n').filter(Boolean).join(' · ');
   }
 
   // ---------- Tải ----------

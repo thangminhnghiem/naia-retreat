@@ -70,7 +70,7 @@
         } catch (e) { /* itinerary hỏng → dùng lịch mẫu */ }
       }
     }
-    banNhap = { hoatDong: L.lichMau(bk.vao, bk.ra), thongTin: bk.ghiChu ? 'Remark: ' + bk.ghiChu : '', nguon: 'lịch mẫu (booking chưa có itinerary)' };
+    banNhap = { hoatDong: L.lichMau(bk.vao, bk.ra), thongTin: L.remarkTheoTeam(bk.ghiChu).join('\n'), nguon: 'lịch mẫu (booking chưa có itinerary)' };
   }
 
   // ---------- Vẽ ----------
@@ -188,7 +188,7 @@
 
   // ---------- Hộp sửa / thêm ----------
   const hop = $('#hop');
-  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
+  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, Lễ tân xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); goiYTeam(); } });
   $('#f-team').addEventListener('change', goiYTeam);
   function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; $('#vung-an').hidden = $('#f-team').value !== 'bep'; $('#vung-spa').hidden = $('#f-team').value !== 'spa'; }
@@ -197,7 +197,7 @@
     dangSua = x || null; ngayThem = ngay || '';
     const laKhach = x && x.team === 'khach';
     $('#vung-hd').hidden = laKhach;
-    $('#nhan-ghi-chu').textContent = laKhach ? 'Thông tin khách (ăn uống, sức khoẻ, yêu cầu…)' : 'Ghi chú cho team';
+    $('#nhan-ghi-chu').textContent = laKhach ? 'Thông tin khách (dòng "Ăn uống: …" → Bếp, "Sức khoẻ: …" → Spa, còn lại chỉ Lễ tân)' : 'Ghi chú cho team';
     $('#hop-tieu-de').textContent = laKhach ? 'Thông tin khách' : x ? 'Sửa hoạt động' : 'Thêm hoạt động';
     $('#f-ngay').innerHTML = cacNgay().map((d) => '<option value="' + d + '">' + tenNgay(d) + '</option>').join('');
     $('#f-ngay').value = x ? x.ngay : ngay;
@@ -210,8 +210,13 @@
     $('#f-lieu').value = x ? (x.lieuTrinh || '') : '';
     $('#f-dau').value = x ? (x.dau || '') : '';
     goiYTeam();
-    $('#f-ghi').value = x ? x.ghiChu : '';
-    $('#f-ghi').rows = laKhach ? 6 : 2;
+    $('#vung-remark').hidden = !laKhach;
+    if (laKhach) {
+      const r = L.tachRemark(x.ghiChu);
+      $('#f-ghi').value = r.khac;
+      ['spa', 'bep', 'le_tan'].forEach((t) => { $('#f-rm-' + t).value = r[t]; });
+    } else $('#f-ghi').value = x ? x.ghiChu : '';
+    $('#f-ghi').rows = laKhach ? 4 : 2;
     const nutHuy = $('#nut-huy-hd');
     nutHuy.hidden = !x || laKhach;
     if (x) nutHuy.textContent = x.tt === 'Huỷ' ? 'Khôi phục hoạt động' : 'Huỷ hoạt động';
@@ -248,7 +253,11 @@
       an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''),
       lieuTrinh: spa ? $('#f-lieu').value.trim() : (dangSua ? dangSua.lieuTrinh || '' : ''),
       dau: spa ? $('#f-dau').value.trim() : (dangSua ? dangSua.dau || '' : ''), ghiChu: $('#f-ghi').value.trim() };
-    if (dangSua && dangSua.team === 'khach') return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu: moi.ghiChu } }, nut);
+    if (dangSua && dangSua.team === 'khach') {
+      const ghiChu = L.ghepRemark(moi.ghiChu, { spa: $('#f-rm-spa').value, bep: $('#f-rm-bep').value, le_tan: $('#f-rm-le_tan').value });
+      if (ghiChu === (dangSua.ghiChu || '')) { hop.close(); return; }
+      return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu } }, nut);
+    }
     if (!moi.hd) { $('#loi-hop').textContent = 'Chưa ghi tên hoạt động.'; return; }
     if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
     if (moi.team === 'ngoai' && !(moi.gio && moi.den)) { $('#loi-hop').textContent = 'Khách ra ngoài: ghi cả "Từ giờ" và "Đến giờ" để team biết khách vắng lúc nào.'; return; }

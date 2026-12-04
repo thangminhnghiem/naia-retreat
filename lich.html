@@ -50,9 +50,15 @@
           <label class="truong">Dầu massage (không bắt buộc)<input id="f-dau" type="text" maxlength="100" list="ds-dau" placeholder="Khách chọn dầu gì? VD: sả chanh"></label>
           <datalist id="ds-dau"><option value="Sả chanh"><option value="Oải hương"><option value="Gừng"><option value="Dừa"><option value="Khuynh diệp"><option value="Bưởi"><option value="Không mùi"></datalist>
         </div>
-        <p id="goi-y-team" class="chu-mo" hidden>Lịch riêng của khách: mọi team (Spa, Bếp, Lễ tân) đều thấy khách vắng giờ này, không cần "Đã làm".</p>
+        <p id="goi-y-team" class="chu-mo" hidden>Lịch riêng của khách: chỉ Lễ tân thấy khách vắng giờ này (Spa / Bếp được cảnh báo nếu việc của họ trùng giờ), không cần "Đã làm".</p>
       </div>
       <label class="truong"><span id="nhan-ghi-chu">Ghi chú cho team</span><textarea id="f-ghi" maxlength="1000" placeholder="VD: khách muốn lực nhẹ"></textarea></label>
+      <div id="vung-remark" hidden>
+        <p class="chu-mo" style="margin:4px 0 6px">Remark ghi riêng từng team — team nào chỉ thấy Remark của team đó (khung vàng trong app Vận hành).</p>
+        <label class="truong">Remark cho Spa<textarea id="f-rm-spa" rows="2" maxlength="300" placeholder="VD: khách thích phòng ấm, nhạc nhỏ"></textarea></label>
+        <label class="truong">Remark cho Bếp<textarea id="f-rm-bep" rows="2" maxlength="300" placeholder="VD: ăn tối sớm, không hành tỏi"></textarea></label>
+        <label class="truong">Remark cho Lễ tân<textarea id="f-rm-le_tan" rows="2" maxlength="300" placeholder="VD: đón sân bay 10:30"></textarea></label>
+      </div>
       <p class="chu-mo">Không ghi số điện thoại, email (sẽ bị xoá khi lưu).</p>
       <p id="loi-hop" class="loi-hop" role="alert"></p>
       <button type="submit" class="nut-chinh" id="nut-luu" style="width:100%" value="luu">Lưu</button>

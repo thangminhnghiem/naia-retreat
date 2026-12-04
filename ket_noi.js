@@ -111,8 +111,49 @@
       g.health && 'Sức khoẻ: ' + g.health,
       g.requests && 'Yêu cầu: ' + g.requests,
       g.arrival && 'Đến: ' + g.arrival,
-      ghiChu && 'Remark: ' + ghiChu,
+      ...remarkTheoTeam(ghiChu),
     ].filter(Boolean).join('\n');
+  }
+
+  // ---------- Remark theo team ----------
+  // Thông tin khách lưu thành từng dòng; Remark ghi riêng cho từng team: "Remark Spa: …", "Remark Bếp: …", "Remark Lễ tân: …".
+  // Spa chỉ thấy sức khoẻ + Remark Spa; Bếp chỉ thấy ăn uống + Remark Bếp; Lễ tân thấy tất cả.
+  const REMARK_TEAM = [['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']];
+  const MAU_REMARK = /^remark(?:\s+(spa|bếp|bep|lễ tân|le tan))?\s*:\s*/i;
+  function teamRemark(chu) {
+    const t = String(chu || '').toLowerCase();
+    return t === 'spa' ? 'spa' : t === 'bếp' || t === 'bep' ? 'bep' : 'le_tan';
+  }
+  // Remark gốc trong Sheet → các dòng theo team. Sales có thể ghi "Spa: … ; Bếp: … ; Lễ tân: …" (chỗ không ghi team → Lễ tân).
+  function remarkTheoTeam(ghiChu) {
+    const gom = { spa: [], bep: [], le_tan: [] };
+    String(ghiChu || '').split(/\n|;|\|/).map((x) => x.trim()).filter(Boolean).forEach((x) => {
+      const m = /^(spa|massage|bếp|bep|kitchen|lễ tân|le tan|reception)\s*:\s*/i.exec(x);
+      const t = !m ? 'le_tan' : /^(spa|massage)$/i.test(m[1]) ? 'spa' : /^(bếp|bep|kitchen)$/i.test(m[1]) ? 'bep' : 'le_tan';
+      gom[t].push(m ? x.slice(m[0].length) : x);
+    });
+    return REMARK_TEAM.filter(([id]) => gom[id].length).map(([id, ten]) => 'Remark ' + ten + ': ' + gom[id].join(' · '));
+  }
+  // Tách thông tin khách: { khac: các dòng không phải Remark, spa, bep, le_tan }.
+  function tachRemark(tt) {
+    const kq = { khac: [], spa: [], bep: [], le_tan: [] };
+    String(tt || '').split('\n').forEach((d) => {
+      const m = MAU_REMARK.exec(d.trim());
+      if (m) kq[teamRemark(m[1])].push(d.trim().slice(m[0].length));
+      else if (d.trim()) kq.khac.push(d);
+    });
+    return { khac: kq.khac.join('\n'), spa: kq.spa.join(' · '), bep: kq.bep.join(' · '), le_tan: kq.le_tan.join(' · ') };
+  }
+  function ghepRemark(khac, r) {
+    return [String(khac || '').trim()].concat(REMARK_TEAM.filter(([id]) => String(r[id] || '').trim())
+      .map(([id, ten]) => 'Remark ' + ten + ': ' + String(r[id]).replace(/\s*\n\s*/g, ' · ').trim())).filter(Boolean).join('\n');
+  }
+  // Các dòng thông tin khách team được xem (Lễ tân: tất cả).
+  function luuYTeam(tt, team) {
+    if (!tt) return '';
+    if (team === 'le_tan') return tt;
+    const loc = team === 'bep' ? /^(ăn|diet|dị ứng)/i : /^(sức khoẻ|sức khỏe|health)/i;
+    return tt.split('\n').filter((d) => { const m = MAU_REMARK.exec(d.trim()); return m ? teamRemark(m[1]) === team : loc.test(d); }).join('\n');
   }
 
   // Lịch mẫu theo số đêm (dùng khi booking chưa có itinerary).
@@ -147,9 +188,9 @@
   function hatGiongLich() {
     const h = homNay();
     const khach = [
-      { ten: 'Ben & Clara', vao: congNgay(h, -2), dem: 3, phong: 'SPA - TRƯỚC', pax: '2', tt: 'Ăn uống: Clara dị ứng đậu phộng\nSức khoẻ: Ben đau lưng dưới, massage lực nhẹ\nRemark: Đón sân bay 10:30' },
-      { ten: 'David Demo', vao: congNgay(h, -1), dem: 4, phong: 'NAIA MỚI', pax: '1', tt: 'Ăn uống: không ăn cay\nYêu cầu: phòng yên tĩnh' },
-      { ten: 'Emma Test', vao: h, dem: 3, phong: 'SPA - LÚA', pax: '1', tt: 'Ăn uống: ăn chay, có ăn trứng\nRemark: Ăn chay' },
+      { ten: 'Ben & Clara', vao: congNgay(h, -2), dem: 3, phong: 'SPA - TRƯỚC', pax: '2', tt: 'Ăn uống: Clara dị ứng đậu phộng\nSức khoẻ: Ben đau lưng dưới, massage lực nhẹ\nRemark Spa: Clara thích phòng ấm, nhạc nhỏ\nRemark Lễ tân: Đón sân bay 10:30' },
+      { ten: 'David Demo', vao: congNgay(h, -1), dem: 4, phong: 'NAIA MỚI', pax: '1', tt: 'Ăn uống: không ăn cay\nYêu cầu: phòng yên tĩnh\nRemark Bếp: ăn tối sớm, trước 18:30' },
+      { ten: 'Emma Test', vao: h, dem: 3, phong: 'SPA - LÚA', pax: '1', tt: 'Ăn uống: ăn chay, có ăn trứng\nRemark Bếp: Ăn chay, không hành tỏi' },
     ];
     const dong = [];
     let so = 0;
@@ -460,5 +501,5 @@
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo };
-  window.NaiaLich = { BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

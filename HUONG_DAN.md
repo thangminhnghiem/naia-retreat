@@ -158,9 +158,12 @@ Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang v
 
 Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cuối. Lần đầu: nhập **PIN Vận hành**, chọn team (đổi lại bằng nút team trên cùng).
 
+- **Remark theo team:** trong app Quản lý → Lịch thực tế → **Sửa thông tin khách** có 3 ô **Remark cho Spa / Bếp / Lễ tân**.
+  Lúc chốt lịch, Remark trong Sheet được tự chia nếu ghi kiểu `Spa: lực nhẹ; Bếp: ăn chay; đón sân bay 10:30`
+  (phần không ghi team → Lễ tân). Dòng "Ăn uống: …" → Bếp, "Sức khoẻ: …" → Spa, "Yêu cầu: …" → chỉ Lễ tân.
 - **Spa / Bếp chỉ thấy việc của team mình** (không thấy việc team khác, không thấy "Khách ra ngoài").
 - **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có **tên khách (chữ to)**, số khách nếu từ 2 người, **món ăn / đồ uống (chữ to)**,
-  lưu ý (Spa: sức khoẻ; Bếp: ăn uống), **Remark / Yêu cầu của khách và Ghi chú của lễ tân nằm trong khung vàng nổi bật** (cả Spa và Bếp đều thấy). Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
+  lưu ý (Spa: sức khoẻ; Bếp: ăn uống), **Remark và Ghi chú của lễ tân nằm trong khung vàng nổi bật**. Remark chia theo team: Spa chỉ thấy Remark Spa, Bếp chỉ thấy Remark Bếp, Lễ tân thấy tất cả. Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
   Làm xong bấm **nút tròn ✓** bên phải thẻ → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý (bấm lại để bỏ).
   Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
   Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.

@@ -130,14 +130,7 @@
   let trungVang = {};   // id việc → dòng "khách ra ngoài" trùng giờ (tính lại mỗi lần vẽ)
   function thongTin(ma) { const x = duLieu.dong.find((d) => d.ma === ma && d.team === 'khach'); return x ? x.ghiChu : ''; }
   // Dòng thông tin liên quan tới team (Bếp: ăn uống; Spa: sức khoẻ; Lễ tân: tất cả).
-  function luuYCho(ma, t) {
-    const tt = thongTin(ma);
-    if (!tt) return '';
-    if (t === 'le_tan') return tt;
-    const dong = tt.split('\n');
-    const loc = t === 'bep' ? /^(ăn|diet|dị ứng|remark|yêu cầu)/i : /^(sức khoẻ|sức khỏe|health|remark|yêu cầu)/i;
-    return dong.filter((d) => loc.test(d)).join('\n');
-  }
+  function luuYCho(ma, t) { return L.luuYTeam(thongTin(ma), t); }
   function sapXep(a, b) { return a.ngay.localeCompare(b.ngay) || (a.gio || '99').localeCompare(b.gio || '99') || a.khach.localeCompare(b.khach); }
 
   async function tai(imLang) {
@@ -217,12 +210,12 @@
   const ICON_TICK = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
   const ICON_BL = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg>';
   // Lưu ý khách: dòng Remark / Yêu cầu tô nổi bật (dễ bỏ sót), các dòng khác (ăn uống, sức khoẻ) để khung xám.
-  const LA_REMARK = /^(remark|yêu cầu)\s*:\s*/i;
+  const LA_REMARK = /^(remark(?:\s+(?:spa|bếp|bep|lễ tân|le tan))?|yêu cầu)\s*:\s*/i;
   function veLuuY(luuY) {
     if (!luuY) return '';
     const dong = luuY.split('\n'), rm = dong.filter((d) => LA_REMARK.test(d)), khac = dong.filter((d) => !LA_REMARK.test(d));
     return (khac.length ? '<div class="luu-y">' + esc(khac.join('\n')) + '</div>' : '') +
-      rm.map((d) => '<div class="remark"><i>' + esc(/^yêu/i.test(d) ? 'Yêu cầu' : 'Remark') + '</i>' + esc(d.replace(LA_REMARK, '')) + '</div>').join('');
+      rm.map((d) => '<div class="remark"><i>' + esc(/^yêu/i.test(d) ? 'Yêu cầu' : team === 'le_tan' ? LA_REMARK.exec(d)[1] : 'Remark') + '</i>' + esc(d.replace(LA_REMARK, '')) + '</div>').join('');
   }
   function theViec(x, coTenKhach) {
     const daLam = x.tt === 'Đã làm', huy = x.tt === 'Huỷ';

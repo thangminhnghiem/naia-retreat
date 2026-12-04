@@ -14,10 +14,10 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Báo cáo tháng** (nút 📊), **Lịch thực tế** (`lich.html` + `lich_thuc_te.js`: Chốt lịch, sửa, thêm, "Khách ra ngoài").
 - App **Vận hành** (`van-hanh/`, xanh ngọc): team Spa / Bếp / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
-  Spa / Bếp chỉ thấy việc team mình (`hienCho`; "Khách ra ngoài" chỉ Lễ tân thấy + nhận thông báo). Thẻ việc: tên khách to, không phòng, món/uống to, "Đã làm" = nút tròn ✓ (`.nut-tick`) + 💬 (`.nut-bl-tron`) ở cột phải. Remark / Yêu cầu (dòng trong thông tin khách) + Ghi chú việc: khung vàng `.remark` (`veLuuY`), Spa/Bếp đều thấy.
+  Spa / Bếp chỉ thấy việc team mình (`hienCho`; "Khách ra ngoài" chỉ Lễ tân thấy + nhận thông báo). Thẻ việc: tên khách to, không phòng, món/uống to, "Đã làm" = nút tròn ✓ (`.nut-tick`) + 💬 (`.nut-bl-tron`) ở cột phải. Remark chia team: dòng `Remark Spa|Bếp|Lễ tân: …` trong thông tin khách (`NaiaLich.remarkTheoTeam/tachRemark/ghepRemark/luuYTeam`, ket_noi.js; 3 ô `#f-rm-*` ở lich.html); team chỉ thấy Remark của mình, Lễ tân thấy hết. Khung vàng `.remark` (`veLuuY`).
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v39`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v40`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
