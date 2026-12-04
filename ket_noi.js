@@ -165,6 +165,9 @@
           ghiChu: '', thayDoi: '', suaBoi: 'Lan (lễ tân)', suaLuc: luc, xongLuc: daQua ? luc : '' }, chung));
       });
     });
+    // Demo: 1 việc hôm qua team quên bấm "Đã làm" (để app Quản lý báo "quá giờ").
+    const quen = dong.find((x) => x.ngay === congNgay(h, -1) && (x.team === 'spa' || x.team === 'bep'));
+    if (quen) { quen.tt = 'Chưa làm'; quen.xongLuc = ''; }
     // Vài thay đổi sau khi khách tới (để thấy ở bảng "Thay đổi").
     const tim = (ten, ngay, hd) => dong.find((x) => x.khach === ten && x.ngay === ngay && x.hd === hd);
     const sua = (x, moi, mo, ai, phut) => { if (!x) return; Object.assign(x, moi, { thayDoi: mo, suaBoi: ai, suaLuc: bayGio(phut), tt: moi.tt || 'Chưa làm', xongLuc: '' }); };
@@ -282,15 +285,45 @@
   // Demo: gắn trạng thái itinerary / lịch thực tế đã lưu trong máy vào danh sách booking giả.
   function ganItinDemo(ds) {
     const kho = khoDemo();
-    const dem = {};
-    khoLich().dong.forEach((x) => { if (x.team !== 'khach') dem[x.ma] = (dem[x.ma] || 0) + 1; });
+    const dem = {}, viec = {};
+    khoLich().dong.forEach((x) => {
+      if (x.team === 'khach') return;
+      dem[x.ma] = (dem[x.ma] || 0) + 1;
+      (viec[x.ma] = viec[x.ma] || []).push({ ngay: x.ngay, gio: x.gio, den: x.den || '', hd: x.hd, team: x.team, tt: x.tt, xongLuc: x.xongLuc });
+    });
     return ds.map((k) => {
       const ma = maBooking(k.vao, k.ten);
       const m = kho[ma];
-      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null, lich: dem[ma] || 0 });
+      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null, lich: dem[ma] || 0, viec: viec[ma] || [] });
     });
   }
 
+  // Việc team vận hành phải bấm "Đã làm" (không tính thông tin khách, lịch riêng của khách, lớp yoga của giáo viên riêng, việc đã huỷ).
+  function canDanhDau(x) {
+    if (!x || x.team === 'khach' || x.tt === 'Huỷ') return false;
+    const t = TEAM.find((t) => t.id === x.team);
+    return !(t && (t.chung || t.rieng));
+  }
+  function phutCua(gio) { const p = String(gio || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; }
+  // Quá giờ mà team chưa bấm "Đã làm": ngày đã qua, hoặc hôm nay đã quá giờ kết thúc 15 phút
+  // (không ghi giờ kết thúc thì coi như dài 60 phút; không ghi giờ thì chờ hết ngày).
+  function chuaXongQuaGio(x, luc) {
+    if (!canDanhDau(x) || x.tt === 'Đã làm') return false;
+    const hn = homNay();
+    if (x.ngay < hn) return true;
+    if (x.ngay > hn || !x.gio) return false;
+    const bd = phutCua(x.gio), kt = phutCua(x.den);
+    if (bd == null) return false;
+    const now = luc || new Date();
+    return now.getHours() * 60 + now.getMinutes() > (kt != null && kt > bd ? kt : bd + 60) + 15;
+  }
+  // Tiến độ 1 booking: { tong, xong, quaGio: [việc] }
+  function tienDo(viec, luc) {
+    const ds = (viec || []).filter(canDanhDau);
+    return { tong: ds.length, xong: ds.filter((x) => x.tt === 'Đã làm').length,
+      quaGio: ds.filter((x) => chuaXongQuaGio(x, luc)).sort((a, b) => (a.ngay + a.gio).localeCompare(b.ngay + b.gio)) };
+  }
+
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo };
-  window.NaiaLich = { TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

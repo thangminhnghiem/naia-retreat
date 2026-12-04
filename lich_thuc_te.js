@@ -140,7 +140,8 @@
       '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi"><span class="ten-hd">' + esc(x.hd) + '</span>' +
       '<span class="phu-hd">' + chipTeam(x.team) +
       (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
-      (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + '</span>' +
+      (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
+      (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') + '</span>' +
       canhBaoTrung(x, trung || {}) +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +

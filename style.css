@@ -463,3 +463,12 @@ h3.nhom-nho.vao, h3.nhom-nho.o, h3.nhom-nho.ra { color: var(--mo); }
 .dem-nguoc { color: var(--chu); }
 .dem-nguoc.gan { color: var(--chinh); }
 .bao-loi { background: color-mix(in srgb, var(--gap) 9%, var(--the)); color: var(--gap); }
+
+/* Tiến độ việc của team vận hành trên thẻ khách (app Quản lý) */
+.itin .tien-do { display: block; height: 4px; margin-top: 6px; max-width: 160px; border-radius: 99px; background: var(--vien); overflow: hidden; }
+.itin .tien-do i { display: block; height: 100%; background: var(--chu); border-radius: 99px; }
+.itin.thieu .tien-do i { background: var(--gap); }
+.ds-qua-gio { list-style: none; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--gap) 7%, var(--the)); font-size: 13px; color: var(--chu); }
+.ds-qua-gio li { padding: 2px 0; }
+.ds-qua-gio b { display: inline-block; min-width: 46px; margin-right: 6px; font-variant-numeric: tabular-nums; color: var(--gap); }
+.chip.qua-gio { background: var(--gap); color: #fff; }

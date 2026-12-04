@@ -78,6 +78,11 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
   - Thẻ khách (từ 1 ngày trước khi đến tới lúc đi) có nút **Chốt lịch**. Bấm lúc khách check-in → app chép itinerary đã lưu
     (chưa có itinerary thì dùng lịch mẫu theo số đêm) thành lịch thực tế, mỗi hoạt động 1 dòng ở tab **Lịch thực tế** (tự tạo).
     Itinerary gửi khách vẫn giữ nguyên.
+  - **Theo dõi team đã làm chưa:** thẻ khách hiện "Team đã làm 7/14 việc" + thanh tiến độ. Việc đã **quá giờ kết thúc 15 phút**
+    (không ghi giờ kết thúc thì tính 60 phút) mà team chưa bấm "Đã làm" → thẻ đỏ, liệt kê từng việc, và khung **Cần xử lý**
+    ở màn Sắp tới báo "N việc quá giờ, team chưa bấm Đã làm". Trang lịch của khách cũng gắn nhãn đỏ "Quá giờ" cho việc đó.
+    Không tính: lớp yoga (giáo viên riêng), lịch riêng của khách, việc đã huỷ.
+  - App Vận hành: màn **Hôm nay** có mục "Hôm qua còn sót" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
   - Ô **Thông tin khách cho team**: ăn uống, sức khoẻ, yêu cầu (lấy từ phần Team briefing của itinerary; không lấy số điện thoại).

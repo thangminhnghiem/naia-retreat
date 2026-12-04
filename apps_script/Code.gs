@@ -145,6 +145,7 @@ function xuLy_(pin) {
   const itin = mucLucItin_();   // itinerary đã lưu (chỉ mã + thời gian, không gửi nội dung)
   const lich = demLich_();      // số hoạt động lịch thực tế đã chốt, theo mã booking
   const tz = Session.getScriptTimeZone();
+  const homQua = congNgay_(homNayIso_(), -1);
   const dong = [];
   for (let r = 1; r < giaTri.length; r++) {
     const lay = function (k) { return viTri[k] < 0 ? '' : giaTri[r][viTri[k]]; };
@@ -169,7 +170,8 @@ function xuLy_(pin) {
       pax: layChu('pax'),
       ghiChu: sach_(layChu('ghiChu')),
       itin: co ? { ma: co.ma, capNhat: co.capNhat } : null,
-      lich: lich[ma] || 0,
+      lich: lich.dem[ma] || 0,
+      viec: ra.iso && ra.iso >= homQua ? (lich.viec[ma] || []) : [],   // chỉ booking chưa đi (đỡ nặng)
     });
   }
   return { ok: true, capNhat: new Date().toISOString(), dong: dong };
@@ -285,10 +287,16 @@ function docTatCaLich_() {
   }).filter(function (x) { return x.id; });
 }
 
+// Đếm hoạt động lịch thực tế theo mã booking + danh sách việc (để app Quản lý biết việc nào team đã / chưa "Đã làm").
+// Chỉ gửi giờ, tên hoạt động, team, trạng thái — không gửi ghi chú.
 function demLich_() {
-  const kq = {};
-  docTatCaLich_().forEach(function (x) { if (x.team !== 'khach') kq[x.ma] = (kq[x.ma] || 0) + 1; });
-  return kq;
+  const dem = {}, viec = {};
+  docTatCaLich_().forEach(function (x) {
+    if (x.team === 'khach') return;
+    dem[x.ma] = (dem[x.ma] || 0) + 1;
+    (viec[x.ma] = viec[x.ma] || []).push({ ngay: x.ngay, gio: x.gio, den: x.den, hd: chu_(x.hd, 80), team: x.team, tt: x.tt, xongLuc: x.xongLuc });
+  });
+  return { dem: dem, viec: viec };
 }
 
 function sachLich_(x) { const o = Object.assign({}, x); delete o.so; return o; }

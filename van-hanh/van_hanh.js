@@ -248,6 +248,11 @@
       '<div class="tom-tat"><div class="o-so"><b>' + conHieuLuc.length + '</b><span>việc</span></div>' +
       '<div class="o-so xong"><b>' + xong + '</b><span>đã làm</span></div>' +
       '<div class="o-so do"><b>' + ds.filter((x) => moiDoi(x)).length + '</b><span>mới đổi</span></div></div>';
+    // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
+    if (d === homNay()) {
+      const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
+      if (sot.length) h += '<h2 class="nhom canh-bao-chu">Hôm qua còn sót (' + sot.length + ') · bấm bù nếu đã làm</h2>' + sot.map((x) => theViec(x, true)).join('');
+    }
     if (team === 'bep') h += veBua(conHieuLuc);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
     return h + ds.map((x) => theViec(x, true)).join('');

@@ -268,8 +268,14 @@
   function oLich(k) {
     if (!canChot(k)) return '';
     if (k.lich) {
-      return '<div class="itin co"><span>Đã chốt lịch · ' + k.lich + ' hoạt động</span>' +
-        '<button class="nut-itin" data-lich="' + k.hang + '">Sửa lịch</button></div>';
+      const td = NaiaLich.tienDo(k.viec);
+      const qg = td.quaGio;
+      return '<div class="itin co' + (qg.length ? ' thieu' : '') + '"><span>' +
+        (td.tong ? 'Team đã làm ' + td.xong + '/' + td.tong + ' việc' + (qg.length ? ' · ' + qg.length + ' quá giờ' : '') : 'Đã chốt lịch · ' + k.lich + ' hoạt động') +
+        (td.tong ? '<i class="tien-do"><i style="width:' + Math.round(100 * td.xong / td.tong) + '%"></i></i>' : '') + '</span>' +
+        '<button class="nut-itin" data-lich="' + k.hang + '">Xem lịch</button></div>' +
+        (qg.length ? '<ul class="ds-qua-gio">' + qg.map((x) => '<li><b>' + (x.ngay === homNay() ? '' : ngayNgan(x.ngay) + ' ') + esc(x.gio || '') + '</b>' +
+          esc(NaiaLich.thongTinTeam(x.team).ten) + ' · ' + esc(x.hd) + '</li>').join('') + '</ul>' : '');
     }
     const den = k.vao <= homNay();
     return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch' : 'Chốt lịch khi khách check-in') + '</span>' +
@@ -313,6 +319,11 @@
     const loiNgay = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
     const ten = (ds) => ds.map((k) => esc(k.ten)).join(', ');
     const viec = [];
+    const quaGio = hopLe().filter((k) => canChot(k) && k.lich).map((k) => ({ k, n: NaiaLich.tienDo(k.viec).quaGio.length })).filter((x) => x.n);
+    if (quaGio.length) {
+      const n = quaGio.reduce((s, x) => s + x.n, 0);
+      viec.push({ muc: 'gap', tieu: n + ' việc quá giờ, team chưa bấm "Đã làm"', chi: quaGio.map((x) => esc(x.k.ten) + ' (' + x.n + ')').join(', ') + ' · hỏi team đã làm chưa' });
+    }
     if (soTrung) viec.push({ muc: 'gap', tieu: soTrung + ' chỗ trùng phòng', chi: 'Bấm để xem màn Phòng', diPhong: true });
     if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
     if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });

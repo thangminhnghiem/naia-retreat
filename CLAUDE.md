@@ -16,7 +16,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
 - 2 PIN: Quản lý và Vận hành (PIN Vận hành không mở được app Quản lý).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v16`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v17`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
@@ -28,6 +28,9 @@ Mọi thứ mới thử ở DEMO. **Chờ người dùng:**
 
 **Sau đó Claude:** điền `NAIA_API_URL` trong `config.js`, tăng `PHIEN_BAN`, commit + push;
 thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ màn hình chính) + 1 Android (`thuThongBao`).
+
+**Đã thêm 04/12 (Code.gs đổi):** `xuLy_` gửi kèm `viec` (giờ, hoạt động, team, trạng thái) của booking chưa đi → app Quản lý tính
+"quá giờ chưa Đã làm" bằng `NaiaLich.tienDo` / `chuaXongQuaGio` (ket_noi.js). Người dùng chưa dán Code.gs nên dán bản mới là đủ.
 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).
 
