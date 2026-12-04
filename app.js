@@ -203,6 +203,11 @@
     sessionStorage.removeItem('naia-ngay-chon');
     location.href = 'ngay.html';
   }
+  $('#noi-dung').addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (d.matches && d.matches('details[data-the]')) { if (d.open) theMo.add(d.dataset.the); else theMo.delete(d.dataset.the); }
+    else if (d.matches && d.matches('.cxl-them')) cxlMo = d.open;
+  }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
     const nutLich = e.target.closest('[data-lich]');
     if (nutLich && duLieu) {
@@ -251,18 +256,42 @@
       (k.huy ? '<span class="nhan nhan-huy">ĐÃ HUỶ</span>' : '');
   }
 
-  // Thẻ đầy đủ: tên, khoảng ngày, retreat, nơi ở, ghi chú.
-  function theKhach(k, loai, hienNgay) {
+  // Thẻ khách gọn: chỉ tên, ngày, phòng + vài chip việc cần làm. Bấm vào mới mở chi tiết và các nút.
+  const theMo = new Set();   // hàng đang mở (giữ khi vẽ lại)
+  function tomTat(k) {
+    if (k.huy) return [];
+    const hn = homNay(), c = [];
+    if (canChot(k) && k.lich) {
+      const td = NaiaLich.tienDo(k.viec);
+      if (td.quaGio.length) c.push(['gap', td.quaGio.length + ' việc quá giờ']);
+      else if (td.tong) c.push(['ok', 'Team làm ' + td.xong + '/' + td.tong]);
+    }
+    if (canChot(k) && !k.lich && k.vao <= hn) c.push(['gap', 'Chưa chốt lịch']);
+    if (k.ra >= congNgay(hn, -1)) {
+      const xe = xeCua(k).filter((x) => x.tt !== 'Huỷ');
+      if (xe.some((x) => xeQuaGio(x))) c.push(['gap', 'Xe qua giờ']);
+      else if (xe.some((x) => x.tt === 'Chưa báo')) c.push(['vua', 'Chưa báo xe']);
+      else if (!xe.length && NHAC_XE.test(k.ghiChu || '')) c.push(['vua', 'Chưa tạo xe']);
+    }
+    if (k.ra > hn && chuaXepPhong(k)) c.push(['vua', 'Chưa xếp phòng']);
+    if (!k.itin && k.vao >= hn && soDem(hn, k.vao) <= 7) c.push(['vua', 'Chưa có itinerary']);
+    return c;
+  }
+  function theKhach(k, loai, hienNgay, moSan) {
     const dem = k.vao && k.ra ? soDem(k.vao, k.ra) : null;
-    return '<article class="the ' + (loai || '') + (k.huy ? ' huy' : '') + '">' +
-      '<div class="hang1"><span class="ten">' + esc(k.ten || '(chưa có tên)') + '</span>' +
+    const mo = moSan || theMo.has(String(k.hang));
+    const chip = tomTat(k);
+    const phu = [hienNgay ? ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) : '', dem ? dem + ' đêm' : '', k.noiO || ''].filter(Boolean);
+    return '<details class="the gon ' + (loai || '') + (k.huy ? ' huy' : '') + '" data-the="' + k.hang + '"' + (mo ? ' open' : '') + '>' +
+      '<summary><div class="hang1"><span class="ten">' + esc(k.ten || '(chưa có tên)') + '</span>' +
       '<span class="pax">' + soKhach(k) + ' khách</span></div>' +
-      (hienNgay ? '<div class="khoang">' + ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) +
-        (dem ? ' <span>· ' + dem + ' đêm</span>' : '') + '</div>' : '') +
-      '<div class="chi-tiet">' + nhanPhu(k) + '</div>' +
+      '<div class="khoang">' + esc(phu.join(' · ')) + (k.huy ? ' · <b class="canh-bao-chu">ĐÃ HUỶ</b>' : '') + '</div>' +
+      (chip.length ? '<div class="chip-gon">' + chip.map((x) => '<span class="cg ' + x[0] + '">' + esc(x[1]) + '</span>').join('') + '</div>' : '') +
+      '</summary><div class="mo-rong">' +
+      '<div class="chi-tiet">' + (k.retreat ? '<span class="nhan">' + esc(k.retreat) + '</span>' : '') + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
       oXe(k) + oItin(k) + oLich(k) +
-      '</article>';
+      '</div></details>';
   }
 
   // Trạng thái itinerary của booking chưa kết thúc: đã lưu → nút Mở; chưa → nút Tạo (cảnh báo nếu khách đến trong 7 ngày).
@@ -313,11 +342,16 @@
   // Khung "Cần xử lý": mỗi việc 1 dòng (gap = đỏ, vua = vàng). diPhong: bấm để sang màn Phòng.
   function khungCanXuLy(viec) {
     if (!viec.length) return '';
-    return '<section class="can-xu-ly"><h2>Cần xử lý <span>' + viec.length + '</span></h2>' +
-      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.diNgay ? ' data-di-ngay="' + v.diNgay + '" role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
+    viec = viec.filter((v) => v.muc === 'gap').concat(viec.filter((v) => v.muc !== 'gap'));
+    const dong = (v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.diNgay ? ' data-di-ngay="' + v.diNgay + '" role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
         '<i></i><div><b>' + v.tieu + '</b>' + (v.chi ? '<span>' + v.chi + '</span>' : '') + '</div>' +
-        (v.diPhong || v.di || v.diNgay ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
+        (v.diPhong || v.di || v.diNgay ? '<em aria-hidden="true">›</em>' : '') + '</div>';
+    const dau = viec.slice(0, 3), sau = viec.slice(3);
+    return '<section class="can-xu-ly"><h2>Cần xử lý <span>' + viec.length + '</span></h2>' + dau.map(dong).join('') +
+      (sau.length ? '<details class="cxl-them"' + (cxlMo ? ' open' : '') + '><summary>Xem thêm ' + sau.length + ' việc</summary>' + sau.map(dong).join('') + '</details>' : '') +
+      '</section>';
   }
+  let cxlMo = false;
 
   // ---------- Sắp tới ----------
   function veSapToi() {
@@ -350,10 +384,8 @@
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
     if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
     let html = khungCanXuLy(viec) +
-      '<div class="tong">' +
-      '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
-      '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
-      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>';
+      '<p class="tong-gon"><b>' + tongKhach(dangO) + '</b> khách đang ở · <b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b> đến mai · <b>' +
+      conLai.filter((k) => k.vao <= tuan).length + '</b> booking 7 ngày tới</p>';
 
     // Khách đang ở: hiện đủ thẻ (để chốt / sửa lịch thực tế).
     if (dangO.length) {
@@ -615,7 +647,7 @@
       '<div class="bp-dau"><div class="bp-ten bp-goc">Phòng</div><div class="bp-cac-ngay">' + dau + '</div></div>' +
       than + '</div></div>' +
       '<div class="chu-thich"><span>Thanh = từ trưa ngày đến tới trưa ngày đi</span><span><i class="o-trung"></i> trùng phòng</span></div>' +
-      (kChon ? '<div id="chi-tiet-phong">' + theKhach(kChon, 'vao', true) + '</div>' : '<p class="phu" style="margin:0 2px">Bấm vào thanh tên khách để xem chi tiết.</p>');
+      (kChon ? '<div id="chi-tiet-phong">' + theKhach(kChon, 'vao', true, true) + '</div>' : '<p class="phu" style="margin:0 2px">Bấm vào thanh tên khách để xem chi tiết.</p>');
 
     // Trùng phòng
     if (trung.length) {
@@ -708,10 +740,17 @@
   }
 
   // ---------- Thêm ----------
+  const ICON_THEM = {
+    'dua-don': '<path d="M3.5 15.5v-3l2-5a2 2 0 0 1 1.9-1.3h9.2a2 2 0 0 1 1.9 1.3l2 5v3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M4 12h16"/><path d="M6.5 16.5v2M17.5 16.5v2"/><circle cx="7.5" cy="14.2" r=".9" class="dac"/><circle cx="16.5" cy="14.2" r=".9" class="dac"/>',
+    itinerary: '<path d="M7 3.5h7l4 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h6M9 8.5h2.5"/>',
+    'bao-cao': '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="15.5" y="10" width="3" height="8" rx="1"/>',
+    tim: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.6-4.6"/>',
+  };
   function veThem() {
-    const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
+    const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><i class="icon-them"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true">' + ICON_THEM[id] + '</svg></i>' +
+      '<b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
     return '<h2 class="nhom" style="margin-top:4px">Thêm</h2><div class="khung-them">' +
-      muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, lễ tân bấm Đã đón / Đã tiễn') +
+      muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       muc('tim', 'Tìm booking', 'Tìm cả booking cũ theo tên, retreat, nơi ở') +

@@ -62,9 +62,10 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     khách đi ngày mai chưa có xe tiễn (bấm **Tự đi** nếu khách không cần xe).
   - Không lưu số điện thoại, không tính tiền.
 
-- **Sắp tới** (màn mở đầu): số khách đến ngày mai, số booking 7 ngày tới, số khách đang ở. Booking xếp theo
-  ngày khách đến, mỗi ngày có nhãn đếm ngược (đỏ = hôm nay / ngày mai, vàng = còn ≤ 3 ngày).
-  Cuối trang: danh sách khách đang ở (bấm để mở). Báo các dòng có ngày ghi sai trong Sheet.
+- **Sắp tới** (màn mở đầu): khung **Cần xử lý** hiện 3 việc gấp nhất, bấm "Xem thêm" để thấy hết. Một dòng số liệu
+  (khách đang ở · đến mai · booking 7 ngày tới). Booking xếp theo ngày khách đến, mỗi ngày có nhãn đếm ngược.
+  Mỗi thẻ khách **gọn**: tên, ngày, phòng + chip việc còn thiếu (Chưa chốt lịch, Chưa báo xe, Chưa có itinerary…).
+  **Bấm vào thẻ** để mở chi tiết: remark, chuyến xe và các nút Thêm xe / Tạo itinerary / Chốt lịch / Xem lịch.
 - **Lịch tháng:** ô viền xanh + số `+2` = ngày có khách đến; số nhỏ màu xanh dương = số khách ở đêm đó;
   chấm cam = có khách đi. Bấm một ngày → xem khách đến / đang ở / đi ngày đó. Dưới cùng: mọi booking đến trong tháng.
 - **Phòng** (thay cho tab Naia Spa House, tính từ cột **Nơi ở** của tab Retreat):
