@@ -20,7 +20,16 @@
  * Số điện thoại / email lỡ ghi trong tên khách hoặc Remark sẽ bị xoá trước khi gửi.
  */
 
-const TEN_TAB = '4D Retreat';
+// Tab booking chính. Đọc tab đầu tiên tìm thấy trong danh sách (tab đã đổi tên "4D Retreat" → "Retreat").
+const TEN_TAB_BOOKING = ['Retreat', '4D Retreat'];
+function tabBooking_() {
+  const ss = SpreadsheetApp.getActive();
+  for (let i = 0; i < TEN_TAB_BOOKING.length; i++) {
+    const t = ss.getSheetByName(TEN_TAB_BOOKING[i]);
+    if (t) return t;
+  }
+  return null;
+}
 
 // Sửa mã PIN ở đây rồi chạy hàm datPin() (Quản lý) / datPinVanHanh() (Vận hành) một lần.
 // Sau đó có thể đổi lại thành '000000' để mã không nằm trong code.
@@ -127,8 +136,8 @@ function xuLy_(pin) {
   if (v.loi) return v;
   if (v.vaiTro !== 'ql') return { ok: false, loi: 'sai_app', thongBao: 'Mã PIN này dùng cho app Naia Vận hành.' };
 
-  const tab = SpreadsheetApp.getActive().getSheetByName(TEN_TAB);
-  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "' + TEN_TAB + '".' };
+  const tab = tabBooking_();
+  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat" (hoặc "4D Retreat").' };
 
   const giaTri = tab.getDataRange().getValues();
   const hienThi = tab.getDataRange().getDisplayValues();

@@ -8,12 +8,12 @@ Hai app web (PWA), lưu được ra màn hình iPhone/Android như app thật, d
 | **Naia Vận hành** (màu xanh ngọc) | `…/naia-retreat/van-hanh/` | Spa, Bếp, Lễ tân | xem việc hôm nay / ngày mai, lịch từng khách, thay đổi, bấm **"Đã làm"** |
 
 Mỗi app có **mã PIN riêng**. PIN Vận hành không mở được app Quản lý.
-Tab **4D Retreat** chỉ được **đọc**, app không sửa. Chỉ hiện: Status, Check in/out, Retreat, Nơi ở, Tên khách, Pax, Remark.
+Tab **Retreat** (tên cũ "4D Retreat") chỉ được **đọc**, app không sửa. Chỉ hiện: Status, Check in/out, Retreat, Nơi ở, Tên khách, Pax, Remark.
 Email, số điện thoại, tiền **không** được gửi về app (số điện thoại/email lỡ ghi trong tên hoặc Remark cũng bị xoá).
 
 ## Bước 1 — Gắn Apps Script vào Google Sheet (làm 1 lần, ~5 phút)
 
-1. Mở Google Sheet có tab **4D Retreat** (đúng file nhân viên đang cập nhật).
+1. Mở Google Sheet có tab **Retreat** (đúng file nhân viên đang cập nhật).
 2. Menu **Tiện ích mở rộng (Extensions) → Apps Script**.
 3. Xoá hết chữ có sẵn trong `Code.gs`, dán toàn bộ nội dung file `apps_script/Code.gs` vào.
 4. Tìm dòng `const MA_PIN_MOI = '000000';` → đổi `000000` thành mã PIN bạn muốn (4–8 chữ số). Bấm biểu tượng **Lưu** (đĩa mềm).
@@ -67,7 +67,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   Cuối trang: danh sách khách đang ở (bấm để mở). Báo các dòng có ngày ghi sai trong Sheet.
 - **Lịch tháng:** ô viền xanh + số `+2` = ngày có khách đến; số nhỏ màu xanh dương = số khách ở đêm đó;
   chấm cam = có khách đi. Bấm một ngày → xem khách đến / đang ở / đi ngày đó. Dưới cùng: mọi booking đến trong tháng.
-- **Phòng** (thay cho tab Naia Spa House, tính từ cột **Nơi ở** của tab 4D Retreat):
+- **Phòng** (thay cho tab Naia Spa House, tính từ cột **Nơi ở** của tab Retreat):
   - Bảng: mỗi phòng 1 hàng, thanh tên khách kéo từ ngày đến tới ngày đi; vuốt ngang hoặc ‹ › để xem tiếp.
     Bấm thanh → xem chi tiết booking.
   - **Trùng phòng:** 2 booking cùng phòng `SPA - LÚA` hoặc `SPA - TRƯỚC` chồng đêm nhau → thanh đỏ + cảnh báo
