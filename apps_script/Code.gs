@@ -13,6 +13,8 @@
  * Itinerary: lưu / mở qua doPost, lưu ở tab "Itinerary" (tự tạo), mỗi booking 1 dòng.
  * Lịch thực tế: tab "Lịch thực tế" (tự tạo), mỗi hoạt động 1 dòng. App Quản lý chốt / sửa,
  * app Vận hành chỉ xem + đánh dấu "Đã làm".
+ * Lịch theo ngày: lễ tân hỏi lịch khách từ hôm trước, bấm "Đã hỏi khách" → tab "Xác nhận lịch" (tự tạo).
+ * Bữa ăn có thêm cột "Món ăn", "Đồ uống" (cho team Bếp).
  * Đưa đón: tab "Đưa đón" (tự tạo), mỗi chuyến xe 1 dòng. App Quản lý tạo / sửa, lễ tân bấm "Đã đón / Đã tiễn".
  * 2 mã PIN: PIN Quản lý (datPin) và PIN Vận hành (datPinVanHanh). PIN Vận hành KHÔNG mở được app Quản lý.
  * Thông báo điện thoại (app Vận hành): qua Firebase Cloud Messaging. Khoá Firebase để trong
@@ -84,7 +86,8 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { b = {}; }
   const v = vaiTro_(String(b.pin || ''));
   if (v.loi) return traJson_(v);
-  const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_ };
+  const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_,
+    docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
@@ -185,7 +188,8 @@ function xuLy_(pin) {
     });
   }
   // Đưa đón: 7 ngày trước → 4 tháng tới.
-  return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)) };
+  return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
+    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)) };
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
@@ -264,7 +268,7 @@ function docItin_(b) {
 // ---------- Lịch thực tế (tab "Lịch thực tế": mỗi hoạt động 1 dòng) ----------
 const TEN_TAB_LICH = 'Lịch thực tế';
 const TIEU_DE_LICH = ['ID', 'Mã booking', 'Khách', 'Phòng', 'Số khách', 'Ngày', 'Giờ', 'Hoạt động', 'Team',
-  'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc', 'Đến giờ'];
+  'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc', 'Đến giờ', 'Món ăn', 'Đồ uống'];
 const SO_COT_LICH = TIEU_DE_LICH.length;
 const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, ngoai: 1, khach: 1 };   // khach = dòng "Thông tin khách"
 // ngoai = lịch riêng của khách (đi phố cổ, ra ngoài…): mọi team đều thấy, không có "Đã làm", đổi thì báo mọi team.
@@ -280,9 +284,10 @@ function tabLich_() {
     t = ss.insertSheet(TEN_TAB_LICH);
     t.getRange(1, 1, 1, SO_COT_LICH).setValues([TIEU_DE_LICH]).setFontWeight('bold');
     t.setFrozenRows(1);
-  } else if (!t.getRange(1, SO_COT_LICH, 1, 1).getDisplayValues()[0][0]) {
-    // Tab tạo từ bản cũ (15 cột) → thêm tiêu đề cột "Đến giờ".
-    t.getRange(1, SO_COT_LICH, 1, 1).setValues([[TIEU_DE_LICH[SO_COT_LICH - 1]]]).setFontWeight('bold');
+  } else {
+    // Tab tạo từ bản cũ (ít cột hơn) → thêm tiêu đề các cột mới ("Đến giờ", "Món ăn", "Đồ uống").
+    const dau = t.getRange(1, 1, 1, SO_COT_LICH).getDisplayValues()[0];
+    dau.forEach(function (v, i) { if (!v) t.getRange(1, i + 1).setValue(TIEU_DE_LICH[i]).setFontWeight('bold'); });
   }
   return t;
 }
@@ -294,6 +299,7 @@ function docTatCaLich_() {
     return {
       so: i + 2, id: d[0], ma: d[1], khach: d[2], phong: d[3], pax: d[4], ngay: d[5], gio: d[6], hd: d[7],
       team: d[8], tt: d[9], ghiChu: d[10], thayDoi: d[11], suaBoi: d[12], suaLuc: d[13], xongLuc: d[14], den: d[15],
+      an: d[16], uong: d[17],
     };
   }).filter(function (x) { return x.id; });
 }
@@ -318,7 +324,7 @@ function ngayHopLe_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
 function gioHopLe_(s) { return s === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s)); }
 
 function hangLich_(x) {
-  return [x.id, x.ma, x.khach, x.phong, x.pax, x.ngay, x.gio, x.hd, x.team, x.tt, x.ghiChu, x.thayDoi, x.suaBoi, x.suaLuc, x.xongLuc, x.den || ''];
+  return [x.id, x.ma, x.khach, x.phong, x.pax, x.ngay, x.gio, x.hd, x.team, x.tt, x.ghiChu, x.thayDoi, x.suaBoi, x.suaLuc, x.xongLuc, x.den || '', x.an || '', x.uong || ''];
 }
 
 function ghiDong_(t, so, x) { t.getRange(so, 1, 1, SO_COT_LICH).setNumberFormat('@').setValues([hangLich_(x)]); }
@@ -359,11 +365,11 @@ function chotLich_(b) {
     const ids = idMoi_(conLai, ds.length + 1);
     const chung = { ma: bk.ma, khach: chu_(bk.ten, 80), phong: chu_(bk.phong, 40), pax: chu_(bk.pax, 10) };
     const moi = [Object.assign({}, chung, { id: ids[0], ngay: ds[0].ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '',
-      ghiChu: chu_(b.thongTin, 1000), thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: '' })];
+      ghiChu: chu_(b.thongTin, 1000), thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: '', an: '', uong: '' })];
     ds.forEach(function (h, i) {
       moi.push(Object.assign({}, chung, { id: ids[i + 1], ngay: h.ngay, gio: h.gio || '', hd: chu_(h.hd, 200),
         team: TEAM_HOP_LE[h.team] && h.team !== 'khach' ? h.team : 'le_tan', tt: 'Chưa làm', ghiChu: chu_(h.ghiChu, 300),
-        thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: h.den || '' }));
+        thayDoi: '', suaBoi: nguoi, suaLuc: luc, xongLuc: '', den: h.den || '', an: chu_(h.an, 300), uong: chu_(h.uong, 200) }));
     });
     const dau = t.getLastRow() + 1;
     t.getRange(dau, 1, moi.length, SO_COT_LICH).setNumberFormat('@').setValues(moi.map(hangLich_));
@@ -376,7 +382,7 @@ function docLich_(b) {
   return { ok: true, dong: docTatCaLich_().filter(function (x) { return x.ma === ma; }).map(sachLich_) };
 }
 
-// Sửa 1 hoạt động. b = { id, sua:{ngay,gio,hd,team,tt,ghiChu}, nguoi }
+// Sửa 1 hoạt động. b = { id, sua:{ngay,gio,den,hd,team,tt,ghiChu,an,uong}, nguoi }
 function suaLich_(b) {
   const sua = b.sua || {};
   if (sua.ngay !== undefined && !ngayHopLe_(sua.ngay)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày không hợp lệ.' };
@@ -397,6 +403,8 @@ function suaLich_(b) {
       mo.push(sua.tt === 'Huỷ' ? 'Huỷ' : 'Khôi phục');
       x.tt = sua.tt; x.xongLuc = '';
     }
+    if (sua.an !== undefined && chu_(sua.an, 300) !== x.an && x.team !== 'khach') { x.an = chu_(sua.an, 300); mo.push(x.an ? 'Món: ' + x.an : 'Bỏ món'); }
+    if (sua.uong !== undefined && chu_(sua.uong, 200) !== x.uong && x.team !== 'khach') { x.uong = chu_(sua.uong, 200); mo.push(x.uong ? 'Đồ uống: ' + x.uong : 'Bỏ đồ uống'); }
     if (sua.ghiChu !== undefined && chu_(sua.ghiChu, 1000) !== x.ghiChu) { mo.push('Sửa ghi chú'); x.ghiChu = chu_(sua.ghiChu, x.team === 'khach' ? 1000 : 300); }
     if (!mo.length) return { ok: true, dong: sachLich_(x), khongDoi: true };
     x.thayDoi = mo.join(' · ').slice(0, 300);
@@ -418,7 +426,8 @@ function themLich_(b) {
     if (!goc) return { ok: false, loi: 'chua_chot', thongBao: 'Booking này chưa chốt lịch.' };
     const x = { id: idMoi_(tatCa, 1)[0], ma: goc.ma, khach: goc.khach, phong: goc.phong, pax: goc.pax, ngay: h.ngay, gio: h.gio || '',
       hd: chu_(h.hd, 200), team: TEAM_HOP_LE[h.team] && h.team !== 'khach' ? h.team : 'le_tan', tt: 'Chưa làm',
-      ghiChu: chu_(h.ghiChu, 300), thayDoi: 'Thêm mới', suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(), xongLuc: '', den: h.den || '' };
+      ghiChu: chu_(h.ghiChu, 300), thayDoi: 'Thêm mới', suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(), xongLuc: '', den: h.den || '',
+      an: chu_(h.an, 300), uong: chu_(h.uong, 200) };
     const t = tabLich_();
     ghiDong_(t, t.getLastRow() + 1, x);
     return { ok: true, dong: x };
@@ -433,9 +442,56 @@ function docVanHanh_() {
   const coMa = {};
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
   return {
-    ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den),
+    ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den), xacNhan: docXacNhan_(tu, den),
     dong: tatCa.filter(function (x) { return coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den)); }).map(sachLich_),
   };
+}
+
+// ---------- Lịch theo ngày (app Quản lý: lễ tân hỏi lịch khách từ hôm trước) ----------
+// b = { ngay, ma:[mã booking đang ở ngày đó] } → hoạt động trong ngày + thông tin khách + booking nào đã chốt + xác nhận.
+function docNgay_(b) {
+  const d = String(b.ngay || '');
+  if (!ngayHopLe_(d)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Ngày không hợp lệ.' };
+  const can = {};
+  (Array.isArray(b.ma) ? b.ma.slice(0, 100) : []).forEach(function (m) { can[String(m)] = 1; });
+  const tatCa = docTatCaLich_(), chot = {};
+  tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay === d) can[x.ma] = 1; });
+  tatCa.forEach(function (x) { if (can[x.ma]) chot[x.ma] = (chot[x.ma] || 0) + 1; });
+  return {
+    ok: true, ngay: d, chot: chot, xacNhan: docXacNhan_(d, d),
+    dong: tatCa.filter(function (x) { return can[x.ma] && (x.team === 'khach' || x.ngay === d); }).map(sachLich_),
+  };
+}
+
+// Tab "Xác nhận lịch": lễ tân đã hỏi khách lịch của 1 ngày (mỗi khách mỗi ngày 1 dòng).
+const TEN_TAB_XN = 'Xác nhận lịch';
+const TIEU_DE_XN = ['Ngày', 'Mã booking', 'Khách', 'Người xác nhận', 'Lúc'];
+function docXacNhan_(tu, den) {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_XN);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, TIEU_DE_XN.length).getDisplayValues()
+    .map(function (d) { return { ngay: d[0], ma: d[1], khach: d[2], nguoi: d[3], luc: d[4] }; })
+    .filter(function (x) { return x.ma && x.ngay >= tu && x.ngay <= den; });
+}
+// b = { ma, khach, ngay, xong (true = đã hỏi khách, false = bỏ), nguoi }
+function xacNhanNgay_(b) {
+  const d = String(b.ngay || ''), ma = String(b.ma || '');
+  if (!ngayHopLe_(d) || !ma) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Thiếu ngày hoặc booking.' };
+  return voiKhoa_(function () {
+    const ss = SpreadsheetApp.getActive();
+    let t = ss.getSheetByName(TEN_TAB_XN);
+    if (!t) {
+      t = ss.insertSheet(TEN_TAB_XN);
+      t.getRange(1, 1, 1, TIEU_DE_XN.length).setValues([TIEU_DE_XN]).setFontWeight('bold');
+      t.setFrozenRows(1);
+    }
+    const v = t.getLastRow() > 1 ? t.getRange(2, 1, t.getLastRow() - 1, 2).getDisplayValues() : [];
+    for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === d && v[i][1] === ma) t.deleteRow(i + 2);
+    if (!b.xong) return { ok: true, xacNhan: null };
+    const x = { ngay: d, ma: ma, khach: chu_(b.khach, 80), nguoi: chu_(b.nguoi, 40), luc: bayGio_() };
+    t.getRange(t.getLastRow() + 1, 1, 1, TIEU_DE_XN.length).setNumberFormat('@').setValues([[x.ngay, x.ma, x.khach, x.nguoi, x.luc]]);
+    return { ok: true, xacNhan: x };
+  });
 }
 
 // ---------- Đưa đón (tab "Đưa đón": mỗi chuyến xe 1 dòng) ----------

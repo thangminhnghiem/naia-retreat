@@ -529,3 +529,37 @@ svg.ve .dac { fill: currentColor; stroke: none; }
 #hop-xe .hang-nut { margin-top: 6px; }
 .hai-cot > * { min-width: 0; }
 .truong input, .truong select, .truong textarea { width: 100%; min-width: 0; }
+
+/* ---------- Lịch theo ngày (ngay.html) ---------- */
+.chon-ngay { display: flex; align-items: center; gap: 6px; margin: 2px 0 12px; }
+.chon-ngay .nut-ngay { flex: 1; border: 1px solid var(--vien); background: var(--the); color: var(--chu); border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.chon-ngay .nut-ngay.dang-chon { background: var(--chinh); border-color: var(--chinh); color: var(--chu-tren-chinh); }
+.huong-dan { margin: 0 2px 12px; font-size: 13px; line-height: 1.45; }
+.khach-ngay.da-hoi { border-color: color-mix(in srgb, var(--vao) 45%, var(--vien)); }
+.dau-khach { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.dau-khach h3 { margin: 0 0 2px; font-size: 16px; }
+.dau-khach p { margin: 0 0 8px !important; font-size: 13px !important; }
+.mau-vao { color: var(--vao); } .mau-ra { color: var(--ra); }
+.tt-khach { display: block; width: 100%; text-align: left; white-space: pre-line; font: inherit; font-size: 13px; color: var(--chu);
+  background: color-mix(in srgb, var(--ra) 10%, var(--the)); border: 1px solid color-mix(in srgb, var(--ra) 30%, var(--vien)); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.tt-khach em { float: right; font-style: normal; color: var(--chinh); font-weight: 600; margin-left: 8px; }
+.tt-khach.trong-tt { background: transparent; border-style: dashed; color: var(--mo); }
+.khach-ngay .hd { width: 100%; text-align: left; font: inherit; color: inherit; }
+.mon { display: block; margin-top: 3px; font-size: 13px; color: var(--chu); }
+.mon i { font-style: normal; display: inline-block; min-width: 40px; margin-right: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #80520d; }
+.mon.thieu { color: var(--mo); }
+.mon.canh, .mon.canh i { color: var(--gap); font-weight: 600; }
+@media (prefers-color-scheme: dark) { .mon i { color: #ffd393; } }
+.nut-hoi { display: block; width: 100%; margin-top: 10px; }
+.nut-hoi.da { border: 1px solid color-mix(in srgb, var(--vao) 45%, var(--vien)); background: color-mix(in srgb, var(--vao) 12%, var(--the)); color: var(--vao);
+  border-radius: 14px; padding: 11px; font-size: 15px; font-weight: 650; }
+.nut-hoi.da small { display: block; font-size: 11.5px; font-weight: 500; color: var(--mo); }
+.o-khung.bep .dau-bua { display: flex; justify-content: space-between; align-items: baseline; }
+.o-khung.bep .dau-bua span { font-size: 20px; font-weight: 700; color: var(--chinh); font-variant-numeric: tabular-nums; }
+.o-khung.bep ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.o-khung.bep li { padding: 8px 0; border-top: 1px solid var(--vien); font-size: 14px; }
+.o-khung.bep li:first-child { border-top: 0; }
+.hang-nut.ba { flex-wrap: wrap; }
+.hang-nut.ba > * { flex: 1 1 30%; }
+.bao-ok { background: color-mix(in srgb, var(--vao) 12%, var(--the)); color: var(--vao); }
+.dau-khach .chip { white-space: nowrap; flex: none; }

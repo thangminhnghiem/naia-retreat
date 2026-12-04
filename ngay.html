@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Lịch theo ngày · Naia</title>
+  <meta name="theme-color" content="#f7f4f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151211" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="dau">
+    <div class="dau-trai">
+      <a href="./" class="quay-lai">← Lịch retreat</a>
+      <h1>Lịch theo ngày</h1>
+      <p id="phu-de" class="phu"></p>
+    </div>
+    <button id="nut-tai" class="nut-tron" aria-label="Tải lại" title="Tải lại">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+    </button>
+  </header>
+  <p id="bao-demo" class="bao bao-demo" hidden><b>DEMO</b> Khách giả · lưu trong máy này</p>
+  <p id="bao-loi" class="bao bao-loi" hidden></p>
+  <main id="noi-dung" style="padding-bottom: calc(40px + var(--duoi))"></main>
+
+  <!-- Hộp sửa / thêm hoạt động -->
+  <dialog id="hop" class="hop">
+    <form id="form-hd" method="dialog">
+      <h3 id="hop-tieu-de">Sửa hoạt động</h3>
+      <p id="hop-khach" class="chu-mo" style="margin:-6px 0 10px"></p>
+      <div id="vung-hd">
+        <label class="truong">Ngày<select id="f-ngay"></select></label>
+        <div class="hai-cot">
+          <label class="truong">Từ giờ<input id="f-gio" type="time"></label>
+          <label class="truong">Đến giờ (không bắt buộc)<input id="f-den" type="time"></label>
+        </div>
+        <label class="truong">Hoạt động<input id="f-hd" type="text" maxlength="200" placeholder="VD: Dinner / 60-min foot massage / Đi phố cổ"></label>
+        <label class="truong">Team làm<select id="f-team"></select></label>
+        <div id="vung-an">
+          <label class="truong">Món ăn<input id="f-an" type="text" maxlength="300" placeholder="VD: Ben: bò lúc lắc · Clara: cà ri chay"></label>
+          <label class="truong">Đồ uống<input id="f-uong" type="text" maxlength="200" placeholder="VD: 2 nước ép dứa, 1 trà gừng"></label>
+        </div>
+      </div>
+      <label class="truong"><span id="nhan-ghi-chu">Ghi chú cho team</span><textarea id="f-ghi" maxlength="1000" placeholder="VD: khách muốn lực nhẹ"></textarea></label>
+      <p class="chu-mo">Không ghi số điện thoại, email (sẽ bị xoá khi lưu).</p>
+      <p id="loi-hop" class="loi-hop" role="alert"></p>
+      <button type="submit" class="nut-chinh" id="nut-luu" style="width:100%" value="luu">Lưu</button>
+      <div class="hang-nut">
+        <button type="button" class="nut-phu nguy" id="nut-huy-hd">Huỷ hoạt động</button>
+        <button type="button" class="nut-phu" id="nut-dong">Đóng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="ket_noi.js"></script>
+  <script src="lich_ngay.js"></script>
+</body>
+</html>

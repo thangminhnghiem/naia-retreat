@@ -147,7 +147,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], cu: false };
+      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], cu: false };
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -232,6 +232,8 @@
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' +
       (doi ? '<div class="doi-moi">Mới đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '') + ' ' + esc(x.suaLuc.slice(-5)) + '</div>' : '') +
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
+      (x.an ? '<div class="mon"><i>Món</i>' + esc(x.an) + '</div>' : '') +
+      (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
       (x.ghiChu ? '<div class="ghi">' + esc(x.ghiChu) + '</div>' : '') +
       (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
       '</div></div>' +
@@ -247,7 +249,7 @@
     let h = '<h2 class="nhom" style="margin-top:4px">' + (d === homNay() ? 'Hôm nay' : 'Ngày mai') + ' · ' + tenNgay(d) + '</h2>' +
       '<div class="tom-tat"><div class="o-so"><b>' + conHieuLuc.length + '</b><span>việc</span></div>' +
       '<div class="o-so xong"><b>' + xong + '</b><span>đã làm</span></div>' +
-      '<div class="o-so do"><b>' + ds.filter((x) => moiDoi(x)).length + '</b><span>mới đổi</span></div></div>';
+      '<div class="o-so do"><b>' + ds.filter((x) => moiDoi(x)).length + '</b><span>mới đổi</span></div></div>' + oXacNhan(d);
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
     if (d === homNay()) {
       const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
@@ -261,6 +263,20 @@
     if (team === 'bep') h += veBua(conHieuLuc);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
     return h + ds.map((x) => theViec(x, true)).join('');
+  }
+
+  // Lễ tân đã hỏi khách lịch ngày d chưa (hỏi từ hôm trước): "Lễ tân đã hỏi lịch 2/3 khách".
+  function oXacNhan(d) {
+    const ma = {};
+    viec().forEach((x) => { if (x.ngay === d && x.tt !== 'Huỷ') ma[x.ma] = x.khach; });
+    const tong = Object.keys(ma);
+    if (!tong.length) return '';
+    const da = {};
+    ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === d) da[x.ma] = 1; });
+    const chua = tong.filter((m) => !da[m]);
+    return '<p class="bao ' + (chua.length ? 'bao-loi' : 'bao-ok') + '" style="margin:0 0 12px">' + (chua.length
+      ? 'Lễ tân đã hỏi lịch ' + (tong.length - chua.length) + '/' + tong.length + ' khách. Chưa hỏi: <b>' + chua.map((m) => esc(ma[m])).join(', ') + '</b> · lịch có thể còn đổi.'
+      : '✓ Lễ tân đã hỏi lịch tất cả khách (' + tong.length + ').') + '</p>';
   }
 
   // Thẻ chuyến đưa đón cho lễ tân.
@@ -279,14 +295,16 @@
 
   // Bếp: số suất theo bữa + ăn kiêng.
   function veBua(ds) {
-    const bua = { 'Sáng': [], 'Trưa': [], 'Tối': [] };
-    ds.forEach((x) => { const b = L.buaAn(x.hd); if (b) bua[b].push(x); });
+    const bua = { 'Sáng': [], 'Trưa': [], 'Tối': [], 'Khác': [] };
+    ds.forEach((x) => { if (x.team === 'bep') bua[L.buaAn(x.hd) || 'Khác'].push(x); });
     let h = '';
     Object.keys(bua).forEach((b) => {
       if (!bua[b].length) return;
       const tong = bua[b].reduce((s, x) => s + (parseInt(x.pax, 10) || 1), 0);
-      h += '<div class="bua"><div class="dau-bua"><b>Bữa ' + b.toLowerCase() + ' · ' + esc(bua[b].map((x) => x.gio).filter(Boolean).sort()[0] || '') + '</b><span>' + tong + ' suất</span></div><ul>' +
-        bua[b].map((x) => { const an = luuYCho(x.ma, 'bep'), v = trungVang[x.id]; return '<li>' + esc(x.khach) + ' (' + esc(x.pax || 1) + ')' + (an ? ' — <span class="an">' + esc(an.replace(/^Ăn uống:\s*/i, '')) + '</span>' : '') + (v ? ' — <span class="an">⚠ vắng ' + esc(L.khungGio(v)) + '</span>' : '') + '</li>'; }).join('') +
+      h += '<div class="bua"><div class="dau-bua"><b>' + (b === 'Khác' ? 'Đồ uống / ăn nhẹ' : 'Bữa ' + b.toLowerCase()) + ' · ' + esc(bua[b].map((x) => x.gio).filter(Boolean).sort()[0] || '') + '</b><span>' + tong + ' suất</span></div><ul>' +
+        bua[b].map((x) => { const an = luuYCho(x.ma, 'bep'), v = trungVang[x.id]; return '<li><b>' + esc(x.khach) + '</b> (' + esc(x.pax || 1) + ')' + (b === 'Khác' ? ' · ' + esc(x.gio || '') + ' ' + esc(x.hd) : '') +
+          (an ? ' — <span class="an">' + esc(an.replace(/^Ăn uống:\s*/i, '')) + '</span>' : '') + (v ? ' — <span class="an">⚠ vắng ' + esc(L.khungGio(v)) + '</span>' : '') +
+          (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') + (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') + '</li>'; }).join('') +
         '</ul></div>';
     });
     return h;

@@ -97,6 +97,15 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - App Vận hành: màn **Hôm nay** có mục "Hôm qua còn sót" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
+  - **Lịch theo ngày** (nút ở màn Sắp tới, hoặc Thêm → Lịch theo ngày): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
+    Cách làm hằng ngày của lễ tân:
+    1. Chiều hôm trước, hỏi từng khách lịch ngày mai: giờ spa, có ra ngoài không, **món ăn và đồ uống** từng bữa.
+    2. Bấm vào hoạt động để sửa. Bữa ăn (team Bếp) có ô **Món ăn** và **Đồ uống**. Nhãn "chưa hỏi món" nghĩa là chưa ghi món.
+    3. Hỏi xong khách nào thì bấm **Đã hỏi khách** của khách đó (lưu ở tab **Xác nhận lịch**, tự tạo).
+    4. Team Spa, Bếp, Lễ tân thấy ngay trong app Vận hành, kèm dòng "Lễ tân đã hỏi lịch 2/3 khách". Cần nhắn nhóm Zalo thì bấm
+       **Tin cho Bếp / Spa / Lễ tân** để copy tin (Bếp: số suất từng bữa, món, đồ uống, dị ứng).
+    - Từ 12h trưa, khung Cần xử lý báo "N khách chưa hỏi lịch ngày mai".
+    - Khách chưa chốt lịch hiện nút **Chốt lịch** ngay trong trang này.
   - Ô **Thông tin khách cho team**: ăn uống, sức khoẻ, yêu cầu (lấy từ phần Team briefing của itinerary; không lấy số điện thoại).
   - Team được xếp tự động theo từ khoá: massage, scrub, foot bath… → Spa; yoga, meditation, sound healing… → Yoga;
     breakfast, lunch, dinner… → Bếp; còn lại → Lễ tân. Sai thì sửa team trong hộp sửa.

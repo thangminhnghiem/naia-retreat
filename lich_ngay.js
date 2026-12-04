@@ -1,0 +1,379 @@
+/* Naia — Lịch theo ngày (app Quản lý, cho lễ tân).
+   Tất cả khách ở trong 1 ngày (mặc định: ngày mai). Lễ tân hỏi lịch từng khách từ hôm trước,
+   sửa nếu khách đổi (giờ, món ăn, đồ uống…), bấm "Đã hỏi khách", rồi chuyển cho các bộ phận:
+   team Spa / Bếp / Lễ tân thấy ngay trong app Naia Vận hành, kèm tin Zalo để gửi nhóm nếu cần. */
+(function () {
+  'use strict';
+  const L = window.NaiaLich, K = window.NaiaKetNoi;
+  const $ = (s) => document.querySelector(s);
+  const KHOA_TEN = 'naia_ten';
+  const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const THU_DAI = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+  let ds = [];          // booking (từ app Quản lý, qua sessionStorage)
+  let ngay = '';
+  let dong = [];        // hoạt động trong ngày + dòng "Thông tin khách"
+  let chot = {};        // mã booking → số dòng lịch thực tế (0 = chưa chốt)
+  let xn = {};          // mã booking → { nguoi, luc } đã hỏi khách lịch của ngày này
+  let dangSua = null, themMa = '';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function tuIso(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+  function tenNgay(s) { const d = tuIso(s); return THU[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
+  function soDem(a, b) { return Math.round((tuIso(b) - tuIso(a)) / 86400000); }
+  function goiNgay(d) {
+    const h = L.homNay();
+    return d === h ? 'Hôm nay' : d === L.congNgay(h, 1) ? 'Ngày mai' : d === L.congNgay(h, -1) ? 'Hôm qua' : '';
+  }
+  function layTen(batBuoc) {
+    let ten = localStorage.getItem(KHOA_TEN) || '';
+    if (!ten && batBuoc) {
+      ten = (prompt('Tên của bạn (ghi vào lịch sử sửa, VD: Lan lễ tân):') || '').trim().slice(0, 40);
+      if (ten) localStorage.setItem(KHOA_TEN, ten);
+    }
+    return ten;
+  }
+  function baoLoi(chu) { $('#bao-loi').textContent = chu; $('#bao-loi').hidden = !chu; }
+  const sapGio = (a, b) => (a.gio || '99').localeCompare(b.gio || '99') || String(a.khach).localeCompare(String(b.khach));
+
+  // ---------- Khách trong ngày ----------
+  // Booking đang ở ngày d (tính cả ngày check-out: còn ăn sáng, spa…) + booking có hoạt động trong ngày.
+  function khachNgay() {
+    const m = {};
+    ds.filter((k) => !k.huy && k.vao <= ngay && k.ra >= ngay).forEach((k) => { m[k.ma] = k; });
+    dong.forEach((x) => { if (!m[x.ma]) m[x.ma] = { ma: x.ma, ten: x.khach, noiO: x.phong, pax: x.pax, vao: '', ra: '' }; });
+    return Object.values(m).sort((a, b) => (a.noiO || '~').localeCompare(b.noiO || '~') || String(a.ten).localeCompare(String(b.ten)));
+  }
+  function thongTin(ma) { return dong.find((x) => x.ma === ma && x.team === 'khach'); }
+  function viecCua(ma) { return dong.filter((x) => x.ma === ma && x.team !== 'khach').sort(sapGio); }
+  // Dòng thông tin khách liên quan tới team (Bếp: ăn uống; Spa: sức khoẻ).
+  function luuY(ma, team) {
+    const t = thongTin(ma);
+    if (!t || !t.ghiChu) return '';
+    const loc = team === 'bep' ? /^(ăn|diet|dị ứng)/i : /^(sức khoẻ|sức khỏe|health)/i;
+    return t.ghiChu.split('\n').filter((d) => loc.test(d)).join(' · ');
+  }
+
+  // ---------- Tải ----------
+  async function tai() {
+    const nut = $('#nut-tai');
+    nut.classList.add('dang-quay'); baoLoi('');
+    try {
+      const ma = ds.filter((k) => !k.huy && k.vao <= ngay && k.ra >= ngay).map((k) => k.ma);
+      const kq = await K.goi({ action: 'docNgay', ngay, ma });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
+      dong = kq.dong || []; chot = kq.chot || {};
+      xn = {}; (kq.xacNhan || []).forEach((x) => { xn[x.ma] = x; });
+      ve();
+    } catch (e) {
+      baoLoi('Không tải được: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)'));
+    } finally { nut.classList.remove('dang-quay'); }
+  }
+
+  // ---------- Vẽ ----------
+  function ve() {
+    const kh = khachNgay();
+    const d = tuIso(ngay), g = goiNgay(ngay);
+    $('#phu-de').textContent = (g ? g + ' · ' : '') + THU_DAI[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+    const daHoi = kh.filter((k) => xn[k.ma]).length, chuaChot = kh.filter((k) => !chot[k.ma]).length;
+    const soNguoi = kh.reduce((s, k) => s + (parseInt(k.pax, 10) || 1), 0);
+
+    let h = '<div class="chon-ngay"><button class="nut-nho" data-dich="-1" aria-label="Ngày trước">‹</button>' +
+      ['Hôm nay', 'Ngày mai'].map((t, i) => { const v = L.congNgay(L.homNay(), i); return '<button class="nut-ngay' + (v === ngay ? ' dang-chon' : '') + '" data-ngay="' + v + '">' + t + '</button>'; }).join('') +
+      '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">›</button></div>';
+
+    h += '<div class="tong"><div class="o-so"><b>' + kh.length + '</b><span>booking · ' + soNguoi + ' khách</span></div>' +
+      '<div class="o-so vao"><b>' + daHoi + '/' + kh.length + '</b><span>đã hỏi khách</span></div>' +
+      '<div class="o-so' + (chuaChot ? ' ra' : '') + '"><b>' + chuaChot + '</b><span>chưa chốt lịch</span></div></div>';
+
+    if (!kh.length) return void ($('#noi-dung').innerHTML = h + '<p class="trong">Không có khách nào ở ngày này.</p>');
+
+    h += '<p class="chu-mo huong-dan">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…) → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. ' +
+      'Team Spa, Bếp, Lễ tân thấy ngay trong app <b>Naia Vận hành</b>.</p>';
+    const trung = L.trungGioVang(dong);
+    kh.forEach((k) => { h += theKhach(k, trung); });
+    h += veBep(kh) + veGui(kh, daHoi);
+    $('#noi-dung').innerHTML = h;
+  }
+
+  function theKhach(k, trung) {
+    const tt = thongTin(k.ma), viec = viecCua(k.ma), x = xn[k.ma];
+    const nhan = [];
+    if (k.vao && k.ra) {
+      nhan.push('Ngày ' + (soDem(k.vao, ngay) + 1) + '/' + (soDem(k.vao, k.ra) + 1));
+      if (k.vao === ngay) nhan.push('<b class="mau-vao">Check-in</b>');
+      if (k.ra === ngay) nhan.push('<b class="mau-ra">Check-out</b>');
+    }
+    let h = '<section class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '">' +
+      '<div class="dau-khach"><div><h3>' + esc(k.ten) + '</h3><p class="chu-mo">' +
+      [esc(k.noiO || '?'), esc(k.pax || 1) + ' khách'].concat(nhan).join(' · ') + '</p></div>' +
+      (x ? '<span class="chip xong">Đã hỏi</span>' : '') + '</div>';
+    if (tt && tt.ghiChu) h += '<button class="tt-khach" data-sua="' + esc(tt.id) + '">' + esc(tt.ghiChu) + '<em>sửa</em></button>';
+    else if (tt) h += '<button class="tt-khach trong-tt" data-sua="' + esc(tt.id) + '">+ Ghi ăn uống, dị ứng, sức khoẻ…</button>';
+
+    if (!chot[k.ma]) {
+      return h + '<div class="itin thieu"><span>Chưa chốt lịch thực tế</span>' +
+        (k.hang != null ? '<button class="nut-itin nut-chot" data-chot="' + esc(k.ma) + '">Chốt lịch</button>' : '') + '</div></section>';
+    }
+    h += viec.length ? viec.map((v) => dongHd(v, trung)).join('') : '<p class="trong" style="margin:8px 0">Chưa có hoạt động ngày này.</p>';
+    h += '<div class="hang-nut"><button class="nut-phu" data-them="' + esc(k.ma) + '">+ Thêm hoạt động</button></div>';
+    h += x
+      ? '<button class="nut-hoi da" data-hoi="' + esc(k.ma) + '">✓ Đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '<small>bấm để bỏ</small></button>'
+      : '<button class="nut-chinh nut-hoi" data-hoi="' + esc(k.ma) + '">Đã hỏi khách · lịch ' + esc(tenNgay(ngay)) + ' đúng</button>';
+    return h + '</section>';
+  }
+
+  function dongHd(x, trung) {
+    const lop = (x.tt === 'Huỷ' ? ' huy' : x.tt === 'Đã làm' ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
+    const t = L.thongTinTeam(x.team), v = trung[x.id];
+    return '<button class="hd' + lop + '" data-sua="' + esc(x.id) + '">' +
+      '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi">' +
+      '<span class="ten-hd">' + esc(x.hd) + '</span>' +
+      '<span class="phu-hd"><span class="chip team-' + t.id + '">' + t.ten + '</span>' +
+      (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm</span>' : '') + (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
+      (x.team === 'bep' && x.tt !== 'Huỷ' && !x.an && L.buaAn(x.hd) ? '<span class="chip doi">chưa hỏi món</span>' : '') + '</span>' +
+      (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
+      (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
+      (v ? '<span class="trung-vang">Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '') +
+      (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
+      (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
+      '</span></button>';
+  }
+
+  // Bếp: theo bữa, mỗi khách: số suất, món, đồ uống, dị ứng.
+  function nhomBep() {
+    const nhom = { 'Sáng': [], 'Trưa': [], 'Tối': [], 'Khác': [] };
+    dong.filter((x) => x.team === 'bep' && x.tt !== 'Huỷ').sort(sapGio).forEach((x) => { nhom[L.buaAn(x.hd) || 'Khác'].push(x); });
+    return nhom;
+  }
+  const TEN_BUA = { 'Sáng': 'Bữa sáng', 'Trưa': 'Bữa trưa', 'Tối': 'Bữa tối', 'Khác': 'Đồ uống / ăn nhẹ khác' };
+  function veBep() {
+    const nhom = nhomBep();
+    const coBua = Object.keys(nhom).filter((b) => nhom[b].length);
+    if (!coBua.length) return '';
+    let h = '<h2 class="nhom">Bếp · đồ ăn &amp; đồ uống ' + esc(tenNgay(ngay)) + '</h2>';
+    coBua.forEach((b) => {
+      const tong = nhom[b].reduce((s, x) => s + (parseInt(x.pax, 10) || 1), 0);
+      h += '<div class="o-khung bep"><div class="dau-bua"><b>' + TEN_BUA[b] + '</b><span>' + tong + ' suất</span></div><ul>' +
+        nhom[b].map((x) => {
+          const an = luuY(x.ma, 'bep');
+          return '<li><b>' + esc(x.gio || '--:--') + ' ' + esc(x.khach) + '</b> (' + esc(x.pax || 1) + ')' + (b === 'Khác' ? ' · ' + esc(x.hd) : '') +
+            (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '<span class="mon thieu"><i>Món</i>chưa hỏi</span>') +
+            (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
+            (an ? '<span class="mon canh"><i>Lưu ý</i>' + esc(an.replace(/^Ăn uống:\s*/i, '')) + '</span>' : '') + '</li>';
+        }).join('') + '</ul></div>';
+    });
+    return h;
+  }
+
+  function veGui(kh, daHoi) {
+    return '<h2 class="nhom">Gửi cho các bộ phận</h2><div class="o-khung">' +
+      '<p class="chu-mo">Team đã thấy lịch trong app <b>Naia Vận hành</b> (có thông báo khi lịch đổi). Cần nhắn thêm vào nhóm Zalo thì copy tin dưới đây.' +
+      (daHoi < kh.length ? ' <b class="canh-bao-chu">Còn ' + (kh.length - daHoi) + ' khách chưa hỏi lịch.</b>' : '') + '</p>' +
+      '<div class="hang-nut ba">' +
+      '<button class="nut-phu zalo" data-zalo="bep">Tin cho Bếp</button>' +
+      '<button class="nut-phu zalo" data-zalo="spa">Tin cho Spa</button>' +
+      '<button class="nut-phu zalo" data-zalo="le_tan">Tin cho Lễ tân</button></div></div>';
+  }
+
+  // ---------- Tin Zalo ----------
+  function tinZalo(team) {
+    const kh = khachNgay(), chua = kh.filter((k) => !xn[k.ma] && chot[k.ma]);
+    const dau = [team === 'bep' ? 'BẾP' : team === 'spa' ? 'SPA' : 'LỄ TÂN', '·', THU_DAI[tuIso(ngay).getDay()], tenNgay(ngay).split(' ')[1]].join(' ');
+    const dong1 = ['LỊCH ' + dau, kh.length + ' booking · ' + kh.reduce((s, k) => s + (parseInt(k.pax, 10) || 1), 0) + ' khách' +
+      (chua.length ? ' · chưa hỏi lịch: ' + chua.map((k) => k.ten).join(', ') : ' · đã hỏi lịch tất cả khách') +
+      (kh.some((k) => !chot[k.ma]) ? ' · chưa chốt lịch: ' + kh.filter((k) => !chot[k.ma]).map((k) => k.ten).join(', ') : ''), ''];
+    if (team === 'bep') {
+      const nhom = nhomBep();
+      Object.keys(nhom).forEach((b) => {
+        if (!nhom[b].length) return;
+        dong1.push(TEN_BUA[b].toUpperCase() + ' (' + nhom[b].reduce((s, x) => s + (parseInt(x.pax, 10) || 1), 0) + ' suất)');
+        nhom[b].forEach((x) => {
+          const an = luuY(x.ma, 'bep').replace(/^Ăn uống:\s*/i, '');
+          dong1.push('• ' + (x.gio || '--:--') + ' ' + x.khach + ' (' + (x.pax || 1) + ')' + (x.phong ? ' · ' + x.phong : '') + (b === 'Khác' ? ' · ' + x.hd : ''));
+          if (x.an) dong1.push('   Món: ' + x.an);
+          if (x.uong) dong1.push('   Uống: ' + x.uong);
+          if (an) dong1.push('   ⚠ ' + an);
+          if (x.ghiChu) dong1.push('   ' + x.ghiChu);
+        });
+        dong1.push('');
+      });
+    } else {
+      kh.forEach((k) => {
+        const viec = viecCua(k.ma).filter((x) => x.tt !== 'Huỷ' && (team === 'le_tan' || x.team === team || x.team === 'ngoai'));
+        if (!viec.length) return;
+        dong1.push(k.ten + (k.noiO ? ' (' + k.noiO + ')' : '') + ' · ' + (k.pax || 1) + ' khách' + (k.vao === ngay ? ' · CHECK-IN' : '') + (k.ra === ngay ? ' · CHECK-OUT' : ''));
+        const ly = team === 'spa' ? luuY(k.ma, 'spa') : '';
+        if (ly) dong1.push('   ⚠ ' + ly);
+        viec.forEach((x) => {
+          dong1.push('• ' + L.khungGio(x) + ' ' + (x.team === 'ngoai' ? 'Khách ra ngoài: ' : '') + x.hd + (team === 'le_tan' && x.team !== 'ngoai' ? ' [' + L.thongTinTeam(x.team).ten + ']' : ''));
+          if (team === 'le_tan' && (x.an || x.uong)) dong1.push('   ' + [x.an && 'Món: ' + x.an, x.uong && 'Uống: ' + x.uong].filter(Boolean).join(' · '));
+          if (x.ghiChu) dong1.push('   ' + x.ghiChu);
+        });
+        dong1.push('');
+      });
+    }
+    return dong1.join('\n').trim();
+  }
+  async function chep(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+      const o = document.createElement('textarea'); o.value = s; o.style.position = 'fixed'; o.style.opacity = '0';
+      document.body.append(o); o.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+      o.remove(); return ok;
+    }
+  }
+
+  // ---------- Bấm ----------
+  function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; ve(); tai(); }
+  $('#noi-dung').addEventListener('click', async (e) => {
+    const t = e.target;
+    const dich = t.closest('[data-dich]');
+    if (dich) return doiNgay(L.congNgay(ngay, +dich.dataset.dich));
+    const nn = t.closest('[data-ngay]');
+    if (nn) return doiNgay(nn.dataset.ngay);
+    const c = t.closest('[data-chot]');
+    if (c) {
+      const k = ds.find((b) => b.ma === c.dataset.chot);
+      if (!k) return;
+      sessionStorage.setItem('naia-lich-mo', JSON.stringify(k));
+      sessionStorage.setItem('naia-lich-ve', 'ngay.html');
+      location.href = 'lich.html';
+      return;
+    }
+    const z = t.closest('[data-zalo]');
+    if (z) {
+      const ok = await chep(tinZalo(z.dataset.zalo));
+      const cu = z.textContent;
+      z.textContent = ok ? 'Đã copy · dán vào Zalo' : 'Không copy được';
+      setTimeout(() => { z.textContent = cu; }, 2500);
+      return;
+    }
+    const hoi = t.closest('[data-hoi]');
+    if (hoi) return hoiKhach(hoi);
+    const th = t.closest('[data-them]');
+    if (th) return moHop(null, th.dataset.them);
+    const s = t.closest('[data-sua]');
+    if (s) moHop(dong.find((x) => x.id === s.dataset.sua));
+  });
+
+  async function hoiKhach(nut) {
+    const ma = nut.dataset.hoi, k = khachNgay().find((b) => b.ma === ma);
+    const xong = !xn[ma];
+    if (!xong && !confirm('Bỏ đánh dấu "Đã hỏi khách" của ' + (k ? k.ten : '') + '?')) return;
+    const nguoi = layTen(true);
+    if (!nguoi) return;
+    nut.disabled = true; nut.textContent = 'Đang lưu…';
+    try {
+      const kq = await K.goi({ action: 'xacNhanNgay', ma, ngay, xong, khach: k ? k.ten : '', nguoi });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+      if (kq.xacNhan) xn[ma] = kq.xacNhan; else delete xn[ma];
+    } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+    ve();
+  }
+
+  // ---------- Hộp sửa / thêm ----------
+  const hop = $('#hop');
+  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
+  $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); hienAn(); } });
+  $('#f-team').addEventListener('change', hienAn);
+  function hienAn() { $('#vung-an').hidden = $('#f-team').value !== 'bep'; }
+  function cacNgayCua(ma) {
+    const k = ds.find((b) => b.ma === ma), kq = [];
+    if (k && k.vao && k.ra) for (let d = k.vao; d <= k.ra && kq.length < 30; d = L.congNgay(d, 1)) kq.push(d);
+    if (!kq.includes(ngay)) kq.push(ngay);
+    return kq.sort();
+  }
+
+  function moHop(x, ma) {
+    dangSua = x || null; themMa = x ? x.ma : ma;
+    const laKhach = x && x.team === 'khach';
+    const k = khachNgay().find((b) => b.ma === themMa);
+    $('#hop-khach').textContent = k ? k.ten + ' · ' + (k.noiO || '') : '';
+    $('#vung-hd').hidden = laKhach;
+    $('#nhan-ghi-chu').textContent = laKhach ? 'Thông tin khách (ăn uống, dị ứng, sức khoẻ, yêu cầu…)' : 'Ghi chú cho team';
+    $('#f-ghi').placeholder = laKhach ? 'Ăn uống: ăn chay, dị ứng đậu phộng\nSức khoẻ: đau lưng, massage lực nhẹ' : 'VD: khách muốn lực nhẹ';
+    $('#hop-tieu-de').textContent = laKhach ? 'Thông tin khách' : x ? 'Sửa hoạt động' : 'Thêm hoạt động';
+    $('#f-ngay').innerHTML = cacNgayCua(themMa).map((d) => '<option value="' + d + '">' + tenNgay(d) + '</option>').join('');
+    $('#f-ngay').value = x && !laKhach ? x.ngay : ngay;
+    $('#f-gio').value = x ? (x.gio || '') : '';
+    $('#f-den').value = x ? (x.den || '') : '';
+    $('#f-hd').value = x ? x.hd : '';
+    $('#f-team').value = x && !laKhach ? x.team : 'le_tan';
+    $('#f-an').value = x ? (x.an || '') : '';
+    $('#f-uong').value = x ? (x.uong || '') : '';
+    hienAn();
+    $('#f-ghi').value = x ? (x.ghiChu || '') : '';
+    $('#f-ghi').rows = laKhach ? 5 : 2;
+    const nutHuy = $('#nut-huy-hd');
+    nutHuy.hidden = !x || laKhach;
+    if (x) nutHuy.textContent = x.tt === 'Huỷ' ? 'Khôi phục hoạt động' : 'Huỷ hoạt động';
+    $('#loi-hop').textContent = '';
+    $('#nut-luu').disabled = false; $('#nut-luu').textContent = x ? 'Lưu thay đổi' : 'Thêm';
+    hop.showModal();
+    // Bữa ăn: con trỏ vào ô Món luôn (việc hay làm nhất khi hỏi khách).
+    if (x && x.team === 'bep') setTimeout(() => $('#f-an').focus(), 50);
+  }
+  $('#nut-dong').addEventListener('click', () => hop.close());
+  hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });
+
+  async function gui(lenh, nut) {
+    const nguoi = layTen(true);
+    if (!nguoi) { $('#loi-hop').textContent = 'Hãy ghi tên bạn trước.'; return; }
+    const chu = nut.textContent;
+    nut.disabled = true; nut.textContent = 'Đang lưu…'; $('#loi-hop').textContent = '';
+    try {
+      const kq = await K.goi(Object.assign({ nguoi }, lenh));
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+      const x = kq.dong, i = dong.findIndex((d) => d.id === x.id);
+      const giu = x.team === 'khach' || x.ngay === ngay;   // dời sang ngày khác → bỏ khỏi màn này
+      if (i >= 0) { if (giu) dong[i] = x; else dong.splice(i, 1); } else if (giu) dong.push(x);
+      hop.close(); ve();
+    } catch (e) {
+      $('#loi-hop').textContent = 'Lỗi: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)');
+      nut.disabled = false; nut.textContent = chu;
+    }
+  }
+
+  $('#form-hd').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nut = $('#nut-luu');
+    const bep = $('#f-team').value === 'bep';
+    const moi = { ngay: $('#f-ngay').value, gio: $('#f-gio').value, den: $('#f-den').value, hd: $('#f-hd').value.trim(), team: $('#f-team').value,
+      an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''), ghiChu: $('#f-ghi').value.trim() };
+    if (dangSua && dangSua.team === 'khach') return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu: moi.ghiChu } }, nut);
+    if (!moi.hd) { $('#loi-hop').textContent = 'Chưa ghi tên hoạt động.'; return; }
+    if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
+    if (moi.team === 'ngoai' && !(moi.gio && moi.den)) { $('#loi-hop').textContent = 'Khách ra ngoài: ghi cả "Từ giờ" và "Đến giờ" để team biết khách vắng lúc nào.'; return; }
+    if (!dangSua) return gui({ action: 'themLich', ma: themMa, hd: moi }, nut);
+    const sua = {};
+    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
+    if (!Object.keys(sua).length) { hop.close(); return; }
+    gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
+  });
+
+  $('#nut-huy-hd').addEventListener('click', (e) => {
+    if (!dangSua) return;
+    const huy = dangSua.tt !== 'Huỷ';
+    if (huy && !confirm('Huỷ "' + dangSua.hd + '" của ' + dangSua.khach + '? Team sẽ thấy hoạt động này bị gạch.')) return;
+    gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, e.currentTarget);
+  });
+  $('#nut-tai').addEventListener('click', tai);
+
+  // ---------- Bắt đầu ----------
+  if (K.DEMO) $('#bao-demo').hidden = false;
+  let goc = null;
+  try { goc = JSON.parse(sessionStorage.getItem('naia-ds-ngay') || 'null'); } catch (e) { goc = null; }
+  if (!goc || !Array.isArray(goc.ds)) {
+    $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ app Quản lý: <b>Thêm → Lịch theo ngày</b>.</p>';
+    $('#nut-tai').hidden = true;
+    return;
+  }
+  ds = goc.ds;
+  ngay = sessionStorage.getItem('naia-ngay-chon') || goc.ngay || L.congNgay(L.homNay(), 1);
+  ve();
+  tai();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

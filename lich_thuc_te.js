@@ -142,6 +142,8 @@
       (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
       (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') + '</span>' +
+      (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
+      (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
       canhBaoTrung(x, trung || {}) +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
@@ -187,7 +189,7 @@
   $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); goiYTeam(); } });
   $('#f-team').addEventListener('change', goiYTeam);
-  function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; }
+  function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; $('#vung-an').hidden = $('#f-team').value !== 'bep'; }
 
   function moHop(x, ngay) {
     dangSua = x || null; ngayThem = ngay || '';
@@ -201,6 +203,8 @@
     $('#f-den').value = x ? (x.den || '') : '';
     $('#f-hd').value = x ? x.hd : '';
     $('#f-team').value = x && !laKhach ? x.team : 'le_tan';
+    $('#f-an').value = x ? (x.an || '') : '';
+    $('#f-uong').value = x ? (x.uong || '') : '';
     goiYTeam();
     $('#f-ghi').value = x ? x.ghiChu : '';
     $('#f-ghi').rows = laKhach ? 6 : 2;
@@ -235,7 +239,9 @@
   $('#form-hd').addEventListener('submit', (e) => {
     e.preventDefault();
     const nut = $('#nut-luu');
-    const moi = { ngay: $('#f-ngay').value, gio: $('#f-gio').value, den: $('#f-den').value, hd: $('#f-hd').value.trim(), team: $('#f-team').value, ghiChu: $('#f-ghi').value.trim() };
+    const bep = $('#f-team').value === 'bep';
+    const moi = { ngay: $('#f-ngay').value, gio: $('#f-gio').value, den: $('#f-den').value, hd: $('#f-hd').value.trim(), team: $('#f-team').value,
+      an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''), ghiChu: $('#f-ghi').value.trim() };
     if (dangSua && dangSua.team === 'khach') return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu: moi.ghiChu } }, nut);
     if (!moi.hd) { $('#loi-hop').textContent = 'Chưa ghi tên hoạt động.'; return; }
     if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
@@ -250,7 +256,7 @@
     }
     if (!dangSua) return gui({ action: 'themLich', ma: bk.ma, hd: moi }, nut);
     const sua = {};
-    ['ngay', 'gio', 'den', 'hd', 'team', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
+    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
     if (!Object.keys(sua).length) { hop.close(); return; }
     gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
   });
@@ -266,6 +272,8 @@
 
   // ---------- Bắt đầu ----------
   if (K.DEMO) $('#bao-demo').hidden = false;
+  // Mở từ "Lịch theo ngày" → nút quay lại về đó.
+  if (sessionStorage.getItem('naia-lich-ve') === 'ngay.html') { const a = $('.quay-lai'); a.href = 'ngay.html'; a.textContent = '← Lịch theo ngày'; }
   try { bk = JSON.parse(sessionStorage.getItem('naia-lich-mo') || 'null'); } catch (e) { bk = null; }
   if (!bk || !bk.ma || !bk.vao) {
     $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> / <b>Sửa lịch thực tế</b> trên thẻ khách trong app lịch.</p>';

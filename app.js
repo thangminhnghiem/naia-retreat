@@ -113,7 +113,7 @@
       let kq;
       if (DEMO) {
         kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()),
-          duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)) };
+          duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)) };
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -191,12 +191,22 @@
     return { hang: k.hang, ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, pax: k.pax, vao: k.vao, ra: k.ra,
       retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu };
   }
+  // Lịch theo ngày: chuyển danh sách booking (không gồm SĐT / email / tiền) sang ngay.html qua sessionStorage.
+  function moNgay(d) {
+    const tu = congNgay(homNay(), -7), den = congNgay(homNay(), 60);
+    const ds = hopLe().filter((k) => !k.huy && k.ra >= tu && k.vao <= den)
+      .map((k) => Object.assign(thongTinBooking(k), { itin: k.itin || null, lich: k.lich || 0 }));
+    sessionStorage.setItem('naia-ds-ngay', JSON.stringify({ ngay: d, ds }));
+    sessionStorage.removeItem('naia-ngay-chon');
+    location.href = 'ngay.html';
+  }
   $('#noi-dung').addEventListener('click', async (e) => {
     const nutLich = e.target.closest('[data-lich]');
     if (nutLich && duLieu) {
       const kl = duLieu.dong.find((x) => String(x.hang) === nutLich.dataset.lich);
       if (!kl) return;
       sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign(thongTinBooking(kl), { itin: kl.itin || null, lich: kl.lich || 0 })));
+      sessionStorage.removeItem('naia-lich-ve');
       location.href = 'lich.html';
       return;
     }
@@ -301,9 +311,9 @@
   function khungCanXuLy(viec) {
     if (!viec.length) return '';
     return '<section class="can-xu-ly"><h2>Cần xử lý <span>' + viec.length + '</span></h2>' +
-      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
+      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.diNgay ? ' data-di-ngay="' + v.diNgay + '" role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
         '<i></i><div><b>' + v.tieu + '</b>' + (v.chi ? '<span>' + v.chi + '</span>' : '') + '</div>' +
-        (v.diPhong || v.di ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
+        (v.diPhong || v.di || v.diNgay ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
   }
 
   // ---------- Sắp tới ----------
@@ -328,6 +338,11 @@
     canhBaoXe().forEach((v) => viec.push(v));
     if (soTrung) viec.push({ muc: 'gap', tieu: soTrung + ' chỗ trùng phòng', chi: 'Bấm để xem màn Phòng', diPhong: true });
     if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
+    // Lịch ngày mai: lễ tân hỏi khách từ hôm nay (giờ spa, món ăn, đồ uống…). Nhắc từ 12h trưa.
+    const daHoiMai = {};
+    ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
+    const chuaHoi = ds.filter((k) => !k.huy && k.vao <= mai && k.ra >= mai && !daHoiMai[k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)]);
+    if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · giờ spa, món ăn, đồ uống', diNgay: mai });
     if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
     if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
@@ -335,7 +350,8 @@
       '<div class="tong">' +
       '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
       '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
-      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>';
+      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>' +
+      '<div class="khung-them" style="margin-bottom:14px"><button class="dong-them" data-di-ngay="' + mai + '"><b>Lịch theo ngày</b><span>Hỏi lịch khách ngày mai · món ăn, đồ uống · gửi bộ phận</span><em aria-hidden="true">›</em></button></div>';
 
     // Khách đang ở: hiện đủ thẻ (để chốt / sửa lịch thực tế).
     if (dangO.length) {
@@ -662,6 +678,7 @@
     nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
 
     nd.querySelectorAll('[data-di-phong]').forEach((b) => b.onclick = () => { man = 'phong'; ve(); window.scrollTo(0, 0); });
+    nd.querySelectorAll('[data-di-ngay]').forEach((b) => b.onclick = () => moNgay(b.dataset.diNgay));
     if (man === 'lich') {
       nd.querySelectorAll('[data-thang]').forEach((b) => b.onclick = () => {
         const [y, m] = thangChon.split('-').map(Number);
@@ -692,6 +709,7 @@
   function veThem() {
     const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
     return '<h2 class="nhom" style="margin-top:4px">Thêm</h2><div class="khung-them">' +
+      muc('ngay', 'Lịch theo ngày', 'Hỏi lịch khách từ hôm trước, món ăn + đồ uống, gửi bộ phận') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       muc('tim', 'Tìm booking', 'Tìm cả booking cũ theo tên, retreat, nơi ở') +
@@ -886,6 +904,7 @@
     if (them) {
       const id = them.dataset.them;
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
+      if (id === 'ngay') { moNgay(congNgay(homNay(), 1)); return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
       man = id; ve(); window.scrollTo(0, 0); return;
     }
