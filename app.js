@@ -268,11 +268,11 @@
   function oLich(k) {
     if (!canChot(k)) return '';
     if (k.lich) {
-      return '<div class="itin co"><span>Đã chốt lịch thực tế · ' + k.lich + ' hoạt động</span>' +
-        '<button class="nut-itin" data-lich="' + k.hang + '">Sửa lịch thực tế</button></div>';
+      return '<div class="itin co"><span>Đã chốt lịch · ' + k.lich + ' hoạt động</span>' +
+        '<button class="nut-itin" data-lich="' + k.hang + '">Sửa lịch</button></div>';
     }
     const den = k.vao <= homNay();
-    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch thực tế' : 'Chốt lịch khi khách check-in') + '</span>' +
+    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch' : 'Chốt lịch khi khách check-in') + '</span>' +
       '<button class="nut-itin nut-chot" data-lich="' + k.hang + '">Chốt lịch</button></div>';
   }
 

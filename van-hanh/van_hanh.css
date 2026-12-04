@@ -87,3 +87,13 @@
 .viec .gio small { display: block; font-size: 13px; font-weight: 600; color: var(--mo); }
 .viec.ngoai { box-shadow: none; border-style: dashed; background: repeating-linear-gradient(135deg, var(--the) 0 10px, color-mix(in srgb, var(--mo) 8%, var(--the)) 10px 20px); }
 .viec .trung-vang { margin-top: 6px; font-size: 13px; font-weight: 650; color: var(--gap); }
+
+/* Bảng màu đơn giản (12/2026): xám + xanh ngọc + đỏ */
+.nut-xong.da { background: var(--xam-nhat); border-color: var(--xam-nhat); color: var(--mo); }
+@media (prefers-color-scheme: dark) { .nut-xong.da { color: var(--mo); } }
+.viec.xong { background: var(--the); opacity: .75; }
+.viec .luu-y { background: var(--xam-nhat); }
+.khach-the .tien-do i { background: var(--chinh); }
+.o-so.xong b { color: var(--chu); }
+.nut-team { background: var(--xam-nhat); color: var(--chu); }
+.o-tb { background: var(--the) !important; border: 1px solid var(--vien); }

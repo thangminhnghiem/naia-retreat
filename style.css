@@ -414,3 +414,52 @@ main { padding-bottom: calc(80px + var(--duoi)); }
 .chon-team button { padding: 22px 8px; }
 .itin { flex-wrap: nowrap; }
 .itin > span { flex: 1; min-width: 0; }
+
+/* ---------- Bảng màu đơn giản (12/2026) ----------
+   Chỉ 3 loại màu: xám (thông tin), --chinh (nút, mục đang chọn, việc cần chú ý), --gap (gấp / lỗi).
+   Các biến cũ --vao / --o / --ra được gộp về các màu đó. */
+:root { --vao: var(--chu); --o: var(--mo); --ra: var(--chinh); }
+@media (prefers-color-scheme: dark) { :root { --vao: var(--chu); --o: var(--mo); --ra: var(--chinh); } }
+
+/* Thanh tiêu đề nền sáng */
+.dau { background: color-mix(in srgb, var(--nen) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--chu); border-bottom: 1px solid var(--vien); }
+.dau .phu { color: var(--mo); }
+.dau .nut-tron { background: var(--the); border: 1px solid var(--vien); color: var(--chu); }
+.dau .nut-tron.dang-chon { background: var(--chu); color: var(--nen); border-color: var(--chu); }
+
+/* Số tổng: chữ đậm 1 màu */
+.o-so:not(.do) b { color: var(--chu); }
+.o-so.vao b, .o-so.o b, .o-so.ra b, .o-so.xong b { color: var(--chu); }
+
+/* Lịch tháng: không tô màu, phân biệt bằng hình dạng */
+.luoi .ngay { border-color: transparent; background: var(--the); }
+.luoi .ngay.co-khach { background: var(--xam-nhat); }
+.luoi .ngay.co-den { background: var(--xam-nhat); border-color: transparent; }
+.luoi .den, .chu-thich .mau-den { background: var(--chu); color: var(--nen) !important; }
+.luoi .ngay.hom-nay .so-ngay { background: var(--chinh); color: var(--chu-tren-chinh); }
+i.di { background: none; border: 1.5px solid var(--mo); width: 7px; height: 7px; }
+h3.nhom-nho.vao, h3.nhom-nho.o, h3.nhom-nho.ra { color: var(--mo); }
+
+/* Bảng phòng: thanh xám, đỏ khi trùng */
+.bp-thanh { background: color-mix(in srgb, var(--chu) 12%, var(--the)); color: var(--chu); box-shadow: none; }
+.bp-thanh.trung { background: var(--gap); color: #fff; outline: 0; }
+.bp-hang.canh-bao .bp-thanh { background: var(--chinh); color: var(--chu-tren-chinh); }
+.bp-ngay.hom-nay b { background: var(--chinh); }
+.bp-vach { background: color-mix(in srgb, var(--chinh) 8%, transparent); }
+.khoang-trong { background: var(--xam-nhat); }
+.o-trung-phong { background: var(--the); }
+
+/* Thẻ khách: chữ trạng thái xám, chỉ đỏ khi thiếu gấp */
+.itin.co span { color: var(--mo); font-weight: 500; }
+.itin.thieu span { color: var(--gap); font-weight: 600; }
+.nut-itin { min-height: 34px; }
+.nhan.nhan-o { background: transparent; }
+.cxl-dong i { background: var(--mo); }
+.cxl-dong.gap i { background: var(--gap); }
+.chip.team-spa, .chip.team-yoga, .chip.team-bep, .chip.team-le_tan, .chip.team-ngoai { background: var(--xam-nhat); color: var(--chu); }
+.chip.xong { background: var(--xam-nhat); color: var(--mo); }
+.chip.doi { background: var(--chinh-nhat); }
+.dem-nguoc { color: var(--chu); }
+.dem-nguoc.gan { color: var(--chinh); }
+.bao-loi { background: color-mix(in srgb, var(--gap) 9%, var(--the)); color: var(--gap); }
