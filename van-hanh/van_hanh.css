@@ -97,3 +97,32 @@
 .o-so.xong b { color: var(--chu); }
 .nut-team { background: var(--xam-nhat); color: var(--chu); }
 .o-tb { background: var(--the) !important; border: 1px solid var(--vien); }
+
+/* ---------- Tối giản cho team (12/2026): chữ to, ít chi tiết, việc xong gom xuống cuối ---------- */
+.thanh-duoi.icon { padding: 6px 6px calc(6px + var(--duoi)); }
+.thanh-duoi.icon button { flex: 1; flex-direction: column; gap: 3px; padding: 7px 2px; border-radius: 14px; font-size: 12.5px; }
+.thanh-duoi.icon button span { display: block; }
+.nut-team { padding: 4px 12px; font-size: 14px; }
+.tien-trinh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 2px 2px 12px; }
+.tien-trinh .tt-dau { font-size: 15px; color: var(--mo); }
+.tien-trinh .tt-dau b { font-size: 20px; color: var(--chu); }
+.tien-trinh > span { font-size: 15px; color: var(--mo); }
+.tien-trinh > span b { color: var(--chu); }
+.tien-trinh .thanh { flex-basis: 100%; display: block; height: 6px; border-radius: 99px; background: var(--vien); overflow: hidden; }
+.tien-trinh .thanh i { display: block; height: 100%; background: var(--chinh); border-radius: 99px; }
+.xong-het { text-align: center; padding: 22px 10px; font-size: 16px; font-weight: 650; color: var(--chinh-chu); background: var(--chinh-nhat); border-radius: 16px; }
+.dau-bua-vh { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 4px 8px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.dau-bua-vh b { font-size: 18px; color: var(--chinh-chu); }
+details.da-xong { margin-top: 16px; }
+details.da-xong > summary { list-style: none; cursor: pointer; padding: 12px 14px; border-radius: 14px; background: var(--xam-nhat); color: var(--mo); font-size: 14.5px; font-weight: 600; margin-bottom: 8px; }
+details.da-xong > summary::-webkit-details-marker { display: none; }
+details.da-xong > summary::after { content: " ▾"; }
+details.da-xong[open] > summary::after { content: " ▴"; }
+/* Chữ to hơn cho dễ đọc */
+.viec { padding: 14px; }
+.viec .ten-hd { font-size: 17.5px; }
+.viec .ai { font-size: 14.5px; }
+.viec .mon { font-size: 15px; margin-top: 5px; }
+.viec .luu-y, .viec .trung-vang, .viec .doi-moi { font-size: 14px; }
+.nut-xong { padding: 13px; font-size: 16px; }
+.nut-xong:not(.da) { border-width: 1.5px; border-color: color-mix(in srgb, var(--chinh) 55%, transparent); background: var(--chinh-nhat); color: var(--chinh-chu); }

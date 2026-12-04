@@ -227,10 +227,9 @@
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</div><div class="noi">' +
       '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
       (coTenKhach ? '<div class="ai"><b>' + esc(x.khach) + '</b> · ' + esc(x.phong || '?') + ' · ' + esc(x.pax || 1) + ' khách</div>' : '') +
-      '<div class="chips">' + (team === 'le_tan' || !coTenKhach || ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
-      (ngoai && !huy ? '<span class="chip">Mọi team · không cần "Đã làm"</span>' : '') +
-      (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' +
-      (doi ? '<div class="doi-moi">Mới đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '') + ' ' + esc(x.suaLuc.slice(-5)) + '</div>' : '') +
+      ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio) ? '<div class="chips">' + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
+      (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
+      (doi ? '<div class="doi-moi">↻ Mới đổi: ' + esc(x.thayDoi) + '</div>' : '') +
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
       (x.an ? '<div class="mon"><i>Món</i>' + esc(x.an) + '</div>' : '') +
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
@@ -241,31 +240,54 @@
       (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
       '</div></div>' +
       (duocDanh ? '<button class="nut-xong' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '">' +
-        (daLam ? 'Đã làm' + (x.xongLuc ? ' lúc ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi đã làm xong') + '</button>' : '') +
+        (daLam ? '✓ Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi làm xong') + '</button>' : '') +
       '</article>';
   }
 
   function veNgay(d) {
+    const homnay = d === homNay();
     const ds = viec().filter((x) => x.ngay === d && hienCho(x)).sort(sapXep);
-    const conHieuLuc = ds.filter((x) => x.tt !== 'Huỷ' && cuaToi(x));
-    const xong = conHieuLuc.filter((x) => x.tt === 'Đã làm').length;
-    let h = '<h2 class="nhom" style="margin-top:4px">' + (d === homNay() ? 'Hôm nay' : 'Ngày mai') + ' · ' + tenNgay(d) + '</h2>' +
-      '<div class="tom-tat"><div class="o-so"><b>' + conHieuLuc.length + '</b><span>việc</span></div>' +
-      '<div class="o-so xong"><b>' + xong + '</b><span>đã làm</span></div>' +
-      '<div class="o-so do"><b>' + ds.filter((x) => moiDoi(x)).length + '</b><span>mới đổi</span></div></div>' + oXacNhan(d);
+    const can = ds.filter((x) => x.tt !== 'Huỷ' && cuaToi(x));
+    const xong = can.filter((x) => x.tt === 'Đã làm').length;
+    // Việc còn phải làm lên trên; việc đã làm + đã huỷ (không mới đổi) gom xuống cuối, bấm mới mở.
+    const xa = (x) => x.tt === 'Đã làm' || (x.tt === 'Huỷ' && !moiDoi(x));
+    const conLai = ds.filter((x) => !xa(x)), daXong = ds.filter(xa);
+    let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
+      (homnay && can.length ? '<span>Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
+        : '<span><b>' + can.length + '</b> việc</span>') + '</div>' + oXacNhan(d);
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
-    if (d === homNay()) {
+    if (homnay) {
       const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
-      if (sot.length) h += '<h2 class="nhom canh-bao-chu">Hôm qua còn sót (' + sot.length + ') · bấm bù nếu đã làm</h2>' + sot.map((x) => theViec(x, true)).join('');
+      if (sot.length) h += '<h2 class="nhom canh-bao-chu">Hôm qua quên bấm (' + sot.length + ')</h2>' + sot.map((x) => theViec(x, true)).join('');
     }
     // Lễ tân: chuyến đưa đón trong ngày.
     if (team === 'le_tan') {
       const xe = ((duLieu && duLieu.duaDon) || []).filter((x) => x.ngay === d && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
       if (xe.length) h += '<h2 class="nhom">Đưa đón (' + xe.length + ')</h2>' + xe.map(theXe).join('');
     }
-    if (team === 'bep') h += veBua(conHieuLuc);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
-    return h + ds.map((x) => theViec(x, true)).join('');
+    if (!conLai.length) h += '<p class="xong-het">✓ Đã làm xong hết việc</p>';
+    else if (team === 'bep') h += theoBua(conLai);
+    else { if (daXong.length) h += '<h2 class="nhom">Cần làm (' + conLai.filter((x) => cuaToi(x) && x.tt !== 'Huỷ').length + ')</h2>'; h += conLai.map((x) => theViec(x, true)).join(''); }
+    if (daXong.length) h += '<details class="da-xong"' + (moDaXong ? ' open' : '') + '><summary>Đã làm' + (daXong.some((x) => x.tt === 'Huỷ') ? ' / đã huỷ' : '') + ' (' + daXong.length + ')</summary>' +
+      daXong.map((x) => theViec(x, true)).join('') + '</details>';
+    return h;
+  }
+  let moDaXong = false;
+
+  // Bếp: thẻ việc chia theo bữa, đầu mỗi bữa ghi tổng số suất.
+  function theoBua(ds) {
+    const suat = {};
+    ds.forEach((x) => { if (x.team === 'bep' && x.tt !== 'Huỷ') { const b = L.buaAn(x.hd) || 'Khác'; suat[b] = (suat[b] || 0) + (parseInt(x.pax, 10) || 1); } });
+    let truoc = '', h = '';
+    ds.forEach((x) => {
+      if (x.team === 'bep') {
+        const b = L.buaAn(x.hd) || 'Khác';
+        if (b !== truoc) { truoc = b; h += '<h2 class="dau-bua-vh"><span>' + (b === 'Khác' ? 'Đồ uống / ăn nhẹ' : 'Bữa ' + b.toLowerCase()) + '</span><b>' + (suat[b] || 0) + ' suất</b></h2>'; }
+      }
+      h += theViec(x, true);
+    });
+    return h;
   }
 
   // Lễ tân đã hỏi khách lịch ngày d chưa (hỏi từ hôm trước): "Lễ tân đã hỏi lịch 2/3 khách".
@@ -277,9 +299,8 @@
     const da = {};
     ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === d) da[x.ma] = 1; });
     const chua = tong.filter((m) => !da[m]);
-    return '<p class="bao ' + (chua.length ? 'bao-loi' : 'bao-ok') + '" style="margin:0 0 12px">' + (chua.length
-      ? 'Lễ tân đã hỏi lịch ' + (tong.length - chua.length) + '/' + tong.length + ' khách. Chưa hỏi: <b>' + chua.map((m) => esc(ma[m])).join(', ') + '</b> · lịch có thể còn đổi.'
-      : '✓ Lễ tân đã hỏi lịch tất cả khách (' + tong.length + ').') + '</p>';
+    if (!chua.length) return '';
+    return '<p class="bao bao-loi" style="margin:0 0 12px">Lễ tân chưa hỏi lịch: <b>' + chua.map((m) => esc(ma[m])).join(', ') + '</b> · giờ có thể còn đổi.</p>';
   }
 
   // Thẻ chuyến đưa đón cho lễ tân.
@@ -294,23 +315,6 @@
       (x.tt === 'Chưa báo' ? '<div class="luu-y">Quản lý chưa báo tài xế</div>' : '') + '</div></div>' +
       '<button class="nut-xong' + (xong ? ' da' : '') + '" data-xong-xe="' + esc(x.id) + '">' +
       (xong ? (x.loai === 'Tiễn' ? 'Đã tiễn' : 'Đã đón') + (x.xongLuc ? ' lúc ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi ' + (x.loai === 'Tiễn' ? 'đã tiễn khách' : 'đã đón khách')) + '</button></article>';
-  }
-
-  // Bếp: số suất theo bữa + ăn kiêng.
-  function veBua(ds) {
-    const bua = { 'Sáng': [], 'Trưa': [], 'Tối': [], 'Khác': [] };
-    ds.forEach((x) => { if (x.team === 'bep') bua[L.buaAn(x.hd) || 'Khác'].push(x); });
-    let h = '';
-    Object.keys(bua).forEach((b) => {
-      if (!bua[b].length) return;
-      const tong = bua[b].reduce((s, x) => s + (parseInt(x.pax, 10) || 1), 0);
-      h += '<div class="bua"><div class="dau-bua"><b>' + (b === 'Khác' ? 'Đồ uống / ăn nhẹ' : 'Bữa ' + b.toLowerCase()) + ' · ' + esc(bua[b].map((x) => x.gio).filter(Boolean).sort()[0] || '') + '</b><span>' + tong + ' suất</span></div><ul>' +
-        bua[b].map((x) => { const an = luuYCho(x.ma, 'bep'), v = trungVang[x.id]; return '<li><b>' + esc(x.khach) + '</b> (' + esc(x.pax || 1) + ')' + (b === 'Khác' ? ' · ' + esc(x.gio || '') + ' ' + esc(x.hd) : '') +
-          (an ? ' — <span class="an">' + esc(an.replace(/^Ăn uống:\s*/i, '')) + '</span>' : '') + (v ? ' — <span class="an">⚠ vắng ' + esc(L.khungGio(v)) + '</span>' : '') +
-          (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') + (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') + '</li>'; }).join('') +
-        '</ul></div>';
-    });
-    return h;
   }
 
   function cacKhach() {
@@ -402,6 +406,7 @@
     ve(); veDau(); window.scrollTo(0, 0);
   }));
 
+  $('#noi-dung').addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.da-xong')) moDaXong = e.target.open; }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
     if (e.target.closest('[data-bat-tb]')) { e.target.disabled = true; e.target.textContent = 'Đang bật…'; batTb(); return; }
     if (e.target.closest('[data-an-tb]')) { sessionStorage.setItem('naia_tb_an', '1'); ve(); return; }

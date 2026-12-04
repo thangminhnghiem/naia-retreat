@@ -95,7 +95,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     (không ghi giờ kết thúc thì tính 60 phút) mà team chưa bấm "Đã làm" → thẻ đỏ, liệt kê từng việc, và khung **Cần xử lý**
     ở màn Sắp tới báo "N việc quá giờ, team chưa bấm Đã làm". Trang lịch của khách cũng gắn nhãn đỏ "Quá giờ" cho việc đó.
     Không tính: lớp yoga (giáo viên riêng), lịch riêng của khách, việc đã huỷ.
-  - App Vận hành: màn **Hôm nay** có mục "Hôm qua còn sót" để team bấm bù việc hôm qua quên bấm.
+  - App Vận hành: màn **Hôm nay** có mục "Hôm qua quên bấm" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
   - **Lịch theo ngày** (nút **Theo ngày** ở thanh dưới): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
@@ -145,8 +145,10 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 
 - **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có tên khách, phòng, số khách, lưu ý (Spa: sức khoẻ; Bếp: ăn uống),
   ghi chú của lễ tân. Việc vừa bị đổi có viền cam + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
-  Làm xong bấm **"Bấm khi đã làm xong"** → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý.
-- **Bếp:** đầu trang có số suất từng bữa (sáng / trưa / tối) + ăn kiêng của từng khách.
+  Làm xong bấm **"Bấm khi làm xong"** → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý.
+  Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
+  Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.
+- **Bếp:** việc chia theo bữa, đầu mỗi bữa ghi tổng **số suất**; từng thẻ có món, đồ uống, ăn kiêng của khách.
 - **Lễ tân** thấy việc của mọi team (trừ lớp yoga). Màn **Khách** vẫn hiện lớp yoga của khách để xem, ghi "giáo viên phụ trách".
 - **Khách:** danh sách khách đã chốt lịch + tiến độ; bấm để xem dòng thời gian từng ngày.
 - **Thay đổi:** mọi thay đổi trong 24 giờ qua (chấm đỏ trên thanh dưới = có thay đổi mới chưa xem). Nút **Copy tin nhắn Zalo**
