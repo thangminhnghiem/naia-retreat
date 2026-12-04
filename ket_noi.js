@@ -210,7 +210,7 @@
     [[3, 'Mai Anh', 'spa', '60-min massage', 'Hết dầu / đồ dùng: dầu sả chanh còn 1 chai', 'quan_ly', 'Lan', 'Đã đặt thêm 3 chai'],
       [5, 'Tom Lee', 'bep', 'Dinner', 'Khách khen 👍 món cà ri', '', '', ''],
       [6, 'Mai Anh', 'spa', 'Herbal scrub', 'Khách đến muộn 20 phút', 'quan_ly', 'Lan', 'OK, đã báo khách'],
-      [9, 'Sophie', 'spa', 'Foot bath', 'Hết dầu / đồ dùng: hết khăn nóng', 'chu', 'Chủ', 'Mai mua thêm'],
+      [9, 'Sophie', 'spa', 'Foot bath', 'Hết dầu / đồ dùng: hết khăn nóng', 'chu', 'Owner', 'Mai mua thêm'],
       [11, 'Tom Lee', 'bep', 'Lunch', 'Khách đến muộn, giữ món nóng 30 phút', '', '', ''],
       [14, 'Sophie', 'spa', 'Massage', 'Khách khen 👍 lực vừa, rất thư giãn', '', '', '']].forEach((r, i) => {
       const ngay = congNgay(h, -r[0]), idViec = 'HCU' + i, ma = 'CU' + i;
@@ -446,7 +446,7 @@
   }
 
   // ---------- Bình luận ----------
-  const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Chủ' };
+  const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Owner' };
   // Bình luận theo việc: { idViec: [bl…] } (cũ → mới).
   function blTheoViec(ds) {
     const m = {};

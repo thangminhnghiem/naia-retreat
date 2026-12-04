@@ -757,9 +757,9 @@
     }
   }
 
-  // ---------- Dành cho chủ (PIN Chủ) ----------
+  // ---------- Chế độ Owner (PIN Owner) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
-  // Chế độ Chủ / Quản lý (chỉ máy mở bằng PIN Chủ mới chọn được), nhớ trên máy.
+  // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
   const MAN_CHU = ['chu', 'chu-rt', 'chu-bl', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'chua';   // lọc bình luận: chua | tat-ca | spa | bep | le_tan
@@ -808,7 +808,7 @@
     return { h, van: c.some((x) => x[0] === 'gap' || x[0] === 'vua') };
   }
 
-  // Chế độ Chủ · Hôm nay: ô số liệu + retreat cần để ý
+  // Chế độ Owner · Hôm nay: ô số liệu + retreat cần để ý
   function veChu() {
     const n = soLieuChu(), { hn, dangO, den, di, viecHn, xong, quaGio, blChua, xeChua, chuaChot, chay } = n;
     const o = (so, chu, lop, di) => '<button class="o-chu' + (lop ? ' ' + lop : '') + '"' + (di ? ' data-chu-di="' + di + '"' : '') + '><b>' + so + '</b><span>' + chu + '</span></button>';
@@ -824,13 +824,13 @@
     return h + '<h2 class="nhom">Retreat cần để ý (' + can.length + ')</h2>' + can.map((x) => x.h).join('') +
       '<div class="hang-nut"><button class="nut-phu" data-chu-di="chu-rt">Xem cả ' + chay.length + ' retreat đang chạy ›</button></div>';
   }
-  // Chế độ Chủ · Retreat đang chạy
+  // Chế độ Owner · Retreat đang chạy
   function veChuRetreat() {
     const n = soLieuChu();
     return '<h2 class="nhom" style="margin-top:4px">Retreat đang chạy (' + n.chay.length + ')</h2>' +
       (n.chay.length ? n.chay.map((k) => theRtChu(k, n).h).join('') : '<p class="trong">Hôm nay không có khách.</p>');
   }
-  // Chế độ Chủ · Bình luận nhân viên 30 ngày + vấn đề lặp lại
+  // Chế độ Owner · Bình luận nhân viên 30 ngày + vấn đề lặp lại
   function veChuBl() {
     const { hn, L, bl, blChua } = soLieuChu();
     let h = '';

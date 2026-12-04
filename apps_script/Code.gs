@@ -37,7 +37,7 @@ function tabBooking_() {
 // Sau đó có thể đổi lại thành '000000' để mã không nằm trong code.
 const MA_PIN_MOI = '000000';
 const MA_PIN_VAN_HANH = '000000';
-const MA_PIN_CHU = '000000';      // PIN Chủ: mở app Quản lý + phần "Dành cho chủ". Chạy datPinChu().
+const MA_PIN_CHU = '000000';      // PIN Owner: mở app Quản lý + chế độ Owner. Chạy datPinChu().
 
 // Tên cột trong hàng tiêu đề (so khớp không phân biệt hoa thường, bỏ xuống dòng).
 const COT = {
@@ -82,10 +82,10 @@ function datPinChu() {
   }
   const p = PropertiesService.getScriptProperties();
   if (MA_PIN_CHU === p.getProperty('PIN') || MA_PIN_CHU === p.getProperty('PIN_VH')) {
-    throw new Error('PIN Chủ phải khác PIN Quản lý và PIN Vận hành.');
+    throw new Error('PIN Owner phải khác PIN Quản lý và PIN Vận hành.');
   }
   p.setProperty('PIN_CHU', MA_PIN_CHU);
-  Logger.log('Đã lưu PIN Chủ mới.');
+  Logger.log('Đã lưu PIN Owner mới.');
 }
 
 function doGet(e) {
@@ -111,7 +111,7 @@ function doPost(e) {
   return traJson_({ ok: false, loi: 'sai_lenh', thongBao: 'Lệnh không hợp lệ.' });
 }
 
-// Trả { vaiTro: 'ql' | 'vh' | 'chu' } nếu đúng PIN, không thì object lỗi. 'chu' = Quản lý + phần Dành cho chủ.
+// Trả { vaiTro: 'ql' | 'vh' | 'chu' } nếu đúng PIN, không thì object lỗi. 'chu' = Quản lý + chế độ Owner.
 function vaiTro_(pin) {
   const cache = CacheService.getScriptCache();
   const soSai = Number(cache.get('so_sai') || 0);
@@ -515,7 +515,7 @@ function xacNhanNgay_(b) {
 // Team (app Vận hành) báo lại: khách đến muộn, hết dầu…; lễ tân / quản lý trả lời ngay dưới. Chỉ chữ, không ảnh.
 const TEN_TAB_BL = 'Bình luận';
 const TIEU_DE_BL = ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'];
-const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Chủ' };
+const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Owner' };
 function docTatCaBl_() {
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_BL);
   if (!t || t.getLastRow() < 2) return [];

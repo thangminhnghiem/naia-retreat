@@ -22,8 +22,8 @@ Email, số điện thoại, tiền **không** được gửi về app (số đi
    - (Báo "không an toàn" vì script do bạn tự viết, chưa qua Google duyệt — bình thường.)
    Làm tương tự với **PIN Vận hành**: sửa dòng `const MA_PIN_VAN_HANH = '000000';` (phải khác PIN Quản lý),
    Lưu, chọn hàm `datPinVanHanh` → **Chạy**. Đưa PIN này cho team Spa / Bếp / Lễ tân.
-   **PIN Chủ** (chỉ chủ giữ): sửa dòng `const MA_PIN_CHU = '000000';` (khác 2 PIN trên), Lưu, chọn hàm `datPinChu` → **Chạy**.
-   PIN Chủ làm được mọi thứ như PIN Quản lý, thêm mục **Dành cho chủ** (xem dưới).
+   **PIN Owner** (chỉ Owner giữ): sửa dòng `const MA_PIN_CHU = '000000';` (khác 2 PIN trên), Lưu, chọn hàm `datPinChu` → **Chạy**.
+   PIN Owner làm được mọi thứ như PIN Quản lý, thêm **chế độ Owner** (xem dưới).
 6. (Không bắt buộc) đổi lại `MA_PIN_MOI`, `MA_PIN_VAN_HANH`, `MA_PIN_CHU` thành `'000000'` rồi Lưu, để mã PIN không nằm trong code.
 7. Bấm **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)** → bánh răng → **Ứng dụng web (Web app)**:
    - Thực thi với tư cách (Execute as): **Tôi (Me)**
@@ -128,8 +128,8 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
-- **Chế độ Chủ** (chỉ khi mở app bằng **PIN Chủ**): đầu trang có nút **Chủ | Quản lý** để chuyển (máy nhớ lựa chọn).
-  Chế độ Chủ có màu vàng cát nhạt và thanh dưới riêng: **Hôm nay · Retreat · Bình luận · Báo cáo**.
+- **Chế độ Owner** (chỉ khi mở app bằng **PIN Owner**): đầu trang có nút **Owner | Quản lý** để chuyển (máy nhớ lựa chọn).
+  Chế độ Owner có màu vàng cát nhạt và thanh dưới riêng: **Hôm nay · Retreat · Bình luận · Báo cáo**.
   Chế độ Quản lý là app như bình thường (Sắp tới, Lịch, Theo ngày, Thêm).
   - **Hôm nay**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa trả lời,
     xe chưa báo / lịch chưa chốt. Ô đỏ nhạt = cần để ý, bấm ô để mở chi tiết. Dưới là **Retreat cần để ý** (chỉ booking có vấn đề).
@@ -137,7 +137,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     chưa chốt lịch, bình luận chưa trả lời). Bấm thẻ → việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
   - **Bình luận**: bình luận nhân viên 30 ngày. Dòng **Hay gặp** đếm vấn đề lặp lại (khách đến muộn, hết dầu / đồ dùng, khách khen…).
     Lọc **Chưa trả lời / Tất cả / Spa / Bếp / Lễ tân**. Bấm **Trả lời ›** để mở ngày đó và trả lời ngay trên việc
-    (team thấy tên kèm "Chủ").
+    (team thấy tên kèm "Owner").
   - **Báo cáo**: Báo cáo tháng.
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 - **Báo cáo tháng** (nút biểu đồ 📊 góc trên phải, cho chủ doanh nghiệp): ‹ › để đổi tháng.
