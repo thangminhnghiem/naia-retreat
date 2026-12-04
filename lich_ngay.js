@@ -16,6 +16,8 @@
   let chot = {};        // mã booking → số dòng lịch thực tế (0 = chưa chốt)
   let xn = {};          // mã booking → { nguoi, luc } đã hỏi khách lịch của ngày này
   let dangSua = null, themMa = '';
+  const theMo = new Set();   // 'ngày|mã' của thẻ khách đang mở (giữ khi vẽ lại)
+  let bepMo = false;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,14 +86,13 @@
       ['Hôm nay', 'Ngày mai'].map((t, i) => { const v = L.congNgay(L.homNay(), i); return '<button class="nut-ngay' + (v === ngay ? ' dang-chon' : '') + '" data-ngay="' + v + '">' + t + '</button>'; }).join('') +
       '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">›</button></div>';
 
-    h += '<div class="tong"><div class="o-so"><b>' + kh.length + '</b><span>booking · ' + soNguoi + ' khách</span></div>' +
-      '<div class="o-so vao"><b>' + daHoi + '/' + kh.length + '</b><span>đã hỏi khách</span></div>' +
-      '<div class="o-so' + (chuaChot ? ' ra' : '') + '"><b>' + chuaChot + '</b><span>chưa chốt lịch</span></div></div>';
+    h += '<p class="tong-gon"><b>' + kh.length + '</b> booking · <b>' + soNguoi + '</b> khách · đã hỏi <b class="' + (daHoi === kh.length ? 'mau-vao' : '') + '">' + daHoi + '/' + kh.length + '</b>' +
+      (chuaChot ? ' · <b class="canh-bao-chu">' + chuaChot + '</b> chưa chốt lịch' : '') + '</p>';
 
     if (!kh.length) return void ($('#noi-dung').innerHTML = h + '<p class="trong">Không có khách nào ở ngày này.</p>');
 
-    h += '<p class="chu-mo huong-dan">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…) → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. ' +
-      'Team Spa, Bếp, Lễ tân thấy ngay trong app <b>Naia Vận hành</b>.</p>';
+    h += '<details class="huong-dan-gon"><summary>Cách làm</summary><p class="chu-mo">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…). ' +
+      'Bấm tên khách để mở lịch → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. Team Spa, Bếp, Lễ tân thấy ngay trong app <b>Naia Vận hành</b>.</p></details>';
     const trung = L.trungGioVang(dong);
     kh.forEach((k) => { h += theKhach(k, trung); });
     h += veBep(kh) + veGui(kh, daHoi);
@@ -106,23 +107,31 @@
       if (k.vao === ngay) nhan.push('<b class="mau-vao">Check-in</b>');
       if (k.ra === ngay) nhan.push('<b class="mau-ra">Check-out</b>');
     }
-    let h = '<section class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '">' +
+    const conViec = viec.filter((v) => v.tt !== 'Huỷ');
+    const chuaMon = conViec.filter((v) => v.team === 'bep' && !v.an && L.buaAn(v.hd)).length;
+    const soTrung = conViec.filter((v) => trung[v.id]).length;
+    const tom = !chot[k.ma] ? '<span class="cg gap">Chưa chốt lịch</span>'
+      : '<span class="cg">' + conViec.length + ' hoạt động</span>' +
+        (chuaMon ? '<span class="cg vua">' + chuaMon + ' bữa chưa hỏi món</span>' : '') +
+        (soTrung ? '<span class="cg gap">' + soTrung + ' trùng giờ</span>' : '');
+    let h = '<details class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '" data-khach="' + esc(k.ma) + '"' + (theMo.has(ngay + '|' + k.ma) ? ' open' : '') + '><summary>' +
       '<div class="dau-khach"><div><h3>' + esc(k.ten) + '</h3><p class="chu-mo">' +
       [esc(k.noiO || '?'), esc(k.pax || 1) + ' khách'].concat(nhan).join(' · ') + '</p></div>' +
-      (x ? '<span class="chip xong">Đã hỏi</span>' : '') + '</div>';
+      (x ? '<span class="chip xong">Đã hỏi</span>' : '<span class="chip doi">Chưa hỏi</span>') + '</div>' +
+      '<div class="chip-gon">' + tom + '</div></summary><div class="mo-rong">';
     if (tt && tt.ghiChu) h += '<button class="tt-khach" data-sua="' + esc(tt.id) + '">' + esc(tt.ghiChu) + '<em>sửa</em></button>';
     else if (tt) h += '<button class="tt-khach trong-tt" data-sua="' + esc(tt.id) + '">+ Ghi ăn uống, dị ứng, sức khoẻ…</button>';
 
     if (!chot[k.ma]) {
       return h + '<div class="itin thieu"><span>Chưa chốt lịch thực tế</span>' +
-        (k.hang != null ? '<button class="nut-itin nut-chot" data-chot="' + esc(k.ma) + '">Chốt lịch</button>' : '') + '</div></section>';
+        (k.hang != null ? '<button class="nut-itin nut-chot" data-chot="' + esc(k.ma) + '">Chốt lịch</button>' : '') + '</div></div></details>';
     }
     h += viec.length ? viec.map((v) => dongHd(v, trung)).join('') : '<p class="trong" style="margin:8px 0">Chưa có hoạt động ngày này.</p>';
     h += '<div class="hang-nut"><button class="nut-phu" data-them="' + esc(k.ma) + '">+ Thêm hoạt động</button></div>';
     h += x
       ? '<button class="nut-hoi da" data-hoi="' + esc(k.ma) + '">✓ Đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '<small>bấm để bỏ</small></button>'
       : '<button class="nut-chinh nut-hoi" data-hoi="' + esc(k.ma) + '">Đã hỏi khách · lịch ' + esc(tenNgay(ngay)) + ' đúng</button>';
-    return h + '</section>';
+    return h + '</div></details>';
   }
 
   function dongHd(x, trung) {
@@ -155,7 +164,10 @@
     const nhom = nhomBep();
     const coBua = Object.keys(nhom).filter((b) => nhom[b].length);
     if (!coBua.length) return '';
-    let h = '<h2 class="nhom">Bếp · đồ ăn &amp; đồ uống ' + esc(tenNgay(ngay)) + '</h2>';
+    const suat = coBua.filter((b) => b !== 'Khác').reduce((s, b) => s + nhom[b].reduce((t, x) => t + (parseInt(x.pax, 10) || 1), 0), 0);
+    const chuaMon = coBua.reduce((s, b) => s + nhom[b].filter((x) => !x.an).length, 0);
+    let h = '<details class="nhom-gon"' + (bepMo ? ' open' : '') + ' data-bep><summary><b>Bếp · ăn uống</b><span>' + suat + ' suất' +
+      (chuaMon ? ' · <em class="canh-bao-chu">' + chuaMon + ' chưa hỏi món</em>' : '') + '</span></summary>';
     coBua.forEach((b) => {
       const tong = nhom[b].reduce((s, x) => s + (parseInt(x.pax, 10) || 1), 0);
       h += '<div class="o-khung bep"><div class="dau-bua"><b>' + TEN_BUA[b] + '</b><span>' + tong + ' suất</span></div><ul>' +
@@ -167,12 +179,12 @@
             (an ? '<span class="mon canh"><i>Lưu ý</i>' + esc(an.replace(/^Ăn uống:\s*/i, '')) + '</span>' : '') + '</li>';
         }).join('') + '</ul></div>';
     });
-    return h;
+    return h + '</details>';
   }
 
   function veGui(kh, daHoi) {
     return '<h2 class="nhom">Gửi cho các bộ phận</h2><div class="o-khung">' +
-      '<p class="chu-mo">Team đã thấy lịch trong app <b>Naia Vận hành</b> (có thông báo khi lịch đổi). Cần nhắn thêm vào nhóm Zalo thì copy tin dưới đây.' +
+      '<p class="chu-mo">Team đã thấy lịch trong app Vận hành. Cần gửi nhóm Zalo thì copy tin:' +
       (daHoi < kh.length ? ' <b class="canh-bao-chu">Còn ' + (kh.length - daHoi) + ' khách chưa hỏi lịch.</b>' : '') + '</p>' +
       '<div class="hang-nut ba">' +
       '<button class="nut-phu zalo" data-zalo="bep">Tin cho Bếp</button>' +
@@ -232,6 +244,12 @@
 
   // ---------- Bấm ----------
   function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; ve(); tai(); }
+  $('#noi-dung').addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!d.matches) return;
+    if (d.matches('details[data-khach]')) { const id = ngay + '|' + d.dataset.khach; if (d.open) theMo.add(id); else theMo.delete(id); }
+    else if (d.matches('details[data-bep]')) bepMo = d.open;
+  }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
     const t = e.target;
     const dich = t.closest('[data-dich]');
@@ -273,7 +291,7 @@
     try {
       const kq = await K.goi({ action: 'xacNhanNgay', ma, ngay, xong, khach: k ? k.ten : '', nguoi });
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
-      if (kq.xacNhan) xn[ma] = kq.xacNhan; else delete xn[ma];
+      if (kq.xacNhan) { xn[ma] = kq.xacNhan; theMo.delete(ngay + '|' + ma); } else delete xn[ma];
     } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
     ve();
   }

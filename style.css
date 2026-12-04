@@ -608,3 +608,31 @@ details.the[open] > summary::after { transform: rotate(-135deg); margin-top: -2p
 .dong-them .icon-them { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--chinh-nhat); color: var(--chinh-chu); }
 .dong-them b, .dong-them span { grid-column: 2; }
 .dong-them em { grid-column: 3; }
+
+/* ---------- Theo ngày gọn: bấm tên khách để mở lịch ---------- */
+details.khach-ngay > summary, details.nhom-gon > summary, details.huong-dan-gon > summary { list-style: none; cursor: pointer; }
+details.khach-ngay > summary::-webkit-details-marker, details.nhom-gon > summary::-webkit-details-marker, details.huong-dan-gon > summary::-webkit-details-marker { display: none; }
+details.khach-ngay > summary { position: relative; padding-right: 22px; }
+details.khach-ngay > summary::after, details.nhom-gon > summary::after {
+  content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
+  border-right: 1.6px solid var(--mo); border-bottom: 1.6px solid var(--mo); transform: rotate(45deg); transition: transform .15s;
+}
+details.khach-ngay[open] > summary::after, details.nhom-gon[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+details.khach-ngay .dau-khach p { margin-bottom: 0 !important; }
+details.khach-ngay .chip-gon { margin-top: 8px; }
+details.khach-ngay[open] .mo-rong { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--vien); }
+.dau-khach .chip.xong { background: color-mix(in srgb, var(--vao) 14%, var(--the)); color: var(--vao); }
+.dau-khach .chip.doi { background: color-mix(in srgb, var(--ra) 16%, var(--the)); color: color-mix(in srgb, var(--ra) 60%, var(--chu)); }
+.huong-dan-gon { margin: -6px 2px 12px; }
+.huong-dan-gon > summary { display: inline-block; font-size: 13px; font-weight: 600; color: var(--chinh-chu); }
+.huong-dan-gon > summary::before { content: "ⓘ "; }
+.huong-dan-gon p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; }
+details.nhom-gon { margin: 18px 0 12px; }
+details.nhom-gon > summary {
+  position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  background: var(--the); border: 1px solid var(--vien); border-radius: 16px; padding: 13px 34px 13px 14px;
+}
+details.nhom-gon > summary b { font-size: 15px; }
+details.nhom-gon > summary span { font-size: 13px; color: var(--mo); white-space: nowrap; }
+details.nhom-gon > summary em { font-style: normal; font-weight: 600; }
+details.nhom-gon[open] > summary { margin-bottom: 10px; }

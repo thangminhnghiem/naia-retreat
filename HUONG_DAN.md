@@ -99,6 +99,8 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
   - **Lịch theo ngày** (nút **Theo ngày** ở thanh dưới): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
+    Mỗi khách là 1 thẻ gọn (tên, phòng, Chưa hỏi / Đã hỏi, số hoạt động, bữa chưa hỏi món). **Bấm tên khách** để mở lịch;
+    bấm "Đã hỏi khách" thì thẻ tự thu lại. Phần **Bếp · ăn uống** cũng bấm để mở.
     Cách làm hằng ngày của lễ tân:
     1. Chiều hôm trước, hỏi từng khách lịch ngày mai: giờ spa, có ra ngoài không, **món ăn và đồ uống** từng bữa.
     2. Bấm vào hoạt động để sửa. Bữa ăn (team Bếp) có ô **Món ăn** và **Đồ uống**; việc Spa có ô **Liệu trình** (lực, vùng tránh…) và **Dầu massage** khách chọn (không bắt buộc, gõ hoặc chọn gợi ý).
