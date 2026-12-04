@@ -14,14 +14,14 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Báo cáo tháng** (nút 📊), **Lịch thực tế** (`lich.html` + `lich_thuc_te.js`: Chốt lịch, sửa, thêm, "Khách ra ngoài").
 - App **Vận hành** (`van-hanh/`, xanh ngọc): team Spa / Bếp / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
-- 2 PIN: Quản lý và Vận hành (PIN Vận hành không mở được app Quản lý).
+- 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Chủ (= Quản lý + mục Dành cho chủ).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v29`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v30`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
 Mọi thứ mới thử ở DEMO. **Chờ người dùng:**
-1. Dán `apps_script/Code.gs` vào Sheet GỐC (Extensions → Apps Script), chạy `datPin` + `datPinVanHanh` (2 PIN khác nhau),
+1. Dán `apps_script/Code.gs` vào Sheet GỐC (Extensions → Apps Script), chạy `datPin` + `datPinVanHanh` + `datPinChu` (3 PIN khác nhau),
    Deploy → Web app (Execute as: Me, Who has access: Anyone) → gửi URL `/exec`.
 2. Firebase: dự án `naia-van-hanh` đã tạo, firebaseConfig + VAPID key ĐÃ điền vào `config.js` (04/12/2026).
    Còn: người dùng tự dán khoá .json vào `FCM_SA`; chạy `batThongBao` (sau khi đã dán Code.gs).
@@ -41,6 +41,10 @@ bấm "Đã hỏi khách" (`xacNhanNgay_` → tab "Xác nhận lịch"; `docNgay
 
 **Bình luận (04/12, Code.gs đổi):** tab "Bình luận" (`binhLuan_` cả 2 PIN; PIN QL ghi bộ phận `quan_ly`), `docVanHanh_` / `docNgay_` / `xuLy_` gửi kèm `binhLuan`.
 Thông báo: tiêu đề theo team máy (`NHAN_TB`), bình luận mới báo team của việc + Lễ tân, bỏ qua máy vừa viết (`maMay_` = hash token). `NaiaLich.blChuaTraLoi`.
+
+**Dành cho chủ (04/12, Code.gs đổi):** PIN thứ 3 `PIN_CHU` (`MA_PIN_CHU`, `datPinChu`), vai trò `chu` = quyền QL + `xuLy_` gửi `vaiTro` và bình luận 30 ngày.
+App: Thêm → "Dành cho chủ" (`veChu` trong app.js, `?man=chu`): ô tổng quan hôm nay, Retreat đang chạy, Bình luận 30 ngày (Hay gặp `VAN_DE`, lọc `blLoc`).
+Gợi ý chưa làm cho chủ: doanh thu, hiệu suất team, khách hài lòng, sắp tới cần chuẩn bị.
 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).
 

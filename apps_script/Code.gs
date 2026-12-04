@@ -37,6 +37,7 @@ function tabBooking_() {
 // Sau đó có thể đổi lại thành '000000' để mã không nằm trong code.
 const MA_PIN_MOI = '000000';
 const MA_PIN_VAN_HANH = '000000';
+const MA_PIN_CHU = '000000';      // PIN Chủ: mở app Quản lý + phần "Dành cho chủ". Chạy datPinChu().
 
 // Tên cột trong hàng tiêu đề (so khớp không phân biệt hoa thường, bỏ xuống dòng).
 const COT = {
@@ -75,6 +76,18 @@ function datPinVanHanh() {
   Logger.log('Đã lưu PIN Vận hành mới.');
 }
 
+function datPinChu() {
+  if (!/^\d{4,8}$/.test(MA_PIN_CHU) || MA_PIN_CHU === '000000') {
+    throw new Error('Hãy sửa MA_PIN_CHU thành 4–8 chữ số (khác 000000) rồi chạy lại.');
+  }
+  const p = PropertiesService.getScriptProperties();
+  if (MA_PIN_CHU === p.getProperty('PIN') || MA_PIN_CHU === p.getProperty('PIN_VH')) {
+    throw new Error('PIN Chủ phải khác PIN Quản lý và PIN Vận hành.');
+  }
+  p.setProperty('PIN_CHU', MA_PIN_CHU);
+  Logger.log('Đã lưu PIN Chủ mới.');
+}
+
 function doGet(e) {
   const pin = String((e && e.parameter && e.parameter.pin) || '');
   return traJson_(xuLy_(pin));
@@ -92,13 +105,13 @@ function doPost(e) {
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); } };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
-    if (v.vaiTro !== 'ql') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
+    if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
     return traJson_(LENH_QL[b.action](b));
   }
   return traJson_({ ok: false, loi: 'sai_lenh', thongBao: 'Lệnh không hợp lệ.' });
 }
 
-// Trả { vaiTro: 'ql' | 'vh' } nếu đúng PIN, không thì object lỗi.
+// Trả { vaiTro: 'ql' | 'vh' | 'chu' } nếu đúng PIN, không thì object lỗi. 'chu' = Quản lý + phần Dành cho chủ.
 function vaiTro_(pin) {
   const cache = CacheService.getScriptCache();
   const soSai = Number(cache.get('so_sai') || 0);
@@ -106,10 +119,11 @@ function vaiTro_(pin) {
     return { ok: false, loi: 'khoa', thongBao: 'Nhập sai quá nhiều lần. Thử lại sau 15 phút.' };
   }
   const p = PropertiesService.getScriptProperties();
-  const pinQl = p.getProperty('PIN'), pinVh = p.getProperty('PIN_VH');
+  const pinQl = p.getProperty('PIN'), pinVh = p.getProperty('PIN_VH'), pinChu = p.getProperty('PIN_CHU');
   if (!pinQl && !pinVh) {
     return { ok: false, loi: 'chua_dat_pin', thongBao: 'Chưa đặt PIN: chạy hàm datPin() trong Apps Script.' };
   }
+  if (pin && pin === pinChu) { cache.remove('so_sai'); return { vaiTro: 'chu' }; }
   if (pin && pin === pinQl) { cache.remove('so_sai'); return { vaiTro: 'ql' }; }
   if (pin && pin === pinVh) { cache.remove('so_sai'); return { vaiTro: 'vh' }; }
   cache.put('so_sai', String(soSai + 1), KHOA_GIAY);
@@ -138,7 +152,7 @@ function kiemTraPin_(pin) {
 function xuLy_(pin) {
   const v = vaiTro_(pin);
   if (v.loi) return v;
-  if (v.vaiTro !== 'ql') return { ok: false, loi: 'sai_app', thongBao: 'Mã PIN này dùng cho app Naia Vận hành.' };
+  if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return { ok: false, loi: 'sai_app', thongBao: 'Mã PIN này dùng cho app Naia Vận hành.' };
 
   const tab = tabBooking_();
   if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat" (hoặc "4D Retreat").' };
@@ -190,7 +204,7 @@ function xuLy_(pin) {
   }
   // Đưa đón: 7 ngày trước → 4 tháng tới.
   return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
-    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(homQua, congNgay_(homNayIso_(), 2)) };
+    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(v.vaiTro === 'chu' ? congNgay_(homNayIso_(), -30) : homQua, congNgay_(homNayIso_(), 2)), vaiTro: v.vaiTro };
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
@@ -501,7 +515,7 @@ function xacNhanNgay_(b) {
 // Team (app Vận hành) báo lại: khách đến muộn, hết dầu…; lễ tân / quản lý trả lời ngay dưới. Chỉ chữ, không ảnh.
 const TEN_TAB_BL = 'Bình luận';
 const TIEU_DE_BL = ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'];
-const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý' };
+const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Chủ' };
 function docTatCaBl_() {
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_BL);
   if (!t || t.getLastRow() < 2) return [];
@@ -521,10 +535,10 @@ function maMay_(token) {
 // b = { idViec, noiDung, nguoi, boPhan, token }. PIN Vận hành: bộ phận spa/bep/le_tan; PIN Quản lý: quan_ly.
 function binhLuan_(b, vaiTro) {
   const noiDung = chu_(b.noiDung, 500), nguoi = chu_(b.nguoi, 40);
-  const boPhan = vaiTro === 'ql' ? 'quan_ly' : String(b.boPhan || '');
+  const boPhan = vaiTro === 'chu' ? 'chu' : vaiTro === 'ql' ? 'quan_ly' : String(b.boPhan || '');
   if (!noiDung) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Chưa ghi nội dung.' };
   if (!nguoi) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Chưa ghi tên người viết.' };
-  if (!BO_PHAN_BL[boPhan] || (vaiTro !== 'ql' && boPhan === 'quan_ly')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Bộ phận không hợp lệ.' };
+  if (!BO_PHAN_BL[boPhan] || (vaiTro === 'vh' && (boPhan === 'quan_ly' || boPhan === 'chu'))) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Bộ phận không hợp lệ.' };
   const v = docTatCaLich_().filter(function (d) { return d.id === String(b.idViec || '') && d.team !== 'khach'; })[0];
   if (!v) return { ok: false, loi: 'khong_co', thongBao: 'Không tìm thấy hoạt động.' };
   return voiKhoa_(function () {

@@ -22,14 +22,16 @@ Email, số điện thoại, tiền **không** được gửi về app (số đi
    - (Báo "không an toàn" vì script do bạn tự viết, chưa qua Google duyệt — bình thường.)
    Làm tương tự với **PIN Vận hành**: sửa dòng `const MA_PIN_VAN_HANH = '000000';` (phải khác PIN Quản lý),
    Lưu, chọn hàm `datPinVanHanh` → **Chạy**. Đưa PIN này cho team Spa / Bếp / Lễ tân.
-6. (Không bắt buộc) đổi lại `MA_PIN_MOI`, `MA_PIN_VAN_HANH` thành `'000000'` rồi Lưu, để mã PIN không nằm trong code.
+   **PIN Chủ** (chỉ chủ giữ): sửa dòng `const MA_PIN_CHU = '000000';` (khác 2 PIN trên), Lưu, chọn hàm `datPinChu` → **Chạy**.
+   PIN Chủ làm được mọi thứ như PIN Quản lý, thêm mục **Dành cho chủ** (xem dưới).
+6. (Không bắt buộc) đổi lại `MA_PIN_MOI`, `MA_PIN_VAN_HANH`, `MA_PIN_CHU` thành `'000000'` rồi Lưu, để mã PIN không nằm trong code.
 7. Bấm **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)** → bánh răng → **Ứng dụng web (Web app)**:
    - Thực thi với tư cách (Execute as): **Tôi (Me)**
    - Người có quyền truy cập (Who has access): **Bất kỳ ai (Anyone)**
    - Bấm **Triển khai** → chép **URL ứng dụng web** (kết thúc bằng `/exec`).
 8. Gửi URL đó cho Claude (hoặc tự dán vào `config.js` trên GitHub, xem Bước 3).
 
-Đổi PIN sau này: sửa `MA_PIN_MOI` (hoặc `MA_PIN_VAN_HANH`), Lưu, chạy lại `datPin` (hoặc `datPinVanHanh`). Không cần triển khai lại.
+Đổi PIN sau này: sửa `MA_PIN_MOI` (hoặc `MA_PIN_VAN_HANH`, `MA_PIN_CHU`), Lưu, chạy lại `datPin` (hoặc `datPinVanHanh`, `datPinChu`). Không cần triển khai lại.
 Từ bản có itinerary (chặng 2), script dùng cả `doGet` (đọc lịch) và `doPost` (lưu / mở itinerary) — chỉ cần 1 lần triển khai, 1 URL.
 Sửa code Apps Script thì phải **Triển khai → Quản lý triển khai → bút chì → Phiên bản: Phiên bản mới → Triển khai** (URL giữ nguyên).
 
@@ -126,6 +128,14 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
+- **Dành cho chủ** (Thêm → mục đầu tiên; **chỉ hiện khi mở app bằng PIN Chủ**):
+  - **Hôm nay**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa trả lời,
+    xe chưa báo / lịch chưa chốt. Ô màu đỏ nhạt = cần để ý; bấm ô để nhảy xuống phần chi tiết.
+  - **Retreat đang chạy**: mỗi booking đang ở 1 thẻ — Ngày 2/4, thanh tiến độ việc team, nhãn vấn đề (quá giờ, chưa hỏi lịch mai,
+    chưa chốt lịch, bình luận chưa trả lời). Bấm thẻ → danh sách việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
+  - **Bình luận nhân viên 30 ngày**: dòng **Hay gặp** đếm vấn đề lặp lại (khách đến muộn, hết dầu / đồ dùng, khách khen…).
+    Lọc **Chưa trả lời / Tất cả / Spa / Bếp / Lễ tân**. Bấm **Trả lời ›** để mở ngày đó và trả lời ngay trên việc.
+    Chủ trả lời thì team thấy tên kèm "Chủ".
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 - **Báo cáo tháng** (nút biểu đồ 📊 góc trên phải, cho chủ doanh nghiệp): ‹ › để đổi tháng.
   - Ô số: **retreat đến trong tháng** (kèm số khách ở tiếp từ tháng trước), **khách đến**, **đêm khách**,

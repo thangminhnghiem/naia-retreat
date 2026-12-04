@@ -207,6 +207,16 @@
     bl('Ben & Clara', /dinner/i, 'bep', 'Tuấn', 'Hết dứa rồi, đổi sang nước ép cam được không?', 50);
     bl('Ben & Clara', /dinner/i, 'quan_ly', 'Lan', 'Đã hỏi khách, OK đổi cam nhé.', 40);
     bl('Emma Test', /foot bath/i, 'spa', 'Hoa', 'Khách nhắn muốn lùi 15 phút, có được không?', 12);
+    [[3, 'Mai Anh', 'spa', '60-min massage', 'Hết dầu / đồ dùng: dầu sả chanh còn 1 chai', 'quan_ly', 'Lan', 'Đã đặt thêm 3 chai'],
+      [5, 'Tom Lee', 'bep', 'Dinner', 'Khách khen 👍 món cà ri', '', '', ''],
+      [6, 'Mai Anh', 'spa', 'Herbal scrub', 'Khách đến muộn 20 phút', 'quan_ly', 'Lan', 'OK, đã báo khách'],
+      [9, 'Sophie', 'spa', 'Foot bath', 'Hết dầu / đồ dùng: hết khăn nóng', 'chu', 'Chủ', 'Mai mua thêm'],
+      [11, 'Tom Lee', 'bep', 'Lunch', 'Khách đến muộn, giữ món nóng 30 phút', '', '', ''],
+      [14, 'Sophie', 'spa', 'Massage', 'Khách khen 👍 lực vừa, rất thư giãn', '', '', '']].forEach((r, i) => {
+      const ngay = congNgay(h, -r[0]), idViec = 'HCU' + i, ma = 'CU' + i;
+      binhLuan.push({ id: 'BL' + (Date.now() - r[0] * 86400000), luc: bayGio(r[0] * 1440), ngay, ma, khach: r[1], idViec, viec: '10:00 ' + r[3], team: r[2], boPhan: r[2], nguoi: r[2] === 'spa' ? 'Hoa' : 'Tuấn', noiDung: r[4] });
+      if (r[5]) binhLuan.push({ id: 'BL' + (Date.now() - r[0] * 86400000 + 600000), luc: bayGio(r[0] * 1440 - 10), ngay, ma, khach: r[1], idViec, viec: '10:00 ' + r[3], team: r[2], boPhan: r[5], nguoi: r[6], noiDung: r[7] });
+    });
     return { ngay: h, dong, xacNhan, binhLuan };
   }
   function khoLich() {
@@ -436,7 +446,7 @@
   }
 
   // ---------- Bình luận ----------
-  const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý' };
+  const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý', chu: 'Chủ' };
   // Bình luận theo việc: { idViec: [bl…] } (cũ → mới).
   function blTheoViec(ds) {
     const m = {};
