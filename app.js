@@ -208,6 +208,7 @@
       .map((k) => Object.assign(thongTinBooking(k), { itin: k.itin || null, lich: k.lich || 0 }));
     sessionStorage.setItem('naia-ds-ngay', JSON.stringify({ ngay: d, ds }));
     sessionStorage.removeItem('naia-ngay-chon');
+    sessionStorage.setItem('naia-bl-moc-cu', String(mocXem()));
     location.href = 'ngay.html';
   }
   $('#noi-dung').addEventListener('toggle', (e) => {
@@ -350,7 +351,7 @@
   function khungCanXuLy(viec) {
     if (!viec.length) return '';
     viec = viec.filter((v) => v.muc === 'gap').concat(viec.filter((v) => v.muc !== 'gap'));
-    const dong = (v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.diNgay ? ' data-di-ngay="' + v.diNgay + '" role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
+    const dong = (v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : v.diNgay ? ' data-di-ngay="' + v.diNgay + '"' + (v.xemBl ? ' data-xem-bl="' + v.xemBl + '"' : '') + ' role="button" tabindex="0"' : v.di ? ' data-di="' + v.di + '" role="button" tabindex="0"' : '') + '>' +
         '<i></i><div><b>' + v.tieu + '</b>' + (v.chi ? '<span>' + v.chi + '</span>' : '') + '</div>' +
         (v.diPhong || v.di || v.diNgay ? '<em aria-hidden="true">›</em>' : '') + '</div>';
     const dau = viec.slice(0, 3), sau = viec.slice(3);
@@ -387,8 +388,8 @@
     ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
     const chuaHoi = ds.filter((k) => !k.huy && k.vao <= mai && k.ra >= mai && !daHoiMai[k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)]);
     // Bình luận của team (Spa / Bếp) chưa ai trả lời.
-    const blChua = NaiaLich.blChuaTraLoi((duLieu.binhLuan || []).filter((x) => x.ngay >= congNgay(hn, -1))).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id.localeCompare(b.id));
-    if (blChua.length) viec.unshift({ muc: 'gap', tieu: blChua.length + ' bình luận của team chưa trả lời',
+    const blChua = blMoi((duLieu.binhLuan || []).filter((x) => x.ngay >= congNgay(hn, -1)), mocXem()).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id.localeCompare(b.id));
+    if (blChua.length) viec.unshift({ muc: 'vua', tieu: blChua.length + ' bình luận mới của team (chưa xem)', xemBl: blChua.reduce((m, x) => Math.max(m, soBl(x)), 0),
       chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), diNgay: blChua[0].ngay });
     if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · giờ spa, món ăn, đồ uống', diNgay: mai });
     if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
@@ -732,7 +733,11 @@
     nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
 
     nd.querySelectorAll('[data-di-phong]').forEach((b) => b.onclick = () => { man = 'phong'; ve(); window.scrollTo(0, 0); });
-    nd.querySelectorAll('[data-di-ngay]').forEach((b) => b.onclick = () => moNgay(b.dataset.diNgay));
+    nd.querySelectorAll('[data-di-ngay]').forEach((b) => b.onclick = () => {
+      moNgay(b.dataset.diNgay);
+      // Bấm dòng "bình luận mới" = đã xem (trang Theo ngày vẫn gắn nhãn "mới" cho lần mở này)
+      if (b.dataset.xemBl) localStorage.setItem(KHOA_BL_XEM, String(Math.max(Number(b.dataset.xemBl), mocXem())));
+    });
     if (man === 'lich') {
       nd.querySelectorAll('[data-thang]').forEach((b) => b.onclick = () => {
         const [y, m] = thangChon.split('-').map(Number);

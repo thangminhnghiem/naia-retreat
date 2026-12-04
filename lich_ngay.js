@@ -16,6 +16,9 @@
   let chot = {};        // mã booking → số dòng lịch thực tế (0 = chưa chốt)
   let xn = {};          // mã booking → { nguoi, luc } đã hỏi khách lịch của ngày này
   let bl = [], blMap = {};   // bình luận của team trong ngày
+  // "Mới" = bình luận của team mới hơn mốc đã xem (app Quản lý / Owner lưu mốc trên máy).
+  const MOC_BL = Number(sessionStorage.getItem('naia-bl-moc-cu') || localStorage.getItem('naia_bl_xem') || 0);
+  const blLaMoi = (b) => b.boPhan !== 'quan_ly' && b.boPhan !== 'chu' && (Number(String(b.id || '').replace(/\D/g, '')) || 0) > MOC_BL;
   let dangSua = null, themMa = '';
   const theMo = new Set();   // 'ngày|mã' của thẻ khách đang mở (giữ khi vẽ lại)
   let bepMo = false;
@@ -113,13 +116,13 @@
     const conViec = viec.filter((v) => v.tt !== 'Huỷ');
     const chuaMon = conViec.filter((v) => v.team === 'bep' && !v.an && L.buaAn(v.hd)).length;
     const soTrung = conViec.filter((v) => trung[v.id]).length;
-    const chuaTL = {}; L.blChuaTraLoi(bl).forEach((b) => { chuaTL[b.idViec] = 1; });
+    const chuaTL = {}; bl.filter(blLaMoi).forEach((b) => { chuaTL[b.idViec] = 1; });
     const blChua = viec.filter((v) => chuaTL[v.id]).length;
     const tom = !chot[k.ma] ? '<span class="cg gap">Chưa chốt lịch</span>'
       : '<span class="cg">' + conViec.length + ' hoạt động</span>' +
         (chuaMon ? '<span class="cg vua">' + chuaMon + ' bữa chưa hỏi món</span>' : '') +
         (soTrung ? '<span class="cg gap">' + soTrung + ' trùng giờ</span>' : '') +
-        (blChua ? '<span class="cg gap">💬 ' + blChua + ' chưa trả lời</span>' : '');
+        (blChua ? '<span class="cg vua">💬 ' + blChua + ' bình luận mới</span>' : '');
     let h = '<details class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '" data-khach="' + esc(k.ma) + '"' + (theMo.has(ngay + '|' + k.ma) ? ' open' : '') + '><summary>' +
       '<div class="dau-khach"><div><h3>' + esc(k.ten) + '</h3><p class="chu-mo">' +
       [esc(k.noiO || '?'), esc(k.pax || 1) + ' khách'].concat(nhan).join(' · ') + '</p></div>' +
@@ -155,9 +158,9 @@
       (x.dau ? '<span class="mon"><i>Dầu</i>' + esc(x.dau) + '</span>' : '') +
       (v ? '<span class="trung-vang">Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '') +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
-      (blMap[x.id] ? (function (ds) { const c = ds[ds.length - 1]; const chua = c.boPhan === 'spa' || c.boPhan === 'bep';
+      (blMap[x.id] ? (function (ds) { const c = ds[ds.length - 1]; const chua = ds.some(blLaMoi);
         return '<span class="bl-cuoi' + (chua ? ' chua' : ' tra-loi') + '">💬 ' + (ds.length > 1 ? ds.length + ' · ' : '') + '<b>' + esc(c.nguoi) + ' (' + esc(L.BO_PHAN_BL[c.boPhan] || '') + ')</b> ' + esc(c.noiDung) +
-          (chua ? ' · <i>chưa trả lời</i>' : '') + '</span>'; })(blMap[x.id]) : '') +
+          (chua ? ' · <i>mới</i>' : '') + '</span>'; })(blMap[x.id]) : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
       '</span></button>';
   }
@@ -296,8 +299,8 @@
     v.hidden = !x || x.team === 'khach';
     if (v.hidden) return;
     const ds = blMap[x.id] || [];
-    const c = ds[ds.length - 1], chua = c && (c.boPhan === 'spa' || c.boPhan === 'bep');
-    $('#bl-tom').innerHTML = ds.length ? '💬 Bình luận của team (' + ds.length + ')' + (chua ? ' · <b class="canh-bao-chu">chưa trả lời</b>' : '') : '💬 Nhắn team (bình luận)';
+    const chua = ds.some(blLaMoi);
+    $('#bl-tom').innerHTML = ds.length ? '💬 Bình luận của team (' + ds.length + ')' + (chua ? ' · <b class="canh-bao-chu">mới</b>' : '') : '💬 Nhắn team (bình luận)';
     v.open = chua || false;
     $('#bl-ds').innerHTML = ds.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
       esc(L.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(String(b.luc || '').slice(-5)) + '</div>' + esc(b.noiDung) + '</div>').join('');

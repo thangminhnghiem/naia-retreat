@@ -165,7 +165,7 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 - **Bếp:** việc chia theo bữa, đầu mỗi bữa ghi tổng **số suất**; từng thẻ có món, đồ uống, ăn kiêng của khách.
 - **💬 Bình luận:** mỗi thẻ việc có nút 💬 cạnh nút "Bấm khi làm xong". Bấm vào → chọn câu gợi ý (Khách đến muộn, Hết dầu…)
   hoặc tự viết → **Gửi** (lần đầu ghi tên). Lễ tân / quản lý trả lời ngay dưới; câu trả lời mới nhất hiện trên thẻ việc.
-  App Quản lý: Sắp tới báo "N bình luận của team chưa trả lời"; ở **Theo ngày** bấm vào hoạt động → phần **Bình luận của team** để trả lời.
+  App Quản lý: khung Cần xử lý báo "N bình luận mới của team (chưa xem)" — bấm dòng đó là mở Theo ngày và tính đã xem (nhớ trên máy). Bình luận mới có chữ **mới**; không bắt buộc trả lời. Ở **Theo ngày** bấm vào hoạt động → phần **Bình luận của team** để trả lời.
   Bình luận lưu ở tab **"Bình luận"** trong Sheet (chỉ chữ, rất nhẹ). Có thông báo điện thoại cho team của việc + Lễ tân.
 - **Thông báo** ghi tên bộ phận ở tiêu đề: 🧖 SPA · …, 🍳 BẾP · …, 🛎 LỄ TÂN · … (máy Lễ tân có thêm [Spa] / [Bếp] đầu dòng).
 - **Lễ tân** thấy việc của mọi team (trừ lớp yoga). Màn **Khách** vẫn hiện lớp yoga của khách để xem, ghi "giáo viên phụ trách".
