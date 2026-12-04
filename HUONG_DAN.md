@@ -71,7 +71,8 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
 - **Lịch tháng:** ô viền xanh + số `+2` = ngày có khách đến; số nhỏ màu xanh dương = số khách ở đêm đó;
   chấm cam = có khách đi. Bấm một ngày → xem khách đến / đang ở / đi ngày đó. Dưới cùng: mọi booking đến trong tháng.
 - **Phòng** (thay cho tab Naia Spa House, tính từ cột **Nơi ở** của tab Retreat):
-  - Bảng: mỗi phòng 1 hàng, thanh tên khách kéo từ ngày đến tới ngày đi; vuốt ngang hoặc ‹ › để xem tiếp.
+  - Bảng **theo từng tháng** (1 → cuối tháng, dùng chung tháng với màn Tháng): mỗi phòng 1 hàng, thanh tên khách kéo từ ngày đến tới ngày đi;
+    ‹ › đổi tháng, vuốt ngang để xem cả tháng (tháng này tự cuộn tới hôm qua).
     Bấm thanh → xem chi tiết booking.
   - **Trùng phòng:** 2 booking cùng phòng `SPA - LÚA` hoặc `SPA - TRƯỚC` chồng đêm nhau → thanh đỏ + cảnh báo
     (màn Sắp tới cũng báo). KA, NAIA MỚI có nhiều phòng nên không báo trùng.

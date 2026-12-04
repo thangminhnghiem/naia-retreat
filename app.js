@@ -594,14 +594,14 @@
 
   // ---------- Phòng ----------
   const W = 36;              // độ rộng 1 ngày trên bảng phòng (px)
-  const SO_NGAY_BANG = 42;   // số ngày hiện trên bảng
-  let phongBatDau = null;    // ngày đầu bảng (null = hôm qua)
+  // Bảng phòng theo từng tháng (dùng chung tháng với màn Tháng: thangChon).
   let bookingChon = null;    // số hàng của booking đang bấm
 
   function vePhong() {
     const hn = homNay();
-    const bd = phongBatDau || congNgay(hn, -1);
-    const kt = congNgay(bd, SO_NGAY_BANG);
+    const bd = thangChon + '-01';
+    const kt = thangLech(thangChon, 1) + '-01';
+    const SO_NGAY_BANG = soDem(bd, kt);
     const trung = trungPhong();
     const hangTrung = new Set(trung.flatMap((t) => [t.a.hang, t.b.hang]));
     const ds = hopLe().filter((k) => !k.huy && k.vao < kt && k.ra > bd);
@@ -618,7 +618,6 @@
     for (let i = 0; i < SO_NGAY_BANG; i++) {
       const s = congNgay(bd, i), d = tuIso(s);
       dau += '<div class="bp-ngay' + (s === hn ? ' hom-nay' : '') + (d.getDay() === 0 || d.getDay() === 6 ? ' cuoi-tuan' : '') + '">' +
-        (i === 0 || d.getDate() === 1 ? '<em>T' + (d.getMonth() + 1) + '</em>' : '') +
         '<b>' + d.getDate() + '</b><span>' + THU[d.getDay()] + '</span></div>';
     }
     const viTriHomNay = soDem(bd, hn);
@@ -651,10 +650,11 @@
 
     const kChon = bookingChon != null ? duLieu.dong.find((k) => k.hang === bookingChon) : null;
 
-    let html = '<div class="dau-thang"><button class="nut-nho" data-dich="-14" aria-label="Lùi 2 tuần">‹</button>' +
-      '<div style="text-align:center"><h2>' + ngayNgan(bd) + ' – ' + ngayNgan(congNgay(kt, -1)) + '</h2>' +
-      (phongBatDau ? '<button class="nut-lien" data-dich="0">Về hôm nay</button>' : '<span class="phu">Vuốt ngang để xem thêm</span>') + '</div>' +
-      '<button class="nut-nho" data-dich="14" aria-label="Tới 2 tuần">›</button></div>' +
+    const [nam, thg] = thangChon.split('-').map(Number);
+    let html = '<div class="dau-thang"><button class="nut-nho" data-phong-thang="-1" aria-label="Tháng trước">‹</button>' +
+      '<div style="text-align:center"><h2>Tháng ' + thg + '/' + nam + '</h2>' +
+      (thangChon !== hn.slice(0, 7) ? '<button class="nut-lien" data-phong-thang="0">Về tháng này</button>' : '<span class="phu">Vuốt ngang để xem cả tháng</span>') + '</div>' +
+      '<button class="nut-nho" data-phong-thang="1" aria-label="Tháng sau">›</button></div>' +
       '<div class="bang-phong"><div class="bp-luoi" style="width:' + (SO_NGAY_BANG * W + 92) + 'px">' +
       '<div class="bp-dau"><div class="bp-ten bp-goc">Phòng</div><div class="bp-cac-ngay">' + dau + '</div></div>' +
       than + '</div></div>' +
@@ -683,11 +683,15 @@
   }
 
   function ganPhong(nd) {
-    nd.querySelectorAll('[data-dich]').forEach((b) => b.onclick = () => {
-      const n = Number(b.dataset.dich);
-      phongBatDau = n === 0 ? null : congNgay(phongBatDau || congNgay(homNay(), -1), n);
+    nd.querySelectorAll('[data-phong-thang]').forEach((b) => b.onclick = () => {
+      const n = Number(b.dataset.phongThang);
+      thangChon = n === 0 ? homNay().slice(0, 7) : thangLech(thangChon, n);
+      ngayChon = homNay().slice(0, 7) === thangChon ? homNay() : thangChon + '-01';
       ve();
     });
+    // Tháng này: cuộn bảng để thấy từ hôm qua
+    const hn = homNay(), bang = nd.querySelector('.bang-phong');
+    if (bang && hn.slice(0, 7) === thangChon) bang.scrollLeft = Math.max(0, (Number(hn.slice(8)) - 2) * W);
     nd.querySelectorAll('.bp-thanh').forEach((b) => b.onclick = () => {
       const h = Number(b.dataset.hang);
       bookingChon = bookingChon === h ? null : h;
