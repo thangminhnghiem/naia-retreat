@@ -236,6 +236,7 @@
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
       (x.team === 'bep' && !x.an && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
       (x.lieuTrinh ? '<div class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</div>' : '') +
+      (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
       (x.ghiChu ? '<div class="mon"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
       '</div></div>' +

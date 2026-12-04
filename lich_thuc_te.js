@@ -145,6 +145,7 @@
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
       (x.lieuTrinh ? '<span class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</span>' : '') +
+      (x.dau ? '<span class="mon"><i>Dầu</i>' + esc(x.dau) + '</span>' : '') +
       canhBaoTrung(x, trung || {}) +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
@@ -207,6 +208,7 @@
     $('#f-an').value = x ? (x.an || '') : '';
     $('#f-uong').value = x ? (x.uong || '') : '';
     $('#f-lieu').value = x ? (x.lieuTrinh || '') : '';
+    $('#f-dau').value = x ? (x.dau || '') : '';
     goiYTeam();
     $('#f-ghi').value = x ? x.ghiChu : '';
     $('#f-ghi').rows = laKhach ? 6 : 2;
@@ -244,7 +246,8 @@
     const bep = $('#f-team').value === 'bep', spa = $('#f-team').value === 'spa';
     const moi = { ngay: $('#f-ngay').value, gio: $('#f-gio').value, den: $('#f-den').value, hd: $('#f-hd').value.trim(), team: $('#f-team').value,
       an: bep ? $('#f-an').value.trim() : (dangSua ? dangSua.an || '' : ''), uong: bep ? $('#f-uong').value.trim() : (dangSua ? dangSua.uong || '' : ''),
-      lieuTrinh: spa ? $('#f-lieu').value.trim() : (dangSua ? dangSua.lieuTrinh || '' : ''), ghiChu: $('#f-ghi').value.trim() };
+      lieuTrinh: spa ? $('#f-lieu').value.trim() : (dangSua ? dangSua.lieuTrinh || '' : ''),
+      dau: spa ? $('#f-dau').value.trim() : (dangSua ? dangSua.dau || '' : ''), ghiChu: $('#f-ghi').value.trim() };
     if (dangSua && dangSua.team === 'khach') return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu: moi.ghiChu } }, nut);
     if (!moi.hd) { $('#loi-hop').textContent = 'Chưa ghi tên hoạt động.'; return; }
     if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
@@ -259,7 +262,7 @@
     }
     if (!dangSua) return gui({ action: 'themLich', ma: bk.ma, hd: moi }, nut);
     const sua = {};
-    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'lieuTrinh', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
+    ['ngay', 'gio', 'den', 'hd', 'team', 'an', 'uong', 'lieuTrinh', 'dau', 'ghiChu'].forEach((k) => { if (moi[k] !== (dangSua[k] || '')) sua[k] = moi[k]; });
     if (!Object.keys(sua).length) { hop.close(); return; }
     gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
   });
