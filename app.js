@@ -255,12 +255,12 @@
   function oItin(k) {
     if (k.huy || !k.vao || !k.ra || k.ra < homNay()) return '';
     if (k.itin) {
-      return '<div class="itin co"><span>✓ Có itinerary · lưu ' + esc(k.itin.capNhat) + '</span>' +
+      return '<div class="itin co"><span>Có itinerary · lưu ' + esc(k.itin.capNhat) + '</span>' +
         '<button class="nut-itin" data-mo-itin="' + k.hang + '">Mở itinerary</button></div>';
     }
     const gan = k.vao >= homNay() && soDem(homNay(), k.vao) <= 7;   // khách đã đến thì không báo đỏ nữa
-    return '<div class="itin' + (gan ? ' thieu' : '') + '"><span>' + (gan ? '⚠ Chưa có itinerary' : 'Chưa có itinerary') + '</span>' +
-      '<button class="nut-itin" data-itin="' + k.hang + '">✎ Tạo itinerary</button></div>';
+    return '<div class="itin' + (gan ? ' thieu' : '') + '"><span>' + (gan ? 'Chưa có itinerary' : 'Chưa có itinerary') + '</span>' +
+      '<button class="nut-itin" data-itin="' + k.hang + '">Tạo itinerary</button></div>';
   }
 
   // Lịch thực tế (cho team vận hành): hiện từ 1 ngày trước khi khách đến tới lúc khách đi.
@@ -268,11 +268,11 @@
   function oLich(k) {
     if (!canChot(k)) return '';
     if (k.lich) {
-      return '<div class="itin co"><span>📋 Đã chốt lịch thực tế · ' + k.lich + ' hoạt động</span>' +
+      return '<div class="itin co"><span>Đã chốt lịch thực tế · ' + k.lich + ' hoạt động</span>' +
         '<button class="nut-itin" data-lich="' + k.hang + '">Sửa lịch thực tế</button></div>';
     }
     const den = k.vao <= homNay();
-    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? '⚠ Chưa chốt lịch thực tế' : 'Chốt lịch khi khách check-in') + '</span>' +
+    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch thực tế' : 'Chốt lịch khi khách check-in') + '</span>' +
       '<button class="nut-itin nut-chot" data-lich="' + k.hang + '">Chốt lịch</button></div>';
   }
 
@@ -584,7 +584,7 @@
 
     // Trùng phòng
     if (trung.length) {
-      html += '<h2 class="nhom canh-bao-chu">⚠ Trùng phòng (' + trung.length + ')</h2>' +
+      html += '<h2 class="nhom canh-bao-chu">Trùng phòng (' + trung.length + ')</h2>' +
         trung.map((t) => '<div class="o-trung-phong"><b>' + esc(t.phong) + '</b>' +
           dongGon(t.a) + dongGon(t.b) + '</div>').join('');
     }

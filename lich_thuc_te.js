@@ -25,11 +25,11 @@
     dong.forEach((x) => { if (x.team !== 'khach' && !kq.includes(x.ngay)) kq.push(x.ngay); });
     return kq.sort();
   }
-  function chipTeam(id) { const t = L.thongTinTeam(id); return '<span class="chip team-' + t.id + '">' + t.icon + ' ' + t.ten + '</span>'; }
+  function chipTeam(id) { const t = L.thongTinTeam(id); return '<span class="chip team-' + t.id + '">' + t.ten + '</span>'; }
   // Hoạt động trùng giờ khách ra ngoài: "⚠ Trùng giờ khách vắng: Đi phố cổ 16:00–18:00"
   function canhBaoTrung(x, trung) {
     const v = trung[x.id];
-    return v ? '<span class="trung-vang">⚠ Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '';
+    return v ? '<span class="trung-vang">Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '';
   }
 
   function layTen(batBuoc) {
@@ -113,7 +113,7 @@
     const tt = dong.find((x) => x.team === 'khach');
     const m = nhomTheoNgay(dong.filter((x) => x.team !== 'khach'));
     const soXong = dong.filter((x) => x.tt === 'Đã làm').length, soHuy = dong.filter((x) => x.tt === 'Huỷ').length;
-    let h = '<div class="o-khung"><h3>📋 Đã chốt lịch thực tế</h3>' +
+    let h = '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
       '<p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
       '. Bấm vào hoạt động để dời giờ, đổi, huỷ hoặc ghi chú. Team vận hành thấy ngay khi tải lại app.</p>' +
       '<p class="chu-mo">Người sửa: <b>' + esc(layTen(false) || '(chưa ghi tên)') + '</b> <button class="nut-lien" id="doi-ten">đổi</button></p></div>';
@@ -122,7 +122,7 @@
       (tt ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
     const trung = L.trungGioVang(dong);
     const soTrung = Object.keys(trung).length;
-    if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
+    if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 12px">' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
     cacNgay().forEach((d, i) => {
       h += dauNgay(d, i + 1, true);
       (m[d] || []).forEach((x) => { h += dongHd(x, true, trung); });
@@ -139,11 +139,11 @@
     return '<' + the + ' class="hd' + lop + '"' + (bam ? ' data-sua="' + esc(x.id) + '"' : '') + '>' +
       '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi"><span class="ten-hd">' + esc(x.hd) + '</span>' +
       '<span class="phu-hd">' + chipTeam(x.team) +
-      (x.tt === 'Đã làm' ? '<span class="chip xong">✓ Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
+      (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + '</span>' +
       canhBaoTrung(x, trung || {}) +
-      (x.ghiChu ? '<span class="ghi">📝 ' + esc(x.ghiChu) + '</span>' : '') +
-      (x.thayDoi ? '<span class="doi-moi">↻ ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
+      (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
+      (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
       '</span></' + the + '>';
   }
 
@@ -183,7 +183,7 @@
 
   // ---------- Hộp sửa / thêm ----------
   const hop = $('#hop');
-  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.icon + ' ' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
+  $('#f-team').innerHTML = L.TEAM.map((t) => '<option value="' + t.id + '">' + t.ten + (t.rieng ? ' (giáo viên yoga, chỉ để xem)' : t.chung ? ' (lịch riêng của khách, mọi team xem)' : '') + '</option>').join('');
   $('#f-hd').addEventListener('input', () => { if (!dangSua) { $('#f-team').value = L.teamCua($('#f-hd').value); goiYTeam(); } });
   $('#f-team').addEventListener('change', goiYTeam);
   function goiYTeam() { $('#goi-y-team').hidden = $('#f-team').value !== 'ngoai'; }

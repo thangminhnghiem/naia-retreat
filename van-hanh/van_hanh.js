@@ -40,11 +40,11 @@
     const tt = trangThaiTb();
     if (tt === 'bat' || tt === 'khong-ho-tro' || sessionStorage.getItem('naia_tb_an')) return '';
     const an = '<button class="an-tb" data-an-tb>Để sau</button>';
-    if (tt === 'can-cai') return '<div class="o-tb"><p>🔔 Muốn nhận thông báo khi lịch đổi: bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Vận hành</b> trên màn hình.</p>' + an + '</div>';
-    if (tt === 'bi-chan') return '<div class="o-tb"><p>🔕 Thông báo đang bị chặn. ' + (laIphone()
+    if (tt === 'can-cai') return '<div class="o-tb"><p>Muốn nhận thông báo khi lịch đổi: bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Vận hành</b> trên màn hình.</p>' + an + '</div>';
+    if (tt === 'bi-chan') return '<div class="o-tb"><p>Thông báo đang bị chặn. ' + (laIphone()
       ? 'Mở <b>Cài đặt</b> → <b>Thông báo</b> → <b>Naia Vận hành</b> → bật <b>Cho phép thông báo</b>.'
       : 'Bấm biểu tượng ổ khoá / ⋮ → <b>Thông tin trang web</b> → <b>Thông báo</b> → <b>Cho phép</b>.') + '</p>' + an + '</div>';
-    return '<div class="o-tb"><p>🔔 Bật thông báo để điện thoại báo ngay khi lịch của team bị đổi.</p><button data-bat-tb>Bật thông báo</button>' + an + '</div>';
+    return '<div class="o-tb"><p>Bật thông báo để điện thoại báo ngay khi lịch của team bị đổi.</p><button data-bat-tb>Bật thông báo</button>' + an + '</div>';
   }
 
   async function batTb() {
@@ -168,12 +168,12 @@
 
   function veDau() {
     const t = L.thongTinTeam(team);
-    $('#nut-team').textContent = t.icon + ' ' + t.ten + ' ▾';
+    $('#nut-team').textContent = t.ten + ' ▾';
     $('#cap-nhat').textContent = duLieu ? (duLieu.cu ? 'bản lưu ' : 'cập nhật ') + String(duLieu.capNhat || '').slice(-5) : '';
     const daXem = localStorage.getItem(KHOA_DA_XEM) || '';
     $('#cham-moi').hidden = !viec().some((x) => hienCho(x) && moiDoi(x) && luc(x) > daXem);
     const bat = trangThaiTb() === 'bat';
-    $('#nut-chuong').textContent = bat ? '🔔' : '🔕';
+    $('#nut-chuong').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' + (bat ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
     $('#nut-chuong').title = bat ? 'Đang bật thông báo (bấm để tắt)' : 'Bật thông báo';
   }
   // Thời điểm sửa dạng so sánh được (yyyyMMddHHmm).
@@ -194,7 +194,7 @@
     else if (!$('#man-pin').hidden && $('#loi-pin').textContent === 'Đang kiểm tra…') $('#loi-pin').textContent = 'Không tải được. Kiểm tra mạng rồi thử lại.';
   });
 
-  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '"><span>' + t.icon + '</span>' + t.ten +
+  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '">' + t.ten +
     '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
   $('#chon-team').addEventListener('click', (e) => {
     const b = e.target.closest('[data-team]');
@@ -225,18 +225,18 @@
     const vang = trungVang[x.id];
     return '<article class="viec' + (huy ? ' huy' : daLam && !ngoai ? ' xong' : '') + (ngoai ? ' ngoai' : '') + (doi && !huy ? ' moi-doi' : '') + '">' +
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</div><div class="noi">' +
-      '<div class="ten-hd">' + (ngoai ? '🚶 Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
+      '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
       (coTenKhach ? '<div class="ai"><b>' + esc(x.khach) + '</b> · ' + esc(x.phong || '?') + ' · ' + esc(x.pax || 1) + ' khách</div>' : '') +
-      '<div class="chips">' + (team === 'le_tan' || !coTenKhach || ngoai ? '<span class="chip team-' + t.id + '">' + t.icon + ' ' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
+      '<div class="chips">' + (team === 'le_tan' || !coTenKhach || ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
       (ngoai && !huy ? '<span class="chip">Mọi team · không cần "Đã làm"</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' +
-      (doi ? '<div class="doi-moi">↻ Mới đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '') + ' ' + esc(x.suaLuc.slice(-5)) + '</div>' : '') +
-      (vang ? '<div class="trung-vang">⚠ Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
-      (x.ghiChu ? '<div class="ghi">📝 ' + esc(x.ghiChu) + '</div>' : '') +
-      (luuY && coTenKhach && !ngoai ? '<div class="luu-y">⚠ ' + esc(luuY) + '</div>' : '') +
+      (doi ? '<div class="doi-moi">Mới đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '') + ' ' + esc(x.suaLuc.slice(-5)) + '</div>' : '') +
+      (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
+      (x.ghiChu ? '<div class="ghi">' + esc(x.ghiChu) + '</div>' : '') +
+      (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
       '</div></div>' +
       (duocDanh ? '<button class="nut-xong' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '">' +
-        (daLam ? '✓ Đã làm' + (x.xongLuc ? ' lúc ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi đã làm xong') + '</button>' : '') +
+        (daLam ? 'Đã làm' + (x.xongLuc ? ' lúc ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi đã làm xong') + '</button>' : '') +
       '</article>';
   }
 
@@ -318,7 +318,7 @@
       const moi = luc(x) > daXem;
       return '<div class="thay-doi' + (moi ? ' moi' : '') + '"><div class="luc">' + (moi ? '<span class="chip moi">MỚI</span> ' : '') +
         esc(x.suaLuc) + ' · ' + esc(x.suaBoi || '?') + '</div>' +
-        '<div class="noi-dung-doi">↻ ' + esc(x.thayDoi) + '</div>' +
+        '<div class="noi-dung-doi">' + esc(x.thayDoi) + '</div>' +
         '<div class="viec-doi"><b>' + esc(x.khach) + '</b> · ' + tenNgay(x.ngay) + ' ' + esc(x.gio || '') + ' · ' + esc(x.hd) +
         (x.tt === 'Huỷ' ? ' · <span class="canh-bao-chu">ĐÃ HUỶ</span>' : '') + '</div></div>';
     }).join('');
@@ -326,7 +326,7 @@
 
   function tinZalo() {
     const t = L.thongTinTeam(team), d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const dong = ['🔔 THAY ĐỔI LỊCH · ' + t.icon + ' ' + t.ten.toUpperCase() + ' · ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), ''];
+    const dong = ['THAY ĐỔI LỊCH · ' + t.ten.toUpperCase() + ' · ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), ''];
     cacThayDoi().forEach((x) => {
       dong.push('• ' + x.khach + (x.phong ? ' (' + x.phong + ')' : '') + ' · ' + tenNgay(x.ngay) + ' ' + (x.gio || '') + ' · ' + x.hd + (x.tt === 'Huỷ' ? ' · ĐÃ HUỶ' : ''));
       dong.push('   ↻ ' + x.thayDoi + (x.suaBoi ? ' (' + x.suaBoi + ')' : ''));
@@ -365,7 +365,7 @@
     if (e.target.closest('[data-ve-ds]')) { khachChon = null; ve(); return; }
     if (e.target.id === 'nut-zalo') {
       const ok = await chep(tinZalo());
-      e.target.textContent = ok ? '✓ Đã copy — dán vào nhóm Zalo' : 'Không copy được, thử lại';
+      e.target.textContent = ok ? 'Đã copy, dán vào nhóm Zalo' : 'Không copy được, thử lại';
       setTimeout(() => ve(), 2500);
       return;
     }

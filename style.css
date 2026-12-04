@@ -400,3 +400,17 @@ dialog.hop h3 { font-size: 17px; margin-bottom: 12px; }
 .cxl-dong b { display: block; font-size: 14px; font-weight: 620; }
 .cxl-dong span { display: block; font-size: 12.5px; color: var(--mo); margin-top: 1px; }
 .cxl-dong em { font-style: normal; font-size: 20px; line-height: 1; color: var(--mo); align-self: center; }
+
+/* ---------- Tối giản 12/2026: thanh dưới chỉ có chữ, bớt màu ---------- */
+.thanh-duoi { background: color-mix(in srgb, var(--the) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.thanh-duoi button { padding: 15px 0 16px; font-size: 13px; font-weight: 550; letter-spacing: -.005em; }
+.thanh-duoi button.dang-chon { color: var(--chu); font-weight: 700; }
+.thanh-duoi button.dang-chon::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; border-radius: 0 0 2px 2px; background: var(--chinh); }
+.thanh-duoi button { position: relative; }
+main { padding-bottom: calc(80px + var(--duoi)); }
+.lich-nho { border-color: var(--vien); }
+.lich-nho span { background: var(--xam-nhat); color: var(--mo); }
+.dau-ngay.gap .lich-nho span { background: var(--gap); color: #fff; }
+.chon-team button { padding: 22px 8px; }
+.itin { flex-wrap: nowrap; }
+.itin > span { flex: 1; min-width: 0; }

@@ -5,7 +5,7 @@
 }
 .thanh-duoi.bon { grid-template-columns: repeat(4, 1fr); }
 .thanh-duoi button { position: relative; }
-.cham-moi { position: absolute; top: 6px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--gap); }
+.cham-moi { position: absolute; top: 12px; right: 12%; width: 7px; height: 7px; border-radius: 50%; background: var(--gap); }
 
 .chon-team { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(340px, 100%); margin-top: 16px; }
 .chon-team button {
