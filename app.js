@@ -290,12 +290,13 @@
     return ds.map((k) => theKhach(k, loai, hienNgay)).join('');
   }
 
-  function baoLoiNgay() {
-    const loi = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
-    if (!loi.length) return '';
-    return '<p class="bao bao-loi" style="margin:0 0 12px">' + loi.length +
-      ' dòng có ngày check-in/out không đọc được (hàng ' + loi.map((k) => k.hang).join(', ') +
-      ' trong Sheet). Kiểm tra lại cột ngày.</p>';
+  // Khung "Cần xử lý": mỗi việc 1 dòng (gap = đỏ, vua = vàng). diPhong: bấm để sang màn Phòng.
+  function khungCanXuLy(viec) {
+    if (!viec.length) return '';
+    return '<section class="can-xu-ly"><h2>Cần xử lý <span>' + viec.length + '</span></h2>' +
+      viec.map((v) => '<div class="cxl-dong ' + v.muc + '"' + (v.diPhong ? ' data-di-phong role="button" tabindex="0"' : '') + '>' +
+        '<i></i><div><b>' + v.tieu + '</b>' + (v.chi ? '<span>' + v.chi + '</span>' : '') + '</div>' +
+        (v.diPhong ? '<em aria-hidden="true">›</em>' : '') + '</div>').join('') + '</section>';
   }
 
   // ---------- Sắp tới ----------
@@ -309,11 +310,15 @@
     const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
     const thieuItin = hopLe().filter((k) => !k.huy && !k.itin && k.vao >= hn && k.vao <= tuan);
     const chuaChot = hopLe().filter((k) => canChot(k) && !k.lich && k.vao <= hn);
-    let html = baoLoiNgay() +
-      (soTrung ? '<p class="bao bao-loi" style="margin:0 0 12px" data-di-phong>⚠ ' + soTrung + ' chỗ trùng phòng. Bấm để xem màn Phòng.</p>' : '') +
-      (chuaChot.length ? '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + chuaChot.length + ' khách đã check-in chưa chốt lịch thực tế (team vận hành chưa thấy lịch): ' + chuaChot.map((k) => esc(k.ten)).join(', ') + '.</p>' : '') +
-      (thieuItin.length ? '<p class="bao bao-loi" style="margin:0 0 12px">⚠ ' + thieuItin.length + ' booking đến trong 7 ngày tới chưa có itinerary: ' + thieuItin.map((k) => esc(k.ten)).join(', ') + '.</p>' : '') +
-      (soChuaXep ? '<p class="bao" style="margin:0 0 12px" data-di-phong>' + soChuaXep + ' booking chưa xếp phòng (chỉ ghi SPA). Bấm để xem.</p>' : '') +
+    const loiNgay = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
+    const ten = (ds) => ds.map((k) => esc(k.ten)).join(', ');
+    const viec = [];
+    if (soTrung) viec.push({ muc: 'gap', tieu: soTrung + ' chỗ trùng phòng', chi: 'Bấm để xem màn Phòng', diPhong: true });
+    if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
+    if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
+    if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
+    if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
+    let html = khungCanXuLy(viec) +
       '<div class="tong">' +
       '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
       '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +

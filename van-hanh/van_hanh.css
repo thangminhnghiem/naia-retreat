@@ -1,7 +1,7 @@
 /* App Naia Vận hành: dùng chung ../style.css, đổi màu chính sang xanh ngọc để khác app Quản lý. */
-:root { --chinh: #1f9184; --chinh-nhat: #d9f1ec; --nen: #f2fbf9; --vien: #cfe9e3; }
+:root { --chinh: #1a8478; --chinh-nhat: #dcf0ec; --nen: #f4f6f5; --vien: #e2e8e6; --xam-nhat: #edf1f0; }
 @media (prefers-color-scheme: dark) {
-  :root { --chinh: #5fcdbf; --chu-tren-chinh: #0d2a26; --chinh-nhat: #1d3a36; --nen: #111c1b; --the: #1a2826; --vien: #2b403c; }
+  :root { --chinh: #5fcdbf; --chu-tren-chinh: #0d2a26; --chinh-nhat: #1d3a36; --nen: #111615; --the: #1b2221; --vien: #2c3634; --xam-nhat: #242c2b; }
 }
 .thanh-duoi.bon { grid-template-columns: repeat(4, 1fr); }
 .thanh-duoi button { position: relative; }

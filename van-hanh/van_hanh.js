@@ -16,7 +16,7 @@
   let man = 'hom-nay';
   let khachChon = null;  // mã booking đang xem ở màn Khách
   let team = localStorage.getItem(KHOA_TEAM) || '';
-  if (team && (L.thongTinTeam(team).rieng || !L.TEAM.some((t) => t.id === team))) team = '';   // máy từng chọn Yoga → chọn lại
+  if (team && (L.thongTinTeam(team).rieng || L.thongTinTeam(team).chung || !L.TEAM.some((t) => t.id === team))) team = '';   // máy từng chọn Yoga → chọn lại
   const rieng = (id) => !!L.thongTinTeam(id).rieng;
 
   // ---------- Thông báo điện thoại ----------
@@ -194,7 +194,7 @@
     else if (!$('#man-pin').hidden && $('#loi-pin').textContent === 'Đang kiểm tra…') $('#loi-pin').textContent = 'Không tải được. Kiểm tra mạng rồi thử lại.';
   });
 
-  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng).map((t) => '<button data-team="' + t.id + '"><span>' + t.icon + '</span>' + t.ten +
+  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '"><span>' + t.icon + '</span>' + t.ten +
     '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
   $('#chon-team').addEventListener('click', (e) => {
     const b = e.target.closest('[data-team]');
