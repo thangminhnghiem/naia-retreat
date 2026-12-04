@@ -128,14 +128,17 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
   - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
-- **Dành cho chủ** (Thêm → mục đầu tiên; **chỉ hiện khi mở app bằng PIN Chủ**):
+- **Chế độ Chủ** (chỉ khi mở app bằng **PIN Chủ**): đầu trang có nút **Chủ | Quản lý** để chuyển (máy nhớ lựa chọn).
+  Chế độ Chủ có màu vàng cát nhạt và thanh dưới riêng: **Hôm nay · Retreat · Bình luận · Báo cáo**.
+  Chế độ Quản lý là app như bình thường (Sắp tới, Lịch, Theo ngày, Thêm).
   - **Hôm nay**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa trả lời,
-    xe chưa báo / lịch chưa chốt. Ô màu đỏ nhạt = cần để ý; bấm ô để nhảy xuống phần chi tiết.
-  - **Retreat đang chạy**: mỗi booking đang ở 1 thẻ — Ngày 2/4, thanh tiến độ việc team, nhãn vấn đề (quá giờ, chưa hỏi lịch mai,
-    chưa chốt lịch, bình luận chưa trả lời). Bấm thẻ → danh sách việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
-  - **Bình luận nhân viên 30 ngày**: dòng **Hay gặp** đếm vấn đề lặp lại (khách đến muộn, hết dầu / đồ dùng, khách khen…).
-    Lọc **Chưa trả lời / Tất cả / Spa / Bếp / Lễ tân**. Bấm **Trả lời ›** để mở ngày đó và trả lời ngay trên việc.
-    Chủ trả lời thì team thấy tên kèm "Chủ".
+    xe chưa báo / lịch chưa chốt. Ô đỏ nhạt = cần để ý, bấm ô để mở chi tiết. Dưới là **Retreat cần để ý** (chỉ booking có vấn đề).
+  - **Retreat**: mọi booking đang ở — Ngày 2/4, thanh tiến độ việc team, nhãn vấn đề (quá giờ, chưa hỏi lịch mai,
+    chưa chốt lịch, bình luận chưa trả lời). Bấm thẻ → việc hôm nay (✓ đã làm, đỏ = quá giờ) + nút **Mở lịch theo ngày**.
+  - **Bình luận**: bình luận nhân viên 30 ngày. Dòng **Hay gặp** đếm vấn đề lặp lại (khách đến muộn, hết dầu / đồ dùng, khách khen…).
+    Lọc **Chưa trả lời / Tất cả / Spa / Bếp / Lễ tân**. Bấm **Trả lời ›** để mở ngày đó và trả lời ngay trên việc
+    (team thấy tên kèm "Chủ").
+  - **Báo cáo**: Báo cáo tháng.
 - **Tìm:** tìm theo tên khách, retreat, nơi ở, ghi chú (gõ không dấu cũng được).
 - **Báo cáo tháng** (nút biểu đồ 📊 góc trên phải, cho chủ doanh nghiệp): ‹ › để đổi tháng.
   - Ô số: **retreat đến trong tháng** (kèm số khách ở tiếp từ tháng trước), **khách đến**, **đêm khách**,

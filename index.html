@@ -34,7 +34,7 @@
     <header class="dau">
       <div>
         <h1>Naia 4D Retreat</h1>
-        <p id="cap-nhat" class="phu"></p>
+        <p class="phu dong-che-do"><span id="doi-che-do" class="doi-che-do" role="group" aria-label="Chế độ" hidden><button data-che-do="chu">Chủ</button><button data-che-do="ql">Quản lý</button></span> <span id="cap-nhat"></span></p>
       </div>
       <div class="nut-dau">
       <button id="nut-tim" class="nut-tron" aria-label="Tìm booking" title="Tìm">
@@ -50,11 +50,17 @@
 
     <main id="noi-dung"></main>
 
-    <nav class="thanh-duoi icon" aria-label="Chuyển màn">
+    <nav id="nav-ql" class="thanh-duoi icon" aria-label="Chuyển màn">
       <button data-man="sap-toi" class="dang-chon" aria-label="Sắp tới"><svg class="ve logo-naia" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 15.5V3"/><path d="M9.1 5.6C10.8 3.7 12.5 3 14.8 3c3.4 0 5.8 2.5 5.8 5.8v6.7"/><path d="M2.3 20.6C3.8 18 5.3 17.1 7 17.1c3 0 7.4 3.7 10.5 3.7 1.7 0 2.9-.9 4.2-2.7"/></svg><span>Sắp tới</span></button>
       <button data-man="lich" aria-label="Lịch"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M4 10h16"/><circle cx="8.6" cy="14.6" r="1" class="dac"/></svg><span>Lịch</span></button>
       <button data-man="ngay" aria-label="Theo ngày"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.5V3h6v1.5"/><path d="m8.6 12 1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg><span>Theo ngày</span></button>
       <button data-man="them" aria-label="Thêm"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3" class="dac"/><circle cx="12" cy="12" r="1.3" class="dac"/><circle cx="18" cy="12" r="1.3" class="dac"/></svg><span>Thêm</span></button>
+    </nav>
+    <nav id="nav-chu" class="thanh-duoi icon" aria-label="Chuyển màn (chế độ Chủ)" hidden>
+      <button data-man="chu" aria-label="Hôm nay"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></svg><span>Hôm nay</span></button>
+      <button data-man="chu-rt" aria-label="Retreat"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5c-3.6-1.8-5.5-4.6-5.5-8 2.6.2 4.4 1.4 5.5 3.3 1.1-1.9 2.9-3.1 5.5-3.3 0 3.4-1.9 6.2-5.5 8Z"/><path d="M12 14.8c-1.2-2.4-1.2-5.3 0-8.3 1.2 3 1.2 5.9 0 8.3Z"/><path d="M4 19.5h16"/></svg><span>Retreat</span></button>
+      <button data-man="chu-bl" aria-label="Bình luận"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M8 10h8M8 13h5"/></svg><span>Bình luận</span></button>
+      <button data-man="bao-cao" aria-label="Báo cáo"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="15.5" y="10" width="3" height="8" rx="1"/></svg><span>Báo cáo</span></button>
     </nav>
 
     <!-- Hộp thêm / sửa chuyến đưa đón -->

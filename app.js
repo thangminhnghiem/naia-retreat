@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu)\b/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -182,6 +182,12 @@
     if (await tai(localStorage.getItem(KHOA_PIN) || '', false)) ve();
   });
 
+  $('#doi-che-do').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-che-do]'); if (!b) return;
+    localStorage.setItem('naia_che_do', b.dataset.cheDo);
+    man = b.dataset.cheDo === 'chu' ? 'chu' : 'sap-toi';
+    ve(); window.scrollTo(0, 0);
+  });
   document.querySelectorAll('.thanh-duoi button').forEach((b) => {
     b.addEventListener('click', () => {
       if (b.dataset.man === 'ngay') { moNgay(congNgay(homNay(), 1)); return; }
@@ -706,12 +712,19 @@
 
   function ve() {
     if (!duLieu) return;
-    const tab = man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'chu' ? 'them' : man;
+    const chuMode = cheDoChu();
+    if (chuMode && !MAN_CHU.includes(man) && man !== 'tim') man = 'chu';
+    if (!chuMode && /^chu/.test(man)) man = 'sap-toi';
+    document.body.classList.toggle('che-do-chu', chuMode);
+    $('#doi-che-do').hidden = !laChu();
+    $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
+    $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
+    const tab = chuMode ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : veTim();
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
     nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
@@ -746,37 +759,29 @@
 
   // ---------- Dành cho chủ (PIN Chủ) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
+  // Chế độ Chủ / Quản lý (chỉ máy mở bằng PIN Chủ mới chọn được), nhớ trên máy.
+  const MAN_CHU = ['chu', 'chu-rt', 'chu-bl', 'bao-cao'];
+  function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'chua';   // lọc bình luận: chua | tat-ca | spa | bep | le_tan
   const VAN_DE = ['Khách đến muộn', 'Khách không đến', 'Khách muốn đổi giờ', 'Hết dầu', 'Hết nguyên liệu', 'Khách không ăn', 'Khách muốn đổi món', 'Khách khen'];
-  function veChu() {
-    if (!laChu()) return '<p class="trong">Phần này chỉ mở bằng PIN Chủ.</p>';
+  function soLieuChu() {
     const hn = homNay(), mai = congNgay(hn, 1), L = NaiaLich;
     const ds = hopLe().filter((k) => !k.huy);
     const dangO = ds.filter((k) => k.vao <= hn && k.ra > hn), den = ds.filter((k) => k.vao === hn), di = ds.filter((k) => k.ra === hn);
     const chay = ds.filter((k) => k.vao <= hn && k.ra >= hn).sort((a, b) => a.vao.localeCompare(b.vao));
     const viecHn = chay.flatMap((k) => (k.viec || []).filter((x) => x.ngay === hn && L.canDanhDau(x)));
-    const xong = viecHn.filter((x) => x.tt === 'Đã làm').length;
-    const quaGio = chay.reduce((n, k) => n + (k.lich ? L.tienDo(k.viec).quaGio.length : 0), 0);
     const bl = duLieu.binhLuan || [], blChua = L.blChuaTraLoi(bl);
-    const xeChua = dsXe().filter((x) => x.tt === 'Chưa báo' && x.ngay >= hn && x.ngay <= congNgay(hn, 2)).length;
-    const chuaChot = chay.filter((k) => canChot(k) && !k.lich).length;
-    const o = (so, chu, lop, di) => '<button class="o-chu' + (lop ? ' ' + lop : '') + '"' + (di ? ' data-chu-di="' + di + '"' : '') + '><b>' + so + '</b><span>' + chu + '</span></button>';
-
-    let h = '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2><div class="luoi-chu">' +
-      o(tongKhach(dangO.concat(di)), 'khách đang ở') +
-      o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi') +
-      o(xong + '/' + viecHn.length, 'việc team đã làm', '', 'retreat') +
-      o(quaGio, 'việc quá giờ', quaGio ? 'gap' : 'ok', 'retreat') +
-      o(blChua.length, 'bình luận chưa trả lời', blChua.length ? 'gap' : 'ok', 'binh-luan') +
-      o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'retreat') + '</div>' +
-      (!quaGio && !blChua.length && !xeChua && !chuaChot ? '<p class="bao bao-ok" style="margin:0 0 14px">✓ Mọi việc hôm nay đang ổn.</p>' : '');
-
-    // Tình trạng từng retreat đang chạy
-    h += '<h2 class="nhom" id="chu-retreat">Retreat đang chạy (' + chay.length + ')</h2>';
-    if (!chay.length) h += '<p class="trong">Hôm nay không có khách.</p>';
     const daHoiMai = {}; (duLieu.xacNhan || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
     const blChuaMa = {}; blChua.forEach((x) => { blChuaMa[x.ma] = (blChuaMa[x.ma] || 0) + 1; });
-    chay.forEach((k) => {
+    return { hn, mai, L, dangO, den, di, chay, viecHn, bl, blChua, daHoiMai, blChuaMa,
+      xong: viecHn.filter((x) => x.tt === 'Đã làm').length,
+      quaGio: chay.reduce((n, k) => n + (k.lich ? L.tienDo(k.viec).quaGio.length : 0), 0),
+      xeChua: dsXe().filter((x) => x.tt === 'Chưa báo' && x.ngay >= hn && x.ngay <= congNgay(hn, 2)).length,
+      chuaChot: chay.filter((k) => canChot(k) && !k.lich).length };
+  }
+  function theRtChu(k, n) {
+    const { hn, mai, L, daHoiMai, blChuaMa } = n;
+    let h = '';
       const td = k.lich ? L.tienDo(k.viec) : null;
       const tong = soDem(k.vao, k.ra) + 1, thu = soDem(k.vao, hn) + 1;
       const ma = k.ma || NaiaKetNoi.maBooking(k.vao, k.ten);
@@ -789,7 +794,7 @@
       if (k.ra > mai && !daHoiMai[ma] && new Date().getHours() >= 12) c.push(['vua', 'Chưa hỏi lịch mai']);
       if (xeCua(k).some((x) => x.tt === 'Chưa báo' && x.ngay <= congNgay(hn, 2))) c.push(['vua', 'Xe chưa báo']);
       const viec = (k.viec || []).filter((x) => x.ngay === hn && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
-      h += '<details class="the gon chu-rt"><summary><div class="hang1"><span class="ten">' + esc(k.ten) + '</span><span class="pax">Ngày ' + thu + '/' + tong + '</span></div>' +
+      h += '<details class="the gon chu-rt" data-the="rt|' + esc(k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)) + '"' + (theMo.has('rt|' + (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten))) ? ' open' : '') + '><summary><div class="hang1"><span class="ten">' + esc(k.ten) + '</span><span class="pax">Ngày ' + thu + '/' + tong + '</span></div>' +
         '<div class="khoang">' + esc([k.noiO, soKhach(k) + ' khách', k.retreat].filter(Boolean).join(' · ')) + '</div>' +
         (td && td.tong ? '<div class="tien-do-chu"><i style="width:' + Math.round(100 * td.xong / td.tong) + '%"></i></div><div class="chu-mo" style="font-size:12.5px;margin-top:3px">Team đã làm ' + td.xong + '/' + td.tong + ' việc tới giờ</div>' : '') +
         (c.length ? '<div class="chip-gon">' + c.map((x) => '<span class="cg ' + x[0] + '">' + esc(x[1]) + '</span>').join('') + '</div>' : '') +
@@ -800,8 +805,35 @@
             (x.tt === 'Đã làm' ? '✓' : qg ? 'trễ' : L.canDanhDau(x) ? '·' : '') + '</em></li>'; }).join('') + '</ul>' : '<p class="chu-mo">Hôm nay không có hoạt động.</p>') +
         '<div class="hang-nut"><button class="nut-phu" data-chu-ngay="' + hn + '">Mở lịch theo ngày</button></div>' +
         '</div></details>';
-    });
+    return { h, van: c.some((x) => x[0] === 'gap' || x[0] === 'vua') };
+  }
 
+  // Chế độ Chủ · Hôm nay: ô số liệu + retreat cần để ý
+  function veChu() {
+    const n = soLieuChu(), { hn, dangO, den, di, viecHn, xong, quaGio, blChua, xeChua, chuaChot, chay } = n;
+    const o = (so, chu, lop, di) => '<button class="o-chu' + (lop ? ' ' + lop : '') + '"' + (di ? ' data-chu-di="' + di + '"' : '') + '><b>' + so + '</b><span>' + chu + '</span></button>';
+    let h = '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2><div class="luoi-chu">' +
+      o(tongKhach(dangO.concat(di)), 'khách đang ở', '', 'chu-rt') +
+      o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
+      o(xong + '/' + viecHn.length, 'việc team đã làm', '', 'chu-rt') +
+      o(quaGio, 'việc quá giờ', quaGio ? 'gap' : 'ok', 'chu-rt') +
+      o(blChua.length, 'bình luận chưa trả lời', blChua.length ? 'gap' : 'ok', 'chu-bl') +
+      o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
+    const can = chay.map((k) => theRtChu(k, n)).filter((x) => x.van);
+    if (!can.length) return h + '<p class="bao bao-ok" style="margin:0 0 14px">✓ Mọi việc hôm nay đang ổn.</p>';
+    return h + '<h2 class="nhom">Retreat cần để ý (' + can.length + ')</h2>' + can.map((x) => x.h).join('') +
+      '<div class="hang-nut"><button class="nut-phu" data-chu-di="chu-rt">Xem cả ' + chay.length + ' retreat đang chạy ›</button></div>';
+  }
+  // Chế độ Chủ · Retreat đang chạy
+  function veChuRetreat() {
+    const n = soLieuChu();
+    return '<h2 class="nhom" style="margin-top:4px">Retreat đang chạy (' + n.chay.length + ')</h2>' +
+      (n.chay.length ? n.chay.map((k) => theRtChu(k, n).h).join('') : '<p class="trong">Hôm nay không có khách.</p>');
+  }
+  // Chế độ Chủ · Bình luận nhân viên 30 ngày + vấn đề lặp lại
+  function veChuBl() {
+    const { hn, L, bl, blChua } = soLieuChu();
+    let h = '';
     // Bình luận nhân viên (30 ngày)
     const tu = congNgay(hn, -30), ds30 = bl.filter((x) => x.ngay >= tu);
     const theoViec = L.blTheoViec(ds30), chuaId = {}; blChua.forEach((x) => { chuaId[x.idViec] = 1; });
@@ -811,7 +843,7 @@
     chuoi.sort((a, b) => b[b.length - 1].id.localeCompare(a[a.length - 1].id));
     const nv = ds30.filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep' || x.boPhan === 'le_tan');
     const lap = VAN_DE.map((v) => [v, nv.filter((x) => x.noiDung.toLowerCase().includes(v.toLowerCase())).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
-    h += '<h2 class="nhom" id="chu-binh-luan">Bình luận nhân viên · 30 ngày (' + nv.length + ')</h2>' +
+    h += '<h2 class="nhom" style="margin-top:4px">Bình luận nhân viên · 30 ngày (' + nv.length + ')</h2>' +
       (lap.length ? '<div class="o-khung lap-lai"><b>Hay gặp</b><div class="chip-gon">' + lap.map((x) => '<span class="cg' + (/khen/i.test(x[0]) ? ' ok' : x[1] >= 2 ? ' vua' : '') + '">' + esc(x[0]) + ' ×' + x[1] + '</span>').join('') + '</div></div>' : '') +
       '<div class="loc-bl">' + [['chua', 'Chưa trả lời (' + blChua.length + ')'], ['tat-ca', 'Tất cả'], ['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']]
         .map((x) => '<button data-bl-loc="' + x[0] + '"' + (blLoc === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
@@ -838,7 +870,6 @@
     const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><i class="icon-them"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true">' + ICON_THEM[id] + '</svg></i>' +
       '<b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
     return '<h2 class="nhom" style="margin-top:4px">Thêm</h2>' +
-      (laChu() ? '<div class="khung-them" style="margin-bottom:12px">' + muc('chu', 'Dành cho chủ', 'Tổng quan hôm nay, tình trạng retreat, bình luận nhân viên') + '</div>' : '') +
       '<div class="khung-them">' +
       muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
@@ -1039,7 +1070,7 @@
       man = id; ve(); window.scrollTo(0, 0); return;
     }
     const cd = e.target.closest('[data-chu-di]');
-    if (cd) { const el = document.getElementById('chu-' + cd.dataset.chuDi); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (cd) { man = cd.dataset.chuDi; if (man === 'chu-bl') blLoc = 'chua'; ve(); window.scrollTo(0, 0); return; }
     const cn = e.target.closest('[data-chu-ngay]');
     if (cn) { moNgay(cn.dataset.chuNgay); return; }
     const bloc = e.target.closest('[data-bl-loc]');

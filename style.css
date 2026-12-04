@@ -696,3 +696,16 @@ details.nhom-gon[open] > summary { margin-bottom: 10px; }
 .chuoi-bl.chua { border-color: color-mix(in srgb, var(--gap) 35%, var(--vien)); }
 .chuoi-bl .bl-mot { font-size: 14px; }
 .chuoi-bl .nut-lien { padding-left: 0; margin-top: 2px; }
+
+/* ---------- Chế độ Chủ (PIN Chủ): nút chuyển + màu nhấn vàng cát nhạt ---------- */
+.dong-che-do { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.doi-che-do { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--xam-nhat); }
+.doi-che-do[hidden] { display: none; }
+.doi-che-do button { border: 0; background: none; color: var(--mo); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 999px; cursor: pointer; }
+.doi-che-do button.chon { background: var(--the); color: var(--chinh-chu); box-shadow: 0 1px 2px rgba(40, 30, 25, .12); }
+body.che-do-chu { --chinh: #b58a4c; --chinh-nhat: #f6eedf; }
+@media (prefers-color-scheme: dark) {
+  body.che-do-chu { --chinh: #dcb87e; --chinh-nhat: #33291b; }
+}
+body.che-do-chu { --chinh-chu: color-mix(in srgb, var(--chinh) 66%, #000); }
+@media (prefers-color-scheme: dark) { body.che-do-chu { --chinh-chu: color-mix(in srgb, var(--chinh) 80%, #fff); } }
