@@ -38,7 +38,7 @@ Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).
 
 **Sheet (04/12, Sheet demo đã dọn):** tab booking đổi tên **"Retreat"** (Code.gs đọc "Retreat" hoặc "4D Retreat").
-Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ qua Status). Tab "Tổng" và "Naia Spa House" (từ 8/2026) là công thức tự tính từ tab Retreat, không gõ tay.
+Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ qua Status). Tab "Tổng" là công thức tự tính. Tab "Naia Spa House" (từ hàng 31 = 8/2026): tiêu đề tháng là công thức, ô phòng do `capNhatLichPhong` (Code.gs, chạy qua onEdit khi sửa tab Retreat) ghi tên + GỘP ô theo số đêm. Trước khi dán Code.gs thì lịch phòng chỉ là ảnh chụp 04/12, không tự cập nhật.
 
 ## Thử
 - Chạy server tĩnh ở thư mục gốc (VD `python3 -m http.server 5173`), mở `http://127.0.0.1:5173/` và `/van-hanh/` ở khung 375×812, sáng + tối.

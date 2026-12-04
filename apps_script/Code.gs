@@ -798,3 +798,66 @@ function thuDoc() {
   const kq = xuLy_(pin);  // cần đã chạy datPin()
   Logger.log(JSON.stringify(kq.ok ? kq.dong.slice(-5) : kq, null, 2));
 }
+
+// ---------- Lịch phòng Spa House (tab "Naia Spa House", tự gộp ô theo số đêm) ----------
+// Mỗi tháng 1 khối: hàng tiêu đề (ô A = ngày 1 của tháng, B..AF = các ngày), rồi các hàng phòng (ô A = tên phòng,
+// đúng như cột "Nơi ở" của tab Retreat). Script ghi tên khách vào ô ngày check-in và GỘP ô đến đêm cuối.
+// Tự chạy khi sửa tab Retreat (onEdit). Chạy tay: capNhatLichPhong.
+const TEN_TAB_PHONG = 'Naia Spa House';
+const HANG_BAT_DAU_PHONG = 31;            // từ tháng 8/2026 (các tháng trước gõ tay, không đụng)
+const MAU_PHONG = '#f7d3c7';
+
+function onEdit(e) {
+  try {
+    const ten = e && e.range && e.range.getSheet().getName();
+    if (TEN_TAB_BOOKING.indexOf(ten) >= 0) capNhatLichPhong();
+  } catch (x) { /* không làm gián đoạn việc sửa Sheet */ }
+}
+
+function capNhatLichPhong() {
+  const ss = SpreadsheetApp.getActive();
+  const tp = ss.getSheetByName(TEN_TAB_PHONG);
+  const tb = tabBooking_();
+  if (!tp || !tb) return;
+  const tz = Session.getScriptTimeZone();
+
+  // Đọc booking: phòng → [{vao, ra, ten}]
+  const v = tb.getDataRange().getValues();
+  const hien = tb.getDataRange().getDisplayValues();
+  const td = v[0].map(function (t) { return String(t).replace(/\s+/g, ' ').trim().toLowerCase(); });
+  const c = { st: td.indexOf('status'), vao: td.indexOf('check in'), ra: td.indexOf('check out'), o: td.indexOf('nơi ở'), ten: td.indexOf('guest name') };
+  const theoPhong = {};
+  for (let r = 1; r < v.length; r++) {
+    if (/cancel|huỷ|hủy/i.test(String(v[r][c.st]))) continue;
+    const vao = ngay_(v[r][c.vao], hien[r][c.vao], tz).iso, ra = ngay_(v[r][c.ra], hien[r][c.ra], tz).iso;
+    const phong = String(v[r][c.o] || '').trim().toUpperCase();
+    if (!vao || !ra || ra <= vao || !phong) continue;
+    (theoPhong[phong] = theoPhong[phong] || []).push({ vao: vao, ra: ra, ten: sach_(hien[r][c.ten]) });
+  }
+
+  const cuoi = tp.getLastRow();
+  if (cuoi < HANG_BAT_DAU_PHONG) return;
+  const cotA = tp.getRange(HANG_BAT_DAU_PHONG, 1, cuoi - HANG_BAT_DAU_PHONG + 1, 1).getValues();
+  let thang = null;
+  for (let i = 0; i < cotA.length; i++) {
+    const a = cotA[i][0], hang = HANG_BAT_DAU_PHONG + i;
+    if (a instanceof Date) { thang = a; continue; }
+    const phong = String(a || '').trim().toUpperCase();
+    if (!thang || !phong) continue;
+    const y = thang.getFullYear(), m = thang.getMonth();
+    const soNgay = new Date(y, m + 1, 0).getDate();
+    const dau = Utilities.formatDate(new Date(y, m, 1), tz, 'yyyy-MM-dd');
+    const sau = Utilities.formatDate(new Date(y, m + 1, 1), tz, 'yyyy-MM-dd');
+    const o = tp.getRange(hang, 2, 1, 31);
+    o.breakApart().clearContent().setBackground(null);
+    (theoPhong[phong] || []).forEach(function (b) {
+      if (b.ra <= dau || b.vao >= sau) return;
+      const tu = b.vao < dau ? 1 : Number(b.vao.slice(8));
+      const den = b.ra >= sau ? soNgay : Number(b.ra.slice(8)) - 1;   // đêm cuối = ngày check-out − 1
+      if (den < tu) return;
+      const vung = tp.getRange(hang, 1 + tu, 1, den - tu + 1);
+      vung.merge().setBackground(MAU_PHONG).setWrap(true).setVerticalAlignment('middle').setFontWeight('bold')
+        .getCell(1, 1).setValue((b.vao < dau ? '← ' : '') + b.ten + (b.ra > sau ? ' →' : ''));
+    });
+  }
+}
