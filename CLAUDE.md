@@ -16,16 +16,17 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
 - 2 PIN: Quản lý và Vận hành (PIN Vận hành không mở được app Quản lý).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v11`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v12`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
 Mọi thứ mới thử ở DEMO. **Chờ người dùng:**
 1. Dán `apps_script/Code.gs` vào Sheet GỐC (Extensions → Apps Script), chạy `datPin` + `datPinVanHanh` (2 PIN khác nhau),
    Deploy → Web app (Execute as: Me, Who has access: Anyone) → gửi URL `/exec`.
-2. Tạo Firebase (xem `HUONG_DAN.md` mục "Cài thông báo"), gửi firebaseConfig + VAPID key; tự dán khoá .json vào `FCM_SA`; chạy `batThongBao`.
+2. Firebase: dự án `naia-van-hanh` đã tạo, firebaseConfig + VAPID key ĐÃ điền vào `config.js` (04/12/2026).
+   Còn: người dùng tự dán khoá .json vào `FCM_SA`; chạy `batThongBao` (sau khi đã dán Code.gs).
 
-**Sau đó Claude:** điền `config.js` (`NAIA_API_URL`, `NAIA_FIREBASE`, `NAIA_VAPID_KEY`), tăng `PHIEN_BAN`, commit + push;
+**Sau đó Claude:** điền `NAIA_API_URL` trong `config.js`, tăng `PHIEN_BAN`, commit + push;
 thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ màn hình chính) + 1 Android (`thuThongBao`).
 
 **Để sau (người dùng chọn):** doanh thu trong Báo cáo tháng (cần PIN riêng cho chủ, vì app hiện không gửi cột tiền).
