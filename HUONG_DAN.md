@@ -50,10 +50,10 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 
 ## Các màn trong app
 
-Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Đưa đón · Thêm**
+Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Theo ngày · Thêm** (Đưa đón nằm trong Thêm)
 (Itinerary, Báo cáo tháng, Tìm booking). Nút **kính lúp** góc trên = tìm booking nhanh.
 
-- **Đưa đón:** mỗi chuyến xe 1 dòng ở tab **Đưa đón** của Google Sheet (tự tạo, đừng sửa tay).
+- **Đưa đón** (Thêm → Đưa đón; khung Cần xử lý cũng bấm vào được): mỗi chuyến xe 1 dòng ở tab **Đưa đón** của Google Sheet (tự tạo, đừng sửa tay).
   - Tạo: nút **Thêm chuyến** ở màn Đưa đón, hoặc **Thêm xe** trên thẻ khách (điền sẵn khách, ngày đến/đi, số khách).
     Ghi: Đón / Tiễn, ngày, giờ, chuyến bay, điểm đón, số khách, hành lý, xe, tài xế (mặc định anh Hiệu), ghi chú.
   - **Copy tin cho tài xế** → dán vào Zalo; chuyến tự chuyển sang "Đã báo".
@@ -97,7 +97,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - App Vận hành: màn **Hôm nay** có mục "Hôm qua còn sót" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
-  - **Lịch theo ngày** (nút ở màn Sắp tới, hoặc Thêm → Lịch theo ngày): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
+  - **Lịch theo ngày** (nút **Theo ngày** ở thanh dưới): tất cả khách ở trong 1 ngày, mặc định **ngày mai**.
     Cách làm hằng ngày của lễ tân:
     1. Chiều hôm trước, hỏi từng khách lịch ngày mai: giờ spa, có ra ngoài không, **món ăn và đồ uống** từng bữa.
     2. Bấm vào hoạt động để sửa. Bữa ăn (team Bếp) có ô **Món ăn** và **Đồ uống**. Nhãn "chưa hỏi món" nghĩa là chưa ghi món.

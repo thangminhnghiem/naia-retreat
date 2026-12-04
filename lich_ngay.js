@@ -361,6 +361,11 @@
     gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, e.currentTarget);
   });
   $('#nut-tai').addEventListener('click', tai);
+  // Thanh dưới: giống app Quản lý; các màn khác nằm ở trang chính.
+  document.querySelectorAll('.thanh-duoi button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.man === 'ngay') { window.scrollTo(0, 0); return; }
+    location.href = b.dataset.man === 'sap-toi' ? './' : './?man=' + b.dataset.man;
+  }));
 
   // ---------- Bắt đầu ----------
   if (K.DEMO) $('#bao-demo').hidden = false;

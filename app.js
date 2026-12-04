@@ -11,7 +11,9 @@
   const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
   let duLieu = null;          // { capNhat, dong: [...] }
-  let man = 'sap-toi';
+  // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
+  let man = (/[?&]man=(lich|them|dua-don)\b/.exec(location.search) || [0, 'sap-toi'])[1];
+  if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
   let tuKhoa = '';
@@ -181,6 +183,7 @@
 
   document.querySelectorAll('.thanh-duoi button').forEach((b) => {
     b.addEventListener('click', () => {
+      if (b.dataset.man === 'ngay') { moNgay(congNgay(homNay(), 1)); return; }
       man = b.dataset.man === 'lich' && man === 'phong' ? 'phong' : b.dataset.man;
       ve(); window.scrollTo(0, 0);
     });
@@ -350,8 +353,7 @@
       '<div class="tong">' +
       '<div class="o-so vao"><b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b><span>khách đến ngày mai</span></div>' +
       '<div class="o-so"><b>' + conLai.filter((k) => k.vao <= tuan).length + '</b><span>booking 7 ngày tới</span></div>' +
-      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>' +
-      '<div class="khung-them" style="margin-bottom:14px"><button class="dong-them" data-di-ngay="' + mai + '"><b>Lịch theo ngày</b><span>Hỏi lịch khách ngày mai · món ăn, đồ uống · gửi bộ phận</span><em aria-hidden="true">›</em></button></div>';
+      '<div class="o-so o"><b>' + tongKhach(dangO) + '</b><span>khách đang ở</span></div></div>';
 
     // Khách đang ở: hiện đủ thẻ (để chốt / sửa lịch thực tế).
     if (dangO.length) {
@@ -667,7 +669,7 @@
 
   function ve() {
     if (!duLieu) return;
-    const tab = man === 'phong' ? 'lich' : man === 'bao-cao' ? 'them' : man;
+    const tab = man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
@@ -709,7 +711,7 @@
   function veThem() {
     const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
     return '<h2 class="nhom" style="margin-top:4px">Thêm</h2><div class="khung-them">' +
-      muc('ngay', 'Lịch theo ngày', 'Hỏi lịch khách từ hôm trước, món ăn + đồ uống, gửi bộ phận') +
+      muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, lễ tân bấm Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       muc('tim', 'Tìm booking', 'Tìm cả booking cũ theo tên, retreat, nơi ở') +
@@ -904,7 +906,6 @@
     if (them) {
       const id = them.dataset.them;
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
-      if (id === 'ngay') { moNgay(congNgay(homNay(), 1)); return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
       man = id; ve(); window.scrollTo(0, 0); return;
     }
