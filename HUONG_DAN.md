@@ -52,7 +52,7 @@ Vào repo trên github.com → mở file `config.js` → bấm biểu tượng b
 
 ## Các màn trong app
 
-Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Theo ngày · Thêm**
+Thanh dưới (app Quản lý) có 4 icon: **Tổng quan · Lịch** (trong đó chuyển *Tháng / Phòng*) **· Theo ngày · Thêm**
 (Đưa đón, Itinerary, Báo cáo tháng, Tìm booking). Nút **kính lúp** góc trên = tìm booking nhanh.
 
 - **Đưa đón** (Thêm → Đưa đón; khung Cần xử lý cũng bấm vào được): mỗi chuyến xe 1 dòng ở tab **Đưa đón** của Google Sheet (tự tạo, đừng sửa tay).
@@ -64,7 +64,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     khách đi ngày mai chưa có xe tiễn (bấm **Tự đi** nếu khách không cần xe).
   - Không lưu số điện thoại, không tính tiền.
 
-- **Sắp tới** (màn mở đầu): khung **Cần xử lý** hiện 3 việc gấp nhất, bấm "Xem thêm" để thấy hết. Một dòng số liệu
+- **Tổng quan** (màn mở đầu): khung **Cần xử lý** hiện 3 việc gấp nhất, bấm "Xem thêm" để thấy hết. Một dòng số liệu
   (khách đang ở · đến mai · booking 7 ngày tới). Booking xếp theo ngày khách đến, mỗi ngày có nhãn đếm ngược.
   Mỗi thẻ khách **gọn**: tên, ngày, phòng + chip việc còn thiếu (Chưa chốt lịch, Chưa báo xe, Chưa có itinerary…).
   **Bấm vào thẻ** để mở chi tiết: remark, chuyến xe và các nút Thêm xe / Tạo itinerary / Chốt lịch / Xem lịch.
@@ -75,7 +75,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     ‹ › đổi tháng, vuốt ngang để xem cả tháng (tháng này tự cuộn tới hôm qua).
     Bấm thanh → xem chi tiết booking.
   - **Trùng phòng:** 2 booking cùng phòng `SPA - LÚA` hoặc `SPA - TRƯỚC` chồng đêm nhau → thanh đỏ + cảnh báo
-    (màn Sắp tới cũng báo). KA, NAIA MỚI có nhiều phòng nên không báo trùng.
+    (màn Tổng quan cũng báo). KA, NAIA MỚI có nhiều phòng nên không báo trùng.
   - **Chưa xếp phòng:** booking sắp tới chỉ ghi `SPA` (chưa rõ LÚA hay TRƯỚC) hoặc để trống Nơi ở.
   - **Phòng trống 60 ngày tới** của SPA - LÚA và SPA - TRƯỚC.
   - Cách ghi Nơi ở: `SPA - LÚA`, `SPA - TRƯỚC` (viết `SPA-LÚA`, `SPA- LÚA` cũng được).
@@ -87,7 +87,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - Trong trang itinerary có khung **"Lưu lên Google"**: bấm để lưu itinerary vào tab **Itinerary** của Google Sheet
     (tự tạo lần đầu, mỗi booking 1 dòng; lưu lại thì ghi đè). Khung báo "Chưa lưu" / "Có thay đổi chưa lưu" / "Đã lưu lúc…".
   - Thẻ khách hiện **✓ Có itinerary · lưu lúc…** + nút **Mở itinerary** (ai trong team cũng mở được, trên máy nào cũng được),
-    hoặc **⚠ Chưa có itinerary** (đỏ nếu khách đến trong 7 ngày tới). Màn Sắp tới báo booking 7 ngày tới chưa có itinerary.
+    hoặc **⚠ Chưa có itinerary** (đỏ nếu khách đến trong 7 ngày tới). Màn Tổng quan báo booking 7 ngày tới chưa có itinerary.
   - Itinerary nối với booking bằng **ngày đến + tên khách**; đổi tên khách trong Sheet vẫn khớp (dò thêm theo số hàng + ngày đến).
   - Đừng sửa tay cột "Dữ liệu itinerary" trong tab Itinerary.
 - **Lịch thực tế** (cho team vận hành): itinerary gửi khách chỉ là lịch mẫu trước khi đến; lịch thật đổi nhiều sau khi khách tới.
@@ -96,7 +96,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
     Itinerary gửi khách vẫn giữ nguyên.
   - **Theo dõi team đã làm chưa:** thẻ khách hiện "Team đã làm 7/14 việc" + thanh tiến độ. Việc đã **quá giờ kết thúc 15 phút**
     (không ghi giờ kết thúc thì tính 60 phút) mà team chưa bấm "Đã làm" → thẻ đỏ, liệt kê từng việc, và khung **Cần xử lý**
-    ở màn Sắp tới báo "N việc quá giờ, team chưa bấm Đã làm". Trang lịch của khách cũng gắn nhãn đỏ "Quá giờ" cho việc đó.
+    ở màn Tổng quan báo "N việc quá giờ, team chưa bấm Đã làm". Trang lịch của khách cũng gắn nhãn đỏ "Quá giờ" cho việc đó.
     Không tính: lớp yoga (giáo viên riêng), lịch riêng của khách, việc đã huỷ.
   - App Vận hành: màn **Hôm nay** có mục "Hôm qua quên bấm" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
@@ -127,11 +127,11 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - **Yoga** (yoga, meditation, sound healing, breathwork…): lớp yoga xếp theo lịch tháng, do team giáo viên yoga riêng phụ trách,
     **không thuộc app Vận hành**. Hoạt động yoga vẫn nằm trong lịch thực tế của khách (để lễ tân biết khách có lớp lúc mấy giờ),
     nhưng không có nút "Đã làm", không tính vào số việc, không gửi thông báo.
-  - Màn Sắp tới báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
+  - Màn Tổng quan báo khách đã check-in mà chưa chốt lịch. Khách đang ở hiện đủ thẻ ở mục **Đang ở**.
   - Đừng sửa tay tab **Lịch thực tế** trong Sheet (cột ID, Ngày dạng `2026-12-07`, Giờ / Đến giờ dạng `14:30`).
 - **Chế độ Owner** (chỉ khi mở app bằng **PIN Owner**): đầu trang có nút **Owner | Quản lý** để chuyển (máy nhớ lựa chọn).
   Chế độ Owner có màu vàng cát nhạt và thanh dưới riêng: **Today (chỉ chữ) · Retreat (logo Naia) · Lịch · Bình luận · Báo cáo**.
-  Chế độ Quản lý là app như bình thường (Sắp tới, Lịch, Theo ngày, Thêm).
+  Chế độ Quản lý là app như bình thường (Tổng quan, Lịch, Theo ngày, Thêm).
   - **Today**: 6 ô — khách đang ở, khách đến / đi, việc team đã làm x/y, việc quá giờ, bình luận chưa xem,
     xe chưa báo / lịch chưa chốt. Ô đỏ nhạt = cần để ý, bấm ô để mở chi tiết. Dưới là **Retreat cần để ý** (chỉ booking có vấn đề).
   - **Retreat**: mọi booking đang ở — Ngày 2/4, thanh tiến độ việc team, nhãn vấn đề (quá giờ, chưa hỏi lịch mai,

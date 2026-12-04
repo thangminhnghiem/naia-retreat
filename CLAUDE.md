@@ -10,7 +10,7 @@
 
 ## Dự án
 PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/Code.gs`) có PIN.
-- App **Quản lý** (gốc `/`, màu cam san hô): sales + lễ tân. Màn Sắp tới, Lịch tháng, Phòng, Itinerary, Tìm,
+- App **Quản lý** (gốc `/`, màu cam san hô): sales + lễ tân. Màn Tổng quan (id `sap-toi`), Lịch tháng, Phòng, Itinerary, Tìm,
   **Báo cáo tháng** (nút 📊), **Lịch thực tế** (`lich.html` + `lich_thuc_te.js`: Chốt lịch, sửa, thêm, "Khách ra ngoài").
 - App **Vận hành** (`van-hanh/`, xanh ngọc): team Spa / Bếp / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
@@ -18,7 +18,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Housekeeping** (team `hk`, 04/12, Code.gs đổi): việc dọn phòng KHÔNG lưu sẵn, tính từ booking (`NaiaLich.viecDonPhong`: `ra` sau check-out, `vao` trước check-in, `o` trong kỳ ở cần Lễ tân hỏi khách); `docVanHanh_` gửi `booking` (`docBookingVh_`, không remark/tiền) + `donPhong` (tab "Dọn phòng", ID `loai|ma|ngay`); lệnh `donPhong_` (cả 2 PIN). Thông báo HK khi lễ tân chọn "Cần dọn" (`TB_DP_MOC`). Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v41`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v42`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 04/12/2026
@@ -35,7 +35,7 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 "quá giờ chưa Đã làm" bằng `NaiaLich.tienDo` / `chuaXongQuaGio` (ket_noi.js). Người dùng chưa dán Code.gs nên dán bản mới là đủ.
 
 **Đưa đón (04/12, Code.gs đổi):** tab "Đưa đón" (`luuXe_` QL, `xongXe_` cả 2 PIN); `xuLy_` + `docVanHanh_` gửi kèm `duaDon`.
-Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Sắp tới · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
+Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Tổng quan · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
 
 **Lịch theo ngày (04/12, Code.gs đổi):** `ngay.html` + `lich_ngay.js`: mọi khách trong 1 ngày (mặc định mai), lễ tân hỏi lịch từ hôm trước,
 bấm "Đã hỏi khách" (`xacNhanNgay_` → tab "Xác nhận lịch"; `docNgay_`), tin Zalo cho Bếp/Spa/Lễ tân. Tab Lịch thực tế thêm cột 17–19

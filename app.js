@@ -361,7 +361,7 @@
   }
   let cxlMo = false;
 
-  // ---------- Sắp tới ----------
+  // ---------- Tổng quan (id màn vẫn là sap-toi) ----------
   function veSapToi() {
     const hn = homNay(), mai = congNgay(hn, 1), tuan = congNgay(hn, 7);
     const ds = hopLe();
