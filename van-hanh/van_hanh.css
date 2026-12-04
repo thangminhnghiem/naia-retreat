@@ -126,3 +126,28 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .viec .luu-y, .viec .trung-vang, .viec .doi-moi { font-size: 14px; }
 .nut-xong { padding: 13px; font-size: 16px; }
 .nut-xong:not(.da) { border-width: 1.5px; border-color: color-mix(in srgb, var(--chinh) 55%, transparent); background: var(--chinh-nhat); color: var(--chinh-chu); }
+
+/* Thẻ việc gọn (12/2026): tên khách to, món / đồ uống to, "Đã làm" = nút tròn ✓ bên phải */
+.viec .ten-hd { font-size: 16px; font-weight: 600; color: var(--mo); }
+.viec .ten-khach { font-size: 20px; font-weight: 750; line-height: 1.25; margin-top: 1px; }
+.viec .ten-khach small { font-size: 14px; font-weight: 500; color: var(--mo); }
+.viec .mon { font-size: 17.5px; font-weight: 600; margin-top: 6px; line-height: 1.35; }
+.viec .mon i { display: block; min-width: 0; margin: 0 0 1px; font-size: 11px; }
+.viec .mon.thieu { font-size: 15px; font-weight: 500; }
+.viec .gio { width: 52px; }
+.cot-nut { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.nut-tick, .nut-bl-tron {
+  position: relative; width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.nut-tick { border: 1.5px solid color-mix(in srgb, var(--chinh) 55%, transparent); background: var(--chinh-nhat); color: var(--chinh-chu); }
+.nut-tick svg.ve { width: 26px; height: 26px; stroke-width: 2.2; }
+.nut-tick.da { border-color: var(--vien); background: var(--xam-nhat); color: var(--mo); }
+.nut-tick.dang-luu { opacity: .5; }
+.nut-bl-tron { width: 40px; height: 40px; border: 1px solid var(--vien); background: var(--the); color: var(--mo); }
+.nut-bl-tron svg.ve { width: 20px; height: 20px; }
+.nut-bl-tron span { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px; background: var(--chinh-nhat); color: var(--chinh-chu); font-size: 11px; font-weight: 700; line-height: 18px; }
+.luc-xong { margin-top: -6px; font-size: 11.5px; color: var(--mo); font-variant-numeric: tabular-nums; }
+.viec.xong .ten-khach { color: var(--mo); }
+.goi-y-tick { flex-basis: 100%; font-size: 13px; color: var(--mo); display: flex; align-items: center; gap: 4px; }
+.goi-y-tick i { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; background: var(--chinh-nhat); color: var(--chinh-chu); border: 1px solid color-mix(in srgb, var(--chinh) 55%, transparent); }
+.goi-y-tick svg.ve { width: 14px; height: 14px; stroke-width: 2.4; }

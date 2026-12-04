@@ -119,7 +119,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Sắp tới · Lịch** (trong đó
   - **Khách ra ngoài** (lịch riêng của khách, không có trong itinerary mẫu — VD 16:00–17:00 đi phố cổ): bấm **+ Thêm** ở ngày đó →
     ghi Từ giờ, **Đến giờ** (bắt buộc), tên (VD `Đi phố cổ`) → team tự chọn **🚶 Khách ra ngoài** (gõ phố cổ, old town, free time,
     tự do, đi chợ, shopping, tham quan, biển… là tự nhận; không thì chọn tay) → **Thêm**.
-    - **Mọi team** (Spa, Bếp, Lễ tân) đều thấy thẻ sọc xám "🚶 Khách ra ngoài 16:00–17:00", nhận thông báo khi thêm / đổi / huỷ.
+    - **Lễ tân** thấy thẻ sọc xám "🚶 Khách ra ngoài 16:00–17:00", nhận thông báo khi thêm / đổi / huỷ (Spa / Bếp không thấy, chỉ xem việc của team mình).
       Không có nút "Đã làm", không tính vào số việc.
     - Hoạt động nào của khách nằm trong giờ khách vắng (VD massage 16:30) bị đánh dấu đỏ **⚠ Trùng giờ khách vắng** ở cả 2 app;
       lúc lưu, app Quản lý hỏi lại "Vẫn lưu?". Bếp thấy "⚠ vắng 16:00–17:00" cạnh tên khách nếu trùng bữa.
@@ -158,13 +158,14 @@ Booking có chữ **HUỶ / HỦY** trong tên hoặc Remark bị gạch ngang v
 
 Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cuối. Lần đầu: nhập **PIN Vận hành**, chọn team (đổi lại bằng nút team trên cùng).
 
-- **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có tên khách, phòng, số khách, lưu ý (Spa: sức khoẻ; Bếp: ăn uống),
-  ghi chú của lễ tân. Việc vừa bị đổi có viền cam + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
-  Làm xong bấm **"Bấm khi làm xong"** → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý.
+- **Spa / Bếp chỉ thấy việc của team mình** (không thấy việc team khác, không thấy "Khách ra ngoài").
+- **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có **tên khách (chữ to)**, số khách nếu từ 2 người, **món ăn / đồ uống (chữ to)**,
+  lưu ý (Spa: sức khoẻ; Bếp: ăn uống), ghi chú của lễ tân. Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
+  Làm xong bấm **nút tròn ✓** bên phải thẻ → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý (bấm lại để bỏ).
   Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
   Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.
 - **Bếp:** việc chia theo bữa, đầu mỗi bữa ghi tổng **số suất**; từng thẻ có món, đồ uống, ăn kiêng của khách.
-- **💬 Bình luận:** mỗi thẻ việc có nút 💬 cạnh nút "Bấm khi làm xong". Bấm vào → chọn câu gợi ý (Khách đến muộn, Hết dầu…)
+- **💬 Bình luận:** mỗi thẻ việc có nút tròn 💬 dưới nút ✓. Bấm vào → chọn câu gợi ý (Khách đến muộn, Hết dầu…)
   hoặc tự viết → **Gửi** (lần đầu ghi tên). Lễ tân / quản lý trả lời ngay dưới; câu trả lời mới nhất hiện trên thẻ việc.
   App Quản lý: khung Cần xử lý báo "N bình luận mới của team (chưa xem)" — bấm dòng đó là mở Theo ngày và tính đã xem (nhớ trên máy). Bình luận mới có chữ **mới**; không bắt buộc trả lời. Ở **Theo ngày** bấm vào hoạt động → phần **Bình luận của team** để trả lời.
   Bình luận lưu ở tab **"Bình luận"** trong Sheet (chỉ chữ, rất nhẹ). Có thông báo điện thoại cho team của việc + Lễ tân.

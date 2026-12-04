@@ -286,7 +286,7 @@ const TIEU_DE_LICH = ['ID', 'Mã booking', 'Khách', 'Phòng', 'Số khách', 'N
   'Trạng thái', 'Ghi chú', 'Thay đổi', 'Sửa bởi', 'Sửa lúc', 'Đã làm lúc', 'Đến giờ', 'Món ăn', 'Đồ uống', 'Liệu trình', 'Dầu massage'];
 const SO_COT_LICH = TIEU_DE_LICH.length;
 const TEAM_HOP_LE = { spa: 1, yoga: 1, bep: 1, le_tan: 1, ngoai: 1, khach: 1 };   // khach = dòng "Thông tin khách"
-// ngoai = lịch riêng của khách (đi phố cổ, ra ngoài…): mọi team đều thấy, không có "Đã làm", đổi thì báo mọi team.
+// ngoai = lịch riêng của khách (đi phố cổ, ra ngoài…): chỉ Lễ tân thấy (Spa/Bếp chỉ xem việc của team mình), không có "Đã làm", đổi thì báo Lễ tân.
 const TEAM_CHUNG = { ngoai: 1 };
 // Yoga: lớp theo lịch tháng, giáo viên yoga riêng phụ trách → chỉ để xem, không thông báo, không đăng ký máy.
 const TEAM_RIENG = { yoga: 1 };
@@ -825,11 +825,11 @@ function guiThongBaoDinhKy() {
   xoaToken_(hong);
 }
 
-// 1 bình luận → tin cho team của việc (+ Lễ tân). Việc "khách ra ngoài" → mọi team.
+// 1 bình luận → tin cho team của việc (+ Lễ tân). Việc "khách ra ngoài" → chỉ Lễ tân.
 function tinBinhLuan_(x) {
   const hom = homNayIso_();
   const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
-  return { team: TEAM_CHUNG[x.team] ? '*' : x.team, bl: true, may: x.may,
+  return { team: TEAM_CHUNG[x.team] ? 'le_tan' : x.team, bl: true, may: x.may,
     chu: '💬 ' + x.nguoi + ' (' + (BO_PHAN_BL[x.boPhan] || x.boPhan) + ') · ' + x.khach + ' ' + ngay + ' ' + x.viec + ': ' + x.noiDung };
 }
 
@@ -852,7 +852,7 @@ function tinThayDoi_(moi, tatCa) {
     if (!((x.ngay >= hom && x.ngay <= den) || /Đổi ngày/.test(x.thayDoi))) return;
     const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
     const gio = (x.gio || '') + (x.den ? '–' + x.den : '');
-    if (TEAM_CHUNG[x.team]) tin.push({ team: '*', chu: '🚶 ' + x.khach + ' · ' + ngay + ' ' + gio + ' ' + x.hd + ': ' + x.thayDoi });
+    if (TEAM_CHUNG[x.team]) tin.push({ team: 'le_tan', chu: '🚶 ' + x.khach + ' · ' + ngay + ' ' + gio + ' ' + x.hd + ': ' + x.thayDoi });
     else tin.push({ team: x.team, chu: '↻ ' + x.khach + ' · ' + ngay + ' ' + gio + ' ' + x.hd + ': ' + x.thayDoi });
   });
   return tin;
