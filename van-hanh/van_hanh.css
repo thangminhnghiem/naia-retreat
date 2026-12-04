@@ -151,3 +151,14 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .goi-y-tick { flex-basis: 100%; font-size: 13px; color: var(--mo); display: flex; align-items: center; gap: 4px; }
 .goi-y-tick i { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; background: var(--chinh-nhat); color: var(--chinh-chu); border: 1px solid color-mix(in srgb, var(--chinh) 55%, transparent); }
 .goi-y-tick svg.ve { width: 14px; height: 14px; stroke-width: 2.4; }
+
+/* Remark / Ghi chú: nổi bật để khỏi bỏ sót (nền vàng nhạt, viền trái cam, chữ đậm) */
+:root { --remark: #e0a03a; }
+@media (prefers-color-scheme: dark) { :root { --remark: #f0b860; } }
+.viec .remark {
+  margin-top: 8px; padding: 7px 10px 8px; border-radius: 10px; border-left: 4px solid var(--remark);
+  background: color-mix(in srgb, var(--remark) 16%, var(--the)); font-size: 16px; font-weight: 650; line-height: 1.35; white-space: pre-line;
+}
+.viec .remark i { display: block; font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #8a5a10; margin-bottom: 1px; }
+@media (prefers-color-scheme: dark) { .viec .remark i { color: #f3c27a; } }
+.viec.xong .remark { background: var(--xam-nhat); border-left-color: var(--vien); font-weight: 500; }

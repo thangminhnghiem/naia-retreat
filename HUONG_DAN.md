@@ -160,7 +160,7 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 
 - **Spa / Bếp chỉ thấy việc của team mình** (không thấy việc team khác, không thấy "Khách ra ngoài").
 - **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có **tên khách (chữ to)**, số khách nếu từ 2 người, **món ăn / đồ uống (chữ to)**,
-  lưu ý (Spa: sức khoẻ; Bếp: ăn uống), ghi chú của lễ tân. Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
+  lưu ý (Spa: sức khoẻ; Bếp: ăn uống), **Remark / Yêu cầu của khách và Ghi chú của lễ tân nằm trong khung vàng nổi bật** (cả Spa và Bếp đều thấy). Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
   Làm xong bấm **nút tròn ✓** bên phải thẻ → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý (bấm lại để bỏ).
   Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
   Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.

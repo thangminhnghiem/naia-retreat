@@ -135,7 +135,7 @@
     if (!tt) return '';
     if (t === 'le_tan') return tt;
     const dong = tt.split('\n');
-    const loc = t === 'bep' ? /^(ăn|diet|dị ứng)/i : /^(sức khoẻ|sức khỏe|health)/i;
+    const loc = t === 'bep' ? /^(ăn|diet|dị ứng|remark|yêu cầu)/i : /^(sức khoẻ|sức khỏe|health|remark|yêu cầu)/i;
     return dong.filter((d) => loc.test(d)).join('\n');
   }
   function sapXep(a, b) { return a.ngay.localeCompare(b.ngay) || (a.gio || '99').localeCompare(b.gio || '99') || a.khach.localeCompare(b.khach); }
@@ -216,6 +216,14 @@
   // ---------- Vẽ ----------
   const ICON_TICK = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
   const ICON_BL = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg>';
+  // Lưu ý khách: dòng Remark / Yêu cầu tô nổi bật (dễ bỏ sót), các dòng khác (ăn uống, sức khoẻ) để khung xám.
+  const LA_REMARK = /^(remark|yêu cầu)\s*:\s*/i;
+  function veLuuY(luuY) {
+    if (!luuY) return '';
+    const dong = luuY.split('\n'), rm = dong.filter((d) => LA_REMARK.test(d)), khac = dong.filter((d) => !LA_REMARK.test(d));
+    return (khac.length ? '<div class="luu-y">' + esc(khac.join('\n')) + '</div>' : '') +
+      rm.map((d) => '<div class="remark"><i>' + esc(/^yêu/i.test(d) ? 'Yêu cầu' : 'Remark') + '</i>' + esc(d.replace(LA_REMARK, '')) + '</div>').join('');
+  }
   function theViec(x, coTenKhach) {
     const daLam = x.tt === 'Đã làm', huy = x.tt === 'Huỷ';
     const t = L.thongTinTeam(x.team);
@@ -241,8 +249,8 @@
       (x.team === 'bep' && !x.an && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
       (x.lieuTrinh ? '<div class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</div>' : '') +
       (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
-      (x.ghiChu ? '<div class="mon"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
-      (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
+      (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
+      (coTenKhach && !ngoai ? veLuuY(luuY) : '') +
       (cuoi ? '<div class="bl-cuoi' + (cuoi.boPhan === 'quan_ly' || (cuoi.boPhan === 'le_tan' && team !== 'le_tan') ? ' tra-loi' : '') + '">💬 <b>' + esc(cuoi.nguoi) + ' (' + esc(L.BO_PHAN_BL[cuoi.boPhan] || '') + ')</b> ' + esc(cuoi.noiDung) + '</div>' : '') +
       '</div>' +
       (huy ? '' : '<div class="cot-nut">' + (duocDanh ? '<button class="nut-tick' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '" aria-label="' +
