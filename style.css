@@ -636,3 +636,31 @@ details.nhom-gon > summary b { font-size: 15px; }
 details.nhom-gon > summary span { font-size: 13px; color: var(--mo); white-space: nowrap; }
 details.nhom-gon > summary em { font-style: normal; font-weight: 600; }
 details.nhom-gon[open] > summary { margin-bottom: 10px; }
+
+/* ---------- Bình luận (dùng chung 2 app) ---------- */
+.hang-viec { display: flex; gap: 8px; margin-top: 10px; }
+.hang-viec .nut-xong { margin-top: 0; flex: 1; }
+.nut-bl { flex: none; min-width: 54px; border-radius: 12px; border: 1px solid var(--vien); background: var(--the); color: var(--chu); font-size: 18px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.nut-bl span { font-size: 13px; font-weight: 700; }
+.nut-bl.rong { flex: 1; font-size: 15px; font-weight: 600; padding: 11px; }
+.bl-cuoi { margin-top: 8px; font-size: 14px; padding: 7px 10px; border-radius: 10px; background: var(--xam-nhat); line-height: 1.4; }
+.bl-cuoi b { font-weight: 650; }
+.bl-cuoi.tra-loi { background: color-mix(in srgb, var(--vao) 12%, var(--the)); }
+.bl-cuoi.chua { background: color-mix(in srgb, var(--ra) 14%, var(--the)); }
+.bl-ds { max-height: 38vh; overflow: auto; margin-bottom: 10px; }
+.bl-mot { background: var(--xam-nhat); border-radius: 12px; padding: 8px 11px; margin-bottom: 6px; font-size: 15px; line-height: 1.4; white-space: pre-line; max-width: 88%; }
+.bl-mot.cua-minh { margin-left: auto; background: var(--chinh-nhat); }
+.bl-ai { font-size: 12px; color: var(--mo); margin-bottom: 2px; }
+.bl-ai b { color: var(--chu); }
+.bl-goi-y { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bl-goi-y button { border: 1px solid var(--vien); background: var(--the); color: var(--chu); border-radius: 999px; padding: 8px 12px; font-size: 14px; }
+.bl-goi-y button:active { background: var(--chinh-nhat); }
+.hd .bl-cuoi { display: block; margin-top: 6px; font-size: 13px; }
+.hd .bl-cuoi i { font-style: normal; font-weight: 650; color: var(--gap); }
+.vung-bl { border: 1px solid var(--vien); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: var(--nen); }
+.vung-bl > summary { list-style: none; cursor: pointer; font-size: 14px; font-weight: 600; }
+.vung-bl > summary::-webkit-details-marker { display: none; }
+.vung-bl[open] > summary { margin-bottom: 8px; }
+.vung-bl textarea { width: 100%; min-height: 60px; font: inherit; font-size: 16px; color: var(--chu); background: var(--the); border: 1px solid var(--vien); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.vung-bl .bl-mot { background: var(--the); }
+.vung-bl .bl-mot.cua-minh { background: var(--chinh-nhat); }

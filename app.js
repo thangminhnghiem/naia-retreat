@@ -115,7 +115,8 @@
       let kq;
       if (DEMO) {
         kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()),
-          duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)) };
+          duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)),
+          binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -1), congNgay(homNay(), 2)) };
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -124,7 +125,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [] };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [] };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -379,6 +380,10 @@
     const daHoiMai = {};
     ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
     const chuaHoi = ds.filter((k) => !k.huy && k.vao <= mai && k.ra >= mai && !daHoiMai[k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)]);
+    // Bình luận của team (Spa / Bếp) chưa ai trả lời.
+    const blChua = NaiaLich.blChuaTraLoi(duLieu.binhLuan).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id.localeCompare(b.id));
+    if (blChua.length) viec.unshift({ muc: 'gap', tieu: blChua.length + ' bình luận của team chưa trả lời',
+      chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), diNgay: blChua[0].ngay });
     if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · giờ spa, món ăn, đồ uống', diNgay: mai });
     if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });

@@ -41,6 +41,13 @@
     <form id="form-hd" method="dialog">
       <h3 id="hop-tieu-de">Sửa hoạt động</h3>
       <p id="hop-khach" class="chu-mo" style="margin:-6px 0 10px"></p>
+      <details id="vung-bl" class="vung-bl" hidden>
+        <summary id="bl-tom"></summary>
+        <div id="bl-ds" class="bl-ds"></div>
+        <textarea id="bl-noi-dung" maxlength="500" placeholder="Trả lời / nhắn team (VD: OK, đã dời 16:30)"></textarea>
+        <p id="bl-loi" class="loi-hop" role="alert"></p>
+        <button type="button" class="nut-phu" id="bl-gui" style="width:100%">Gửi bình luận</button>
+      </details>
       <div id="vung-hd">
         <label class="truong">Ngày<select id="f-ngay"></select></label>
         <div class="hai-cot">

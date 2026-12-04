@@ -15,6 +15,8 @@
   let duLieu = null;     // { capNhat, homNay, dong }
   let man = 'hom-nay';
   let khachChon = null;  // mã booking đang xem ở màn Khách
+  let blMap = {};        // id việc → [bình luận]
+  let blViec = null;     // việc đang mở hộp bình luận
   let team = localStorage.getItem(KHOA_TEAM) || '';
   if (team && (L.thongTinTeam(team).rieng || L.thongTinTeam(team).chung || !L.TEAM.some((t) => t.id === team))) team = '';   // máy từng chọn Yoga → chọn lại
   const rieng = (id) => !!L.thongTinTeam(id).rieng;
@@ -147,7 +149,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], cu: false };
+      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -223,6 +225,7 @@
     const doi = moiDoi(x);
     const duocDanh = cuaToi(x) && !huy;
     const vang = trungVang[x.id];
+    const bls = blMap[x.id] || [], cuoi = bls[bls.length - 1];
     return '<article class="viec' + (huy ? ' huy' : daLam && !ngoai ? ' xong' : '') + (ngoai ? ' ngoai' : '') + (doi && !huy ? ' moi-doi' : '') + '">' +
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</div><div class="noi">' +
       '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
@@ -238,9 +241,11 @@
       (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
       (x.ghiChu ? '<div class="mon"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (luuY && coTenKhach && !ngoai ? '<div class="luu-y">' + esc(luuY) + '</div>' : '') +
+      (cuoi ? '<div class="bl-cuoi' + (cuoi.boPhan === 'quan_ly' || (cuoi.boPhan === 'le_tan' && team !== 'le_tan') ? ' tra-loi' : '') + '">💬 <b>' + esc(cuoi.nguoi) + ' (' + esc(L.BO_PHAN_BL[cuoi.boPhan] || '') + ')</b> ' + esc(cuoi.noiDung) + '</div>' : '') +
       '</div></div>' +
-      (duocDanh ? '<button class="nut-xong' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '">' +
+      (huy ? '' : '<div class="hang-viec">' + (duocDanh ? '<button class="nut-xong' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '">' +
         (daLam ? '✓ Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + ' · bấm để bỏ' : 'Bấm khi làm xong') + '</button>' : '') +
+        '<button class="nut-bl' + (duocDanh ? '' : ' rong') + '" data-bl="' + esc(x.id) + '" aria-label="Bình luận">💬' + (bls.length ? '<span>' + bls.length + '</span>' : (duocDanh ? '' : ' Bình luận')) + '</button></div>') +
       '</article>';
   }
 
@@ -386,6 +391,7 @@
   function ve() {
     if (!duLieu) return;
     trungVang = L.trungGioVang(duLieu.dong);
+    blMap = L.blTheoViec(duLieu.binhLuan);
     const nd = $('#noi-dung');
     if (man === 'hom-nay') nd.innerHTML = oThongBao() + veNgay(homNay());
     else if (man === 'ngay-mai') nd.innerHTML = veNgay(L.congNgay(homNay(), 1));
@@ -435,6 +441,8 @@
       ve();
       return;
     }
+    const nbl = e.target.closest('[data-bl]');
+    if (nbl) return moBinhLuan(nbl.dataset.bl);
     const nut = e.target.closest('[data-xong]');
     if (!nut) return;
     const x = viec().find((d) => d.id === nut.dataset.xong);
@@ -452,6 +460,63 @@
       alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'));
       ve();
     }
+  });
+
+  // ---------- Bình luận ----------
+  const KHOA_TEN = 'naia_ten';
+  const GOI_Y_BL = {
+    spa: ['Khách đến muộn', 'Khách không đến', 'Khách muốn đổi giờ', 'Hết dầu / đồ dùng', 'Khách khen 👍'],
+    bep: ['Khách đến muộn', 'Khách không ăn', 'Khách muốn đổi món', 'Hết nguyên liệu', 'Khách khen 👍'],
+    le_tan: ['Đã báo khách', 'Đã xử lý', 'Khách đến muộn', 'Khách không đến'],
+  };
+  function veHopBl() {
+    const x = blViec, ds = blMap[x.id] || [];
+    $('#bl-tieu-de').textContent = (x.gio ? x.gio + ' ' : '') + x.hd;
+    $('#bl-phu').textContent = x.khach + (x.phong ? ' · ' + x.phong : '') + ' · ' + tenNgay(x.ngay);
+    $('#bl-ds').innerHTML = ds.length ? ds.map((b) => '<div class="bl-mot ' + (b.boPhan === team ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
+      esc(L.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(String(b.luc || '').slice(-5)) + '</div>' + esc(b.noiDung) + '</div>').join('')
+      : '<p class="chu-mo" style="margin:0 0 8px">Chưa có bình luận. Báo lại cho lễ tân nếu có gì khác lịch.</p>';
+    $('#bl-goi-y').innerHTML = (GOI_Y_BL[team] || []).map((g) => '<button type="button" data-goi-y>' + esc(g) + '</button>').join('');
+    const ten = localStorage.getItem(KHOA_TEN) || '';
+    $('#bl-ten').value = ten;
+    $('#bl-o-ten').hidden = !!ten;
+    $('#bl-dong-ten').hidden = !ten;
+    $('#bl-dong-ten').innerHTML = 'Gửi với tên <b>' + esc(ten) + '</b> · <button type="button" class="nut-lien" data-doi-ten>đổi tên</button>';
+    $('#bl-loi').textContent = '';
+    const ds2 = $('#bl-ds'); ds2.scrollTop = ds2.scrollHeight;
+  }
+  function moBinhLuan(id) {
+    blViec = viec().find((d) => d.id === id);
+    if (!blViec) return;
+    $('#bl-noi-dung').value = '';
+    veHopBl();
+    $('#hop-bl').showModal();
+  }
+  $('#bl-goi-y').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-goi-y]');
+    if (!b) return;
+    const o = $('#bl-noi-dung');
+    o.value = o.value.trim() ? o.value.trim() + '. ' + b.textContent : b.textContent;
+    o.focus();
+  });
+  $('#bl-dong-ten').addEventListener('click', (e) => { if (e.target.closest('[data-doi-ten]')) { $('#bl-o-ten').hidden = false; $('#bl-dong-ten').hidden = true; $('#bl-ten').focus(); } });
+  $('#bl-dong').addEventListener('click', () => $('#hop-bl').close());
+  $('#form-bl').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const noiDung = $('#bl-noi-dung').value.trim(), nguoi = $('#bl-ten').value.trim();
+    if (!noiDung) { $('#bl-loi').textContent = 'Viết nội dung hoặc bấm 1 câu gợi ý ở trên.'; return; }
+    if (!nguoi) { $('#bl-loi').textContent = 'Ghi tên của bạn để lễ tân biết ai báo.'; $('#bl-o-ten').hidden = false; $('#bl-ten').focus(); return; }
+    localStorage.setItem(KHOA_TEN, nguoi);
+    const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
+    try {
+      const kq = await K.goi({ action: 'binhLuan', idViec: blViec.id, noiDung, nguoi, boPhan: team, token: localStorage.getItem(KHOA_TB) || '', khoaPin: KHOA_PIN });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không gửi được.');
+      (duLieu.binhLuan = duLieu.binhLuan || []).push(kq.binhLuan);
+      if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+      $('#bl-noi-dung').value = '';
+      ve(); veHopBl();
+    } catch (loi) { $('#bl-loi').textContent = 'Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'); }
+    nut.disabled = false; nut.textContent = 'Gửi';
   });
 
   async function chep(s) {

@@ -15,6 +15,7 @@
   let dong = [];        // hoạt động trong ngày + dòng "Thông tin khách"
   let chot = {};        // mã booking → số dòng lịch thực tế (0 = chưa chốt)
   let xn = {};          // mã booking → { nguoi, luc } đã hỏi khách lịch của ngày này
+  let bl = [], blMap = {};   // bình luận của team trong ngày
   let dangSua = null, themMa = '';
   const theMo = new Set();   // 'ngày|mã' của thẻ khách đang mở (giữ khi vẽ lại)
   let bepMo = false;
@@ -68,6 +69,7 @@
       if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
       dong = kq.dong || []; chot = kq.chot || {};
       xn = {}; (kq.xacNhan || []).forEach((x) => { xn[x.ma] = x; });
+      bl = kq.binhLuan || [];
       ve();
     } catch (e) {
       baoLoi('Không tải được: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)'));
@@ -94,6 +96,7 @@
     h += '<details class="huong-dan-gon"><summary>Cách làm</summary><p class="chu-mo">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…). ' +
       'Bấm tên khách để mở lịch → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. Team Spa, Bếp, Lễ tân thấy ngay trong app <b>Naia Vận hành</b>.</p></details>';
     const trung = L.trungGioVang(dong);
+    blMap = L.blTheoViec(bl);
     kh.forEach((k) => { h += theKhach(k, trung); });
     h += veBep(kh) + veGui(kh, daHoi);
     $('#noi-dung').innerHTML = h;
@@ -110,10 +113,13 @@
     const conViec = viec.filter((v) => v.tt !== 'Huỷ');
     const chuaMon = conViec.filter((v) => v.team === 'bep' && !v.an && L.buaAn(v.hd)).length;
     const soTrung = conViec.filter((v) => trung[v.id]).length;
+    const chuaTL = {}; L.blChuaTraLoi(bl).forEach((b) => { chuaTL[b.idViec] = 1; });
+    const blChua = viec.filter((v) => chuaTL[v.id]).length;
     const tom = !chot[k.ma] ? '<span class="cg gap">Chưa chốt lịch</span>'
       : '<span class="cg">' + conViec.length + ' hoạt động</span>' +
         (chuaMon ? '<span class="cg vua">' + chuaMon + ' bữa chưa hỏi món</span>' : '') +
-        (soTrung ? '<span class="cg gap">' + soTrung + ' trùng giờ</span>' : '');
+        (soTrung ? '<span class="cg gap">' + soTrung + ' trùng giờ</span>' : '') +
+        (blChua ? '<span class="cg gap">💬 ' + blChua + ' chưa trả lời</span>' : '');
     let h = '<details class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '" data-khach="' + esc(k.ma) + '"' + (theMo.has(ngay + '|' + k.ma) ? ' open' : '') + '><summary>' +
       '<div class="dau-khach"><div><h3>' + esc(k.ten) + '</h3><p class="chu-mo">' +
       [esc(k.noiO || '?'), esc(k.pax || 1) + ' khách'].concat(nhan).join(' · ') + '</p></div>' +
@@ -149,6 +155,9 @@
       (x.dau ? '<span class="mon"><i>Dầu</i>' + esc(x.dau) + '</span>' : '') +
       (v ? '<span class="trung-vang">Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '') +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
+      (blMap[x.id] ? (function (ds) { const c = ds[ds.length - 1]; const chua = c.boPhan === 'spa' || c.boPhan === 'bep';
+        return '<span class="bl-cuoi' + (chua ? ' chua' : ' tra-loi') + '">💬 ' + (ds.length > 1 ? ds.length + ' · ' : '') + '<b>' + esc(c.nguoi) + ' (' + esc(L.BO_PHAN_BL[c.boPhan] || '') + ')</b> ' + esc(c.noiDung) +
+          (chua ? ' · <i>chưa trả lời</i>' : '') + '</span>'; })(blMap[x.id]) : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
       '</span></button>';
   }
@@ -243,7 +252,7 @@
   }
 
   // ---------- Bấm ----------
-  function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; ve(); tai(); }
+  function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; bl = []; ve(); tai(); }
   $('#noi-dung').addEventListener('toggle', (e) => {
     const d = e.target;
     if (!d.matches) return;
@@ -279,6 +288,34 @@
     if (th) return moHop(null, th.dataset.them);
     const s = t.closest('[data-sua]');
     if (s) moHop(dong.find((x) => x.id === s.dataset.sua));
+  });
+
+  // Bình luận của team trong hộp sửa: lễ tân đọc và trả lời ngay.
+  function veBl(x) {
+    const v = $('#vung-bl');
+    v.hidden = !x || x.team === 'khach';
+    if (v.hidden) return;
+    const ds = blMap[x.id] || [];
+    const c = ds[ds.length - 1], chua = c && (c.boPhan === 'spa' || c.boPhan === 'bep');
+    $('#bl-tom').innerHTML = ds.length ? '💬 Bình luận của team (' + ds.length + ')' + (chua ? ' · <b class="canh-bao-chu">chưa trả lời</b>' : '') : '💬 Nhắn team (bình luận)';
+    v.open = chua || false;
+    $('#bl-ds').innerHTML = ds.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
+      esc(L.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(String(b.luc || '').slice(-5)) + '</div>' + esc(b.noiDung) + '</div>').join('');
+    $('#bl-noi-dung').value = ''; $('#bl-loi').textContent = '';
+  }
+  $('#bl-gui').addEventListener('click', async () => {
+    const noiDung = $('#bl-noi-dung').value.trim();
+    if (!noiDung) { $('#bl-loi').textContent = 'Chưa ghi nội dung.'; return; }
+    const nguoi = layTen(true);
+    if (!nguoi) return;
+    const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
+    try {
+      const kq = await K.goi({ action: 'binhLuan', idViec: dangSua.id, noiDung, nguoi });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không gửi được.');
+      bl.push(kq.binhLuan); blMap = L.blTheoViec(bl);
+      veBl(dangSua); $('#vung-bl').open = true; ve();
+    } catch (loi) { $('#bl-loi').textContent = 'Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'); }
+    nut.disabled = false; nut.textContent = 'Gửi bình luận';
   });
 
   async function hoiKhach(nut) {
@@ -339,6 +376,7 @@
     hop.showModal();
     // Bữa ăn: con trỏ vào ô Món luôn (việc hay làm nhất khi hỏi khách).
     if (x && x.team === 'bep') setTimeout(() => $('#f-an').focus(), 50);
+    veBl(x);
     if (x && x.team === 'spa') setTimeout(() => $('#f-lieu').focus(), 50);
   }
   $('#nut-dong').addEventListener('click', () => hop.close());

@@ -197,7 +197,17 @@
     // Hôm qua lễ tân đã hỏi lịch hôm nay của cả 3 khách; lịch ngày mai mới hỏi Ben & Clara.
     const xacNhan = khach.filter((k) => k.vao <= h).map((k) => ({ ngay: h, ma: maBooking(k.vao, k.ten), khach: k.ten, nguoi: 'Lan (lễ tân)', luc: bayGio(60 * 15) }));
     xacNhan.push({ ngay: congNgay(h, 1), ma: maBooking(khach[0].vao, khach[0].ten), khach: khach[0].ten, nguoi: 'Lan (lễ tân)', luc: bayGio(25) });
-    return { ngay: h, dong, xacNhan };
+    // Bình luận mẫu: Spa báo lại (chưa ai trả lời); Bếp hỏi, lễ tân đã trả lời.
+    const binhLuan = [];
+    const bl = (khachTen, loc, boPhan, nguoi, noiDung, phut) => {
+      const v = dong.find((x) => x.khach === khachTen && x.ngay === h && loc.test(x.hd));
+      if (v) binhLuan.push({ id: 'BL' + (Date.now() - phut * 60000), luc: bayGio(phut), ngay: v.ngay, ma: v.ma, khach: v.khach, idViec: v.id,
+        viec: (v.gio ? v.gio + ' ' : '') + v.hd, team: v.team, boPhan, nguoi, noiDung });
+    };
+    bl('Ben & Clara', /dinner/i, 'bep', 'Tuấn', 'Hết dứa rồi, đổi sang nước ép cam được không?', 50);
+    bl('Ben & Clara', /dinner/i, 'quan_ly', 'Lan', 'Đã hỏi khách, OK đổi cam nhé.', 40);
+    bl('Emma Test', /foot bath/i, 'spa', 'Hoa', 'Khách nhắn muốn lùi 15 phút, có được không?', 12);
+    return { ngay: h, dong, xacNhan, binhLuan };
   }
   function khoLich() {
     let k = null;
@@ -206,6 +216,7 @@
     return k;
   }
   function xnDemo(tu, den) { return (khoLich().xacNhan || []).filter((x) => x.ngay >= tu && x.ngay <= den); }
+  function blDemo(tu, den) { return (khoLich().binhLuan || []).filter((x) => x.ngay >= tu && x.ngay <= den); }
   function luuKhoLich(k) { localStorage.setItem(KHOA_DEMO_LICH, JSON.stringify(k)); }
   function idMoi(dong) {
     let lon = 0;
@@ -315,14 +326,14 @@
     if (a === 'docVanHanh') {
       const h = homNay(), tu = congNgay(h, -1), den = congNgay(h, 7), coMa = {};
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
-      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
+      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), binhLuan: blDemo(tu, den), dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
     }
     if (a === 'docNgay') {
       const d = lenh.ngay, can = {}, chot = {};
       (lenh.ma || []).forEach((m) => { can[m] = 1; });
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay === d) can[x.ma] = 1; });
       k.dong.forEach((x) => { if (can[x.ma]) chot[x.ma] = (chot[x.ma] || 0) + 1; });
-      return { ok: true, ngay: d, chot, xacNhan: xnDemo(d, d), dong: k.dong.filter((x) => can[x.ma] && (x.team === 'khach' || x.ngay === d)) };
+      return { ok: true, ngay: d, chot, xacNhan: xnDemo(d, d), binhLuan: blDemo(d, d), dong: k.dong.filter((x) => can[x.ma] && (x.team === 'khach' || x.ngay === d)) };
     }
     if (a === 'xacNhanNgay') {
       k.xacNhan = (k.xacNhan || []).filter((x) => !(x.ngay === lenh.ngay && x.ma === lenh.ma));
@@ -330,6 +341,19 @@
       if (x) k.xacNhan.push(x);
       luuKhoLich(k);
       return { ok: true, xacNhan: x };
+    }
+    if (a === 'binhLuan') {
+      const noiDung = String(lenh.noiDung || '').trim().slice(0, 500), nguoi = String(lenh.nguoi || '').trim().slice(0, 40);
+      const boPhan = lenh.khoaPin === 'naia_pin_vh' ? lenh.boPhan : 'quan_ly';
+      if (!noiDung) return { ok: false, thongBao: 'Chưa ghi nội dung.' };
+      if (!nguoi) return { ok: false, thongBao: 'Chưa ghi tên người viết.' };
+      const v = k.dong.find((d) => d.id === lenh.idViec && d.team !== 'khach');
+      if (!v) return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };
+      const x = { id: 'BL' + Date.now(), luc: bayGio(), ngay: v.ngay, ma: v.ma, khach: v.khach, idViec: v.id, viec: (v.gio ? v.gio + ' ' : '') + v.hd,
+        team: v.team, boPhan, nguoi, noiDung };
+      (k.binhLuan = k.binhLuan || []).push(x);
+      luuKhoLich(k);
+      return { ok: true, binhLuan: x };
     }
     if (a === 'danhDau') {
       const x = k.dong.find((d) => d.id === lenh.id);
@@ -411,6 +435,20 @@
       quaGio: ds.filter((x) => chuaXongQuaGio(x, luc)).sort((a, b) => (a.ngay + a.gio).localeCompare(b.ngay + b.gio)) };
   }
 
-  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo };
-  window.NaiaLich = { canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  // ---------- Bình luận ----------
+  const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý' };
+  // Bình luận theo việc: { idViec: [bl…] } (cũ → mới).
+  function blTheoViec(ds) {
+    const m = {};
+    (ds || []).slice().sort((a, b) => a.id.localeCompare(b.id)).forEach((x) => { (m[x.idViec] = m[x.idViec] || []).push(x); });
+    return m;
+  }
+  // Việc có bình luận cuối do team (Spa / Bếp) viết = chưa ai trả lời. Trả [bình luận cuối…].
+  function blChuaTraLoi(ds) {
+    const m = blTheoViec(ds);
+    return Object.keys(m).map((k) => m[k][m[k].length - 1]).filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep');
+  }
+
+  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo };
+  window.NaiaLich = { BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();

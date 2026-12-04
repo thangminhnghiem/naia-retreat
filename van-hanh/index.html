@@ -64,6 +64,22 @@
     </nav>
   </div>
 
+  <!-- Bình luận của 1 việc -->
+  <dialog id="hop-bl" class="hop">
+    <form id="form-bl" method="dialog">
+      <h3 id="bl-tieu-de">Bình luận</h3>
+      <p id="bl-phu" class="chu-mo" style="margin:-6px 0 10px"></p>
+      <div id="bl-ds" class="bl-ds"></div>
+      <div id="bl-goi-y" class="bl-goi-y"></div>
+      <label class="truong">Viết bình luận<textarea id="bl-noi-dung" maxlength="500" placeholder="VD: khách đến muộn 15 phút"></textarea></label>
+      <label class="truong" id="bl-o-ten">Tên của bạn<input id="bl-ten" type="text" maxlength="40" placeholder="VD: Hoa"></label>
+      <p id="bl-dong-ten" class="chu-mo" hidden></p>
+      <p id="bl-loi" class="loi-hop" role="alert"></p>
+      <button type="submit" class="nut-chinh" id="bl-gui" style="width:100%">Gửi</button>
+      <div class="hang-nut"><button type="button" class="nut-phu" id="bl-dong">Đóng</button></div>
+    </form>
+  </dialog>
+
   <script src="../config.js"></script>
   <script src="../ket_noi.js"></script>
   <script src="van_hanh.js"></script>

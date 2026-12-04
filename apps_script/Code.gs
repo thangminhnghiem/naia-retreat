@@ -88,7 +88,8 @@ function doPost(e) {
   if (v.loi) return traJson_(v);
   const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };
-  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_ };
+  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_,
+    binhLuan: function (x) { return binhLuan_(x, v.vaiTro); } };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
@@ -189,7 +190,7 @@ function xuLy_(pin) {
   }
   // Đưa đón: 7 ngày trước → 4 tháng tới.
   return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
-    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)) };
+    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(homQua, congNgay_(homNayIso_(), 2)) };
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
@@ -444,7 +445,7 @@ function docVanHanh_() {
   const coMa = {};
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
   return {
-    ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den), xacNhan: docXacNhan_(tu, den),
+    ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den), xacNhan: docXacNhan_(tu, den), binhLuan: docBinhLuan_(tu, den),
     dong: tatCa.filter(function (x) { return coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den)); }).map(sachLich_),
   };
 }
@@ -460,7 +461,7 @@ function docNgay_(b) {
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay === d) can[x.ma] = 1; });
   tatCa.forEach(function (x) { if (can[x.ma]) chot[x.ma] = (chot[x.ma] || 0) + 1; });
   return {
-    ok: true, ngay: d, chot: chot, xacNhan: docXacNhan_(d, d),
+    ok: true, ngay: d, chot: chot, xacNhan: docXacNhan_(d, d), binhLuan: docBinhLuan_(d, d),
     dong: tatCa.filter(function (x) { return can[x.ma] && (x.team === 'khach' || x.ngay === d); }).map(sachLich_),
   };
 }
@@ -493,6 +494,53 @@ function xacNhanNgay_(b) {
     const x = { ngay: d, ma: ma, khach: chu_(b.khach, 80), nguoi: chu_(b.nguoi, 40), luc: bayGio_() };
     t.getRange(t.getLastRow() + 1, 1, 1, TIEU_DE_XN.length).setNumberFormat('@').setValues([[x.ngay, x.ma, x.khach, x.nguoi, x.luc]]);
     return { ok: true, xacNhan: x };
+  });
+}
+
+// ---------- Bình luận (tab "Bình luận": mỗi bình luận 1 dòng, gắn với 1 hoạt động) ----------
+// Team (app Vận hành) báo lại: khách đến muộn, hết dầu…; lễ tân / quản lý trả lời ngay dưới. Chỉ chữ, không ảnh.
+const TEN_TAB_BL = 'Bình luận';
+const TIEU_DE_BL = ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'];
+const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', quan_ly: 'Quản lý' };
+function docTatCaBl_() {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_BL);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, TIEU_DE_BL.length).getDisplayValues().map(function (d) {
+    return { id: d[0], luc: d[1], ngay: d[2], ma: d[3], khach: d[4], idViec: d[5], viec: d[6], team: d[7], boPhan: d[8], nguoi: d[9], noiDung: d[10], may: d[11] };
+  }).filter(function (x) { return x.id; });
+}
+// Bình luận của việc trong ngày tu → den (không gửi mã máy).
+function docBinhLuan_(tu, den) {
+  return docTatCaBl_().filter(function (x) { return x.ngay >= tu && x.ngay <= den; })
+    .map(function (x) { const o = Object.assign({}, x); delete o.may; return o; });
+}
+function maMay_(token) {
+  if (!token || token === 'demo') return '';
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token))).slice(0, 16);
+}
+// b = { idViec, noiDung, nguoi, boPhan, token }. PIN Vận hành: bộ phận spa/bep/le_tan; PIN Quản lý: quan_ly.
+function binhLuan_(b, vaiTro) {
+  const noiDung = chu_(b.noiDung, 500), nguoi = chu_(b.nguoi, 40);
+  const boPhan = vaiTro === 'ql' ? 'quan_ly' : String(b.boPhan || '');
+  if (!noiDung) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Chưa ghi nội dung.' };
+  if (!nguoi) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Chưa ghi tên người viết.' };
+  if (!BO_PHAN_BL[boPhan] || (vaiTro !== 'ql' && boPhan === 'quan_ly')) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Bộ phận không hợp lệ.' };
+  const v = docTatCaLich_().filter(function (d) { return d.id === String(b.idViec || '') && d.team !== 'khach'; })[0];
+  if (!v) return { ok: false, loi: 'khong_co', thongBao: 'Không tìm thấy hoạt động.' };
+  return voiKhoa_(function () {
+    const ss = SpreadsheetApp.getActive();
+    let t = ss.getSheetByName(TEN_TAB_BL);
+    if (!t) {
+      t = ss.insertSheet(TEN_TAB_BL);
+      t.getRange(1, 1, 1, TIEU_DE_BL.length).setValues([TIEU_DE_BL]).setFontWeight('bold');
+      t.setFrozenRows(1);
+    }
+    Utilities.sleep(2);   // ID theo mili giây: 2 bình luận không trùng ID
+    const x = { id: 'BL' + Date.now(), luc: bayGio_(), ngay: v.ngay, ma: v.ma, khach: v.khach, idViec: v.id,
+      viec: chu_((v.gio ? v.gio + ' ' : '') + v.hd, 120), team: v.team, boPhan: boPhan, nguoi: nguoi, noiDung: noiDung };
+    t.getRange(t.getLastRow() + 1, 1, 1, TIEU_DE_BL.length).setNumberFormat('@')
+      .setValues([[x.id, x.luc, x.ngay, x.ma, x.khach, x.idViec, x.viec, x.team, x.boPhan, x.nguoi, x.noiDung, maMay_(b.token)]]);
+    return { ok: true, binhLuan: x };
   });
 }
 
@@ -710,13 +758,16 @@ function moc_(s) {
 }
 
 // Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
+// Tiêu đề thông báo theo bộ phận của máy: nhìn màn hình khoá là biết tin của team nào.
+const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN' };
+const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', yoga: 'Yoga', ngoai: 'Khách ra ngoài' };
+
 function guiThongBaoDinhKy() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('FCM_SA')) return;
   const khoa = LockService.getScriptLock();
   if (!khoa.tryLock(5000)) return;   // đang có người sửa → để lần sau
   let tin = [];
-  let lanDau = false;
   try {
     const tatCa = docTatCaLich_();
     const mocCu = p.getProperty('TB_MOC') || '';
@@ -730,26 +781,42 @@ function guiThongBaoDinhKy() {
     tatCa.forEach(function (x) { if (moc_(x.suaLuc) === mocMoi) ganMoc[khoaSua_(x)] = 1; });
     p.setProperty('TB_MOC', mocMoi);
     p.setProperty('TB_DA_GUI', JSON.stringify(ganMoc));
-    lanDau = !mocCu;
-    if (!lanDau) tin = tinThayDoi_(moi, tatCa);
+    if (mocCu) tin = tinThayDoi_(moi, tatCa);   // lần đầu chạy: chỉ ghi mốc, không gửi
+    // Bình luận mới (ID tăng dần theo thời gian).
+    const bl = docTatCaBl_(), blCu = p.getProperty('TB_BL_MOC');
+    const blMoc = bl.reduce(function (m, x) { return x.id > m ? x.id : m; }, blCu || '');
+    if (blCu !== null) tin = tin.concat(bl.filter(function (x) { return x.id > blCu; }).map(tinBinhLuan_));
+    p.setProperty('TB_BL_MOC', blMoc);
   } finally {
     khoa.releaseLock();
   }
-  if (lanDau || !tin.length) return;
+  if (!tin.length) return;
   const hong = [];
   docThietBi_().forEach(function (tb) {
-    const daCo = {};
+    const daCo = {}, mayNay = maMay_(tb.token);
     const cua = tin.filter(function (t) {
       if (!(t.team === '*' || tb.team === 'le_tan' || t.team === tb.team) || daCo[t.chu]) return false;
+      if (t.may && t.may === mayNay) return false;   // không báo lại cho chính máy vừa viết bình luận
       daCo[t.chu] = 1;
       return true;
     });
     if (!cua.length) return;
-    const tieuDe = cua.length === 1 ? 'Naia · Lịch thay đổi' : 'Naia · ' + cua.length + ' thay đổi lịch';
-    const noiDung = cua.slice(0, 4).map(function (t) { return t.chu; }).join('\n') + (cua.length > 4 ? '\n… xem thêm trong app' : '');
+    const nhan = NHAN_TB[tb.team] || 'Naia';
+    const tieuDe = nhan + ' · ' + (cua.length > 1 ? cua.length + ' tin mới' : cua[0].bl ? 'Bình luận mới' : 'Lịch thay đổi');
+    // Máy Lễ tân nhận tin của mọi team → ghi thêm [Spa] / [Bếp] đầu dòng.
+    const dong = cua.map(function (t) { return (tb.team === 'le_tan' && TEN_TEAM_TB[t.team] && t.team !== 'le_tan' && t.team !== 'ngoai' ? '[' + TEN_TEAM_TB[t.team] + '] ' : '') + t.chu; });
+    const noiDung = dong.slice(0, 4).join('\n') + (dong.length > 4 ? '\n… xem thêm trong app' : '');
     if (guiFcm_(tb.token, tieuDe, noiDung) === 'hong') hong.push(tb.token);
   });
   xoaToken_(hong);
+}
+
+// 1 bình luận → tin cho team của việc (+ Lễ tân). Việc "khách ra ngoài" → mọi team.
+function tinBinhLuan_(x) {
+  const hom = homNayIso_();
+  const ngay = x.ngay === hom ? 'hôm nay' : x.ngay === congNgay_(hom, 1) ? 'mai' : ngayNgan_(x.ngay);
+  return { team: TEAM_CHUNG[x.team] ? '*' : x.team, bl: true, may: x.may,
+    chu: '💬 ' + x.nguoi + ' (' + (BO_PHAN_BL[x.boPhan] || x.boPhan) + ') · ' + x.khach + ' ' + ngay + ' ' + x.viec + ': ' + x.noiDung };
 }
 
 // Các dòng thay đổi → [{ team ('*' = mọi team), chu }]
@@ -842,7 +909,7 @@ function thuThongBao() {
   const ds = docThietBi_();
   const hong = [];
   ds.forEach(function (tb) {
-    const kq = guiFcm_(tb.token, 'Naia · Thử thông báo', 'Thông báo hoạt động trên máy này (team ' + tb.team + ').');
+    const kq = guiFcm_(tb.token, (NHAN_TB[tb.team] || 'Naia') + ' · Thử thông báo', 'Thông báo hoạt động trên máy này (team ' + (TEN_TEAM_TB[tb.team] || tb.team) + ').');
     Logger.log(tb.team + ': ' + kq);
     if (kq === 'hong') hong.push(tb.token);
   });

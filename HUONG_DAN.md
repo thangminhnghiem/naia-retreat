@@ -149,6 +149,11 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
   Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
   Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.
 - **Bếp:** việc chia theo bữa, đầu mỗi bữa ghi tổng **số suất**; từng thẻ có món, đồ uống, ăn kiêng của khách.
+- **💬 Bình luận:** mỗi thẻ việc có nút 💬 cạnh nút "Bấm khi làm xong". Bấm vào → chọn câu gợi ý (Khách đến muộn, Hết dầu…)
+  hoặc tự viết → **Gửi** (lần đầu ghi tên). Lễ tân / quản lý trả lời ngay dưới; câu trả lời mới nhất hiện trên thẻ việc.
+  App Quản lý: Sắp tới báo "N bình luận của team chưa trả lời"; ở **Theo ngày** bấm vào hoạt động → phần **Bình luận của team** để trả lời.
+  Bình luận lưu ở tab **"Bình luận"** trong Sheet (chỉ chữ, rất nhẹ). Có thông báo điện thoại cho team của việc + Lễ tân.
+- **Thông báo** ghi tên bộ phận ở tiêu đề: 🧖 SPA · …, 🍳 BẾP · …, 🛎 LỄ TÂN · … (máy Lễ tân có thêm [Spa] / [Bếp] đầu dòng).
 - **Lễ tân** thấy việc của mọi team (trừ lớp yoga). Màn **Khách** vẫn hiện lớp yoga của khách để xem, ghi "giáo viên phụ trách".
 - **Khách:** danh sách khách đã chốt lịch + tiến độ; bấm để xem dòng thời gian từng ngày.
 - **Thay đổi:** mọi thay đổi trong 24 giờ qua (chấm đỏ trên thanh dưới = có thay đổi mới chưa xem). Nút **Copy tin nhắn Zalo**
