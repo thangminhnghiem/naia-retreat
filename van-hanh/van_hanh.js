@@ -244,7 +244,7 @@
       (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
       (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (coTenKhach && !ngoai ? veLuuY(luuY) : '') +
-      (cuoi ? '<div class="bl-cuoi' + (cuoi.boPhan === 'quan_ly' || (cuoi.boPhan === 'le_tan' && team !== 'le_tan') ? ' tra-loi' : '') + '">💬 <b>' + esc(cuoi.nguoi) + ' (' + esc(L.BO_PHAN_BL[cuoi.boPhan] || '') + ')</b> ' + esc(cuoi.noiDung) + '</div>' : '') +
+      (cuoi ? '<div class="bl-cuoi ic-bl' + (cuoi.boPhan === 'quan_ly' || (cuoi.boPhan === 'le_tan' && team !== 'le_tan') ? ' tra-loi' : '') + '"><b>' + esc(cuoi.nguoi) + ' (' + esc(L.BO_PHAN_BL[cuoi.boPhan] || '') + ')</b> ' + esc(cuoi.noiDung) + '</div>' : '') +
       '</div>' +
       (huy ? '' : '<div class="cot-nut">' + (duocDanh ? '<button class="nut-tick' + (daLam ? ' da' : '') + '" data-xong="' + esc(x.id) + '" aria-label="' +
         (daLam ? 'Đã làm, bấm để bỏ' : 'Bấm khi làm xong') + '" title="' + (daLam ? 'Đã làm, bấm để bỏ' : 'Bấm khi làm xong') + '">' + ICON_TICK + '</button>' +
