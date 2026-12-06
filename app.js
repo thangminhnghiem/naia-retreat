@@ -661,7 +661,7 @@
     return '<div class="dau-thang"><button class="nut-nho" data-thang="-1" aria-label="Tháng trước">‹</button>' +
       '<h2>' + tenThang(thangChon) + '</h2><button class="nut-nho" data-thang="1" aria-label="Tháng sau">›</button></div>' +
       '<div class="luoi">' + o + '</div>' +
-      '<div class="chu-thich"><span><b class="mau-den">+1</b> retreat đến</span><span><b class="mau-o">3</b> khách ở đêm đó</span>' +
+      '<div class="chu-thich"><span><i class="mau-ngay"></i>có retreat</span><span><b class="mau-den">+1</b> retreat đến</span><span><b class="mau-o">3</b> khách ở đêm đó</span>' +
       '<span><i class="di"></i> có khách đi</span></div>' +
       chiTiet + dsThang;
   }
