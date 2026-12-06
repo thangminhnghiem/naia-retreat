@@ -392,5 +392,5 @@
   ngay = sessionStorage.getItem('naia-ngay-chon') || goc.ngay || L.congNgay(L.homNay(), 1);
   ve();
   tai();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(location.pathname.includes('/van-hanh/') ? '../sw.js' : 'sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 })();
