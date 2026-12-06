@@ -410,14 +410,21 @@
     return [gap ? 'gap' : 'vua', 'Chưa dọn'];
   }
   function khungDonPhong(dp) {
-    if (!dp.length) return '';
+    // Báo trước 1 ngày: phòng sau check-out / trước check-in ngày mai
+    const bkMai = hopLe().filter((k) => !k.huy).map((k) => ({ ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, phong: k.noiO, pax: k.pax, vao: k.vao, ra: k.ra }));
+    const mai = NaiaLich.viecDonPhong(bkMai, duLieu.donPhong || [], congNgay(homNay(), 1), duLieu.duaDon).filter((x) => x.loai !== 'o');
+    const khungMai = mai.length ? '<details class="dp-mai"><summary><b>Ngày mai: ' + mai.length + ' phòng cần dọn</b><span>' +
+      (mai.some((x) => x.gap) ? mai.filter((x) => x.gap).length + ' phòng gấp · ' : '') + 'Housekeeping được báo lúc 17:00 hôm nay</span></summary><section class="dp-ds">' + mai.map((x) =>
+        '<div class="dp-dong' + (x.gap ? ' gap' : '') + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
+        esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp</i>' : '') + '</span></div><em>' + (x.loai === 'ra' ? 'Sau 12:00' : 'Trước 14:00') + '</em></div>').join('') + '</section></details>' : '';
+    if (!dp.length) return khungMai ? '<div class="dau-nhom"><h2 class="nhom">Dọn phòng</h2></div>' + khungMai : '';
     const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong).length;
     return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
       '<section class="dp-ds">' + dp.map((x) => {
         const [lop, chu] = ttDon(x);
         return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
           esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp: ' + (x.loai === 'ra' ? 'khách mới ' : 'khách cũ ') + esc(x.gap) + '</i>' : '') + '</span></div><em>' + esc(chu) + '</em></div>';
-      }).join('') + '</section>';
+      }).join('') + '</section>' + khungMai;
   }
 
   // ---------- Tổng quan (id màn vẫn là sap-toi) ----------
