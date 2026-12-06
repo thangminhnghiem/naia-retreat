@@ -854,6 +854,7 @@
     if (!duLieu) return;
     document.body.classList.remove('co-sheet');
     const chuMode = cheDoChu();
+    if (man === 'chu-rt') man = 'chu';   // màn Retreat đã gộp vào Today (06/12)
     if (chuMode && !MAN_CHU.includes(man) && man !== 'tim') man = 'chu';
     if (!chuMode && /^chu/.test(man)) man = 'sap-toi';
     document.body.classList.toggle('che-do-chu', chuMode);
@@ -981,11 +982,12 @@
       o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
       o(blChua.length, 'bình luận chưa xem', blChua.length ? 'vua' : 'ok', 'chu-bl') +
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
-    const can = chay.map((k) => theRtChu(k, n)).filter((x) => x.van);
-    if (!can.length) return h + '<p class="bao bao-ok" style="margin:0 0 14px">✓ Mọi việc hôm nay đang ổn.</p>';
-    // Kiểu Apple Store: tiêu đề nhóm + "Xem tất cả", thẻ xếp hàng ngang vuốt được
-    return h + '<div class="dau-nhom"><h2 class="nhom">Retreat cần để ý (' + can.length + ')</h2><button class="xem-het" data-chu-di="chu-rt">Xem tất cả ' + chay.length + '</button></div>' +
-      '<div class="ke-ngang">' + can.map((x) => x.h).join('') + '</div>';
+    // 06/12: gộp màn Retreat vào Today. Retreat cần để ý lên đầu, rồi các retreat ổn.
+    const the = chay.map((k) => theRtChu(k, n)), can = the.filter((x) => x.van), on = the.filter((x) => !x.van);
+    h += '<div class="dau-nhom" id="ds-rt"><h2 class="nhom">Retreat đang chạy (' + chay.length + ')</h2>' + (can.length ? '<span class="dem-de-y">' + can.length + ' cần để ý</span>' : '') + '</div>';
+    if (!chay.length) return h + '<p class="trong">Hôm nay không có khách.</p>';
+    if (!can.length) h += '<p class="bao bao-ok" style="margin:0 0 12px">✓ Mọi việc hôm nay đang ổn.</p>';
+    return h + can.map((x) => x.h).join('') + (can.length && on.length ? '<h3 class="nhom-phu">Đang ổn (' + on.length + ')</h3>' : '') + on.map((x) => x.h).join('');
   }
   // Chế độ Owner · Retreat đang chạy
   function veChuRetreat() {
@@ -1247,7 +1249,10 @@
       return;
     }
     const cd = e.target.closest('[data-chu-di]');
-    if (cd) { man = cd.dataset.chuDi; ve(); window.scrollTo(0, 0); return; }
+    if (cd) {
+      if (cd.dataset.chuDi === 'chu-rt') { const ds = $('#ds-rt'); if (ds) ds.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      man = cd.dataset.chuDi; ve(); window.scrollTo(0, 0); return;
+    }
     const cn = e.target.closest('[data-chu-ngay]');
     if (cn) { moNgay(cn.dataset.chuNgay); return; }
     const bloc = e.target.closest('[data-bl-loc]');

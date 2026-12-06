@@ -1017,3 +1017,8 @@ body.co-sheet { overflow: hidden; }
 .dp-dong.doi-khach .dp-doi span { font-size: 14px; color: var(--chu); }
 .dp-dong.doi-khach .dp-doi small { font-size: 12px; color: var(--mo); }
 .dp-giua i.dp-gap { font-size: 12px; padding: 1px 7px; border-radius: 6px; margin-left: 4px; background: color-mix(in srgb, var(--gap) 14%, transparent); vertical-align: 1px; }
+
+/* ===== Owner: Today gộp Retreat (06/12) ===== */
+.dem-de-y { font-size: 13px; font-weight: 650; color: var(--gap); }
+.nhom-phu { font-size: 15px; font-weight: 650; color: var(--mo); margin: 18px 4px 8px; }
+#ds-rt { scroll-margin-top: 90px; }
