@@ -213,11 +213,15 @@
   }
 
   // Lịch mẫu theo số đêm (dùng khi booking chưa có itinerary).
+  // Theo file "4-Day Wellness Retreat" của Naia (06/12/2026): Day 1 Arrival · Day 2 Refresh · Day 3 Recovery · Day 4 Rebalance.
+  // Ở dài hơn 3 đêm: các ngày giữa lặp Refresh / Recovery. "Yoga class or Sound Healing": Lễ tân hỏi khách rồi sửa.
   const R = (gio, hd) => ({ gio, hd });
-  const NGAY_DAU = [R('14:00', 'Check-in & welcome tea'), R('15:30', 'Herbal foot bath'), R('17:00', 'Yoga class'), R('18:30', 'Dinner')];
-  const NGAY_A = [R('08:30', 'Yoga class'), R('09:30', 'Breakfast'), R('12:00', 'Sound Healing'), R('13:00', 'Lunch'), R('14:30', '90-min body massage'), R('16:30', 'Yoga class'), R('18:00', 'Dinner')];
-  const NGAY_B = [R('07:00', 'Meditation'), R('08:00', 'Breakfast'), R('10:00', 'Herbal scrub & wrap'), R('12:30', 'Lunch'), R('15:00', 'Yoga nidra'), R('18:00', 'Dinner')];
-  const NGAY_CUOI = [R('08:00', 'Yoga class'), R('09:00', 'Breakfast'), R('11:00', 'Check-out')];
+  const YS = 'Yoga class or Sound Healing';
+  const NGAY_DAU = [R('14:00', 'Check-in'), R('14:20', '90-min body massage'), R('16:00', YS), R('18:00', 'Dinner')];   // Arrival
+  const NGAY_A = [R('08:00', 'Yoga class'), R('09:00', 'Breakfast'), R('12:00', YS), R('13:00', 'Lunch'), R('14:00', '90-min body massage'), R('16:00', YS), R('18:00', 'Dinner')];   // Refresh
+  const NGAY_B = [R('08:00', 'Breakfast'), R('10:00', 'Yoga class'), R('12:00', YS), R('13:00', 'Lunch'), R('14:00', '90-min body massage'), R('16:00', YS), R('18:00', 'Dinner')];   // Recovery
+  const NGAY_CUOI = [R('08:00', 'Yoga class'), R('09:00', 'Breakfast'), R('10:00', 'Yoga class'), R('11:00', 'Lunch'), R('12:00', 'Check-out')];   // Rebalance
+
   function lichMau(vao, ra) {
     const n = Math.min(Math.max(soDem(vao, ra), 1), 13);
     const kq = [];

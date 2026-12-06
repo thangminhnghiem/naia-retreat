@@ -353,6 +353,21 @@
     if (da.length) h += '<details class="da-xong"><summary>Đã chốt lịch (' + da.length + ')</summary><section class="chot-ds">' + da.map(dong).join('') + '</section></details>';
     return h;
   }
+  // Lễ tân: hỏi lịch khách ngày mai (06/12, chuyển từ app Quản lý). Mở van-hanh/ngay.html.
+  function khachNgayHoi(d) {
+    return ((duLieu && duLieu.booking) || []).filter((b) => b.vao <= d && b.ra >= d)
+      .map((b) => ({ ma: b.ma, ten: b.ten, noiO: b.phong, pax: b.pax, vao: b.vao, ra: b.ra }));
+  }
+  function oHoiLich() {
+    const mai = L.congNgay(homNay(), 1), ds = khachNgayHoi(mai);
+    if (!ds.length) return '';
+    const da = {}; ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) da[x.ma] = 1; });
+    const chua = ds.filter((k) => !da[k.ma]);
+    return '<h2 class="nhom">Hỏi lịch ngày mai' + (chua.length ? ' · <span class="canh-bao-chu">' + chua.length + ' chưa hỏi</span>' : ' · đã hỏi hết') + '</h2>' +
+      '<section class="chot-ds"><div class="chot-dong' + (chua.length && new Date().getHours() >= 12 ? ' can' : '') + '"><div class="chot-giua"><b>' + ds.length + ' khách ở ngày mai · đã hỏi ' + (ds.length - chua.length) + '/' + ds.length + '</b><span>' +
+      (chua.length ? 'Chưa hỏi: ' + esc(chua.map((k) => k.ten).join(', ')) + ' · ' : '') + 'giờ spa, món ăn, đồ uống, có ra ngoài không</span></div>' +
+      '<button type="button" class="nut-chot-vh' + (chua.length ? '' : ' phu') + '" data-hoi-lich="' + mai + '">' + (chua.length ? 'Hỏi lịch' : 'Xem') + '</button></div></section>';
+  }
   function veKhachHk() {
     const h0 = homNay();
     const ds = ((duLieu && duLieu.booking) || []).filter((b) => b.ra >= h0).sort((a, b) => a.vao.localeCompare(b.vao) || String(a.phong).localeCompare(String(b.phong)));
@@ -376,7 +391,7 @@
         : '<span><b>' + can.length + '</b> việc</span>') +
       (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
     // Lễ tân: chốt lịch khách (từ 06/12 chuyển từ app Quản lý sang đây).
-    if (team === 'le_tan' && homnay) h += oChotLich();
+    if (team === 'le_tan' && homnay) h += oChotLich() + oHoiLich();
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
     if (homnay) {
       const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
@@ -602,6 +617,16 @@
       sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign({}, k, { khoaPin: KHOA_PIN })));
       sessionStorage.removeItem('naia-lich-ve');
       location.href = 'lich.html';
+      return;
+    }
+    const nHoi = e.target.closest('[data-hoi-lich]');
+    if (nHoi) {
+      const d = nHoi.dataset.hoiLich;
+      // ds: booking ở hôm nay → 3 ngày tới, để đổi ngày trong trang vẫn có khách.
+      const ds = ((duLieu && duLieu.booking) || []).map((b) => ({ ma: b.ma, ten: b.ten, noiO: b.phong, pax: b.pax, vao: b.vao, ra: b.ra }));
+      sessionStorage.setItem('naia-ds-ngay', JSON.stringify({ ngay: d, ds, khoaPin: KHOA_PIN }));
+      sessionStorage.setItem('naia-ngay-chon', d);
+      location.href = 'ngay.html';
       return;
     }
     if (e.target.closest('[data-sang-mai]')) { const b = document.querySelector('.thanh-duoi [data-man="ngay-mai"]'); if (b) b.click(); return; }

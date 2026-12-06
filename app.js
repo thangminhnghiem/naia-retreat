@@ -510,7 +510,7 @@
     const blChua = blMoi((duLieu.binhLuan || []).filter((x) => x.ngay >= congNgay(hn, -1)), mocXem()).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id.localeCompare(b.id));
     if (blChua.length) viec.unshift({ muc: 'vua', tieu: blChua.length + ' bình luận mới của team (chưa xem)', xemBl: blChua.reduce((m, x) => Math.max(m, soBl(x)), 0),
       chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), diNgay: blChua[0].ngay });
-    if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · giờ spa, món ăn, đồ uống', diNgay: mai });
+    if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · nhắc Lễ tân hỏi trên app Vận hành', diNgay: mai });
     if (thieuItin.length) viec.push({ muc: 'gap', tieu: thieuItin.length + ' booking đến hạn gửi itinerary cho khách',
       chi: thieuItin.map((x) => esc(x.k.ten) + ' (' + (x.k.itin ? 'đã tạo, chưa gửi' : 'chưa tạo') + ' · ' + (x.h.tre ? 'trễ ' + x.h.tre + ' ngày' : 'hạn hôm nay') + ')').join(', ') + ' · cần gửi trước ' + HAN_ITIN + ' ngày' });
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
@@ -964,7 +964,6 @@
       '<div class="luoi-chu">' +
       o(tongKhach(dangO.concat(di)), 'khách đang ở', '', 'chu-rt') +
       o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
-      o(quaGio, 'việc quá giờ', quaGio ? 'gap' : 'ok', 'chu-rt') +
       o(blChua.length, 'bình luận chưa xem', blChua.length ? 'vua' : 'ok', 'chu-bl') +
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
     const can = chay.map((k) => theRtChu(k, n)).filter((x) => x.van);
@@ -1024,7 +1023,6 @@
       muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
-      muc('tim', 'Tìm booking', 'Tìm cả booking cũ theo tên, retreat, nơi ở') +
       '</div>';
   }
 
