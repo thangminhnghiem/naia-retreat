@@ -381,7 +381,7 @@
     const da = {}; ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) da[x.ma] = 1; });
     const chua = ds.filter((k) => !da[k.ma]);
     return '<h2 class="nhom">Hỏi lịch ngày mai' + (chua.length ? ' · <span class="canh-bao-chu">' + chua.length + ' chưa hỏi</span>' : ' · đã hỏi hết') + '</h2>' +
-      '<section class="chot-ds"><div class="chot-dong' + (chua.length && new Date().getHours() >= 12 ? ' can' : '') + '"><div class="chot-giua"><b>' + ds.length + ' khách ở ngày mai · đã hỏi ' + (ds.length - chua.length) + '/' + ds.length + '</b><span>' +
+      '<section class="chot-ds"><div class="chot-dong' + (chua.length && new Date().getHours() >= 12 ? ' can-hoi' : '') + '"><div class="chot-giua"><b>' + ds.length + ' khách ở ngày mai · đã hỏi ' + (ds.length - chua.length) + '/' + ds.length + '</b><span>' +
       (chua.length ? 'Chưa hỏi: ' + esc(chua.map((k) => k.ten).join(', ')) + ' · ' : '') + 'giờ spa, món ăn, đồ uống, có ra ngoài không</span></div>' +
       '<button type="button" class="nut-chot-vh' + (chua.length ? '' : ' phu') + '" data-hoi-lich="' + mai + '">' + (chua.length ? 'Hỏi lịch' : 'Xem') + '</button></div></section>';
   }
