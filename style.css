@@ -914,3 +914,17 @@ body.co-sheet { overflow: hidden; }
 .kt-the > div { flex: 1; }
 .kt-tron { width: 36px; height: 36px; border-radius: 50%; margin: 0; flex: none; }
 @keyframes kt-chay { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Dọn phòng hôm nay (app Quản lý) */
+.dp-dem { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--mo); white-space: nowrap; }
+.dp-ds { background: var(--the); border-radius: 18px; padding: 2px 16px; margin-bottom: 8px; }
+.dp-dong { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: .5px solid var(--vien); }
+.dp-dong:last-child { border-bottom: 0; }
+.dp-phong { flex: none; width: 58px; font-size: 13px; font-weight: 700; color: var(--mo); line-height: 1.25; }
+.dp-giua { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dp-giua b { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.dp-giua span { font-size: 13px; color: var(--mo); }
+.dp-giua i { font-style: normal; color: var(--gap); font-weight: 600; }
+.dp-dong em { flex: none; font-style: normal; font-size: 12.5px; font-weight: 600; padding: 4px 9px; border-radius: 8px; background: var(--xam-nhat); color: var(--mo); text-align: center; max-width: 96px; line-height: 1.25; }
+.dp-dong.ok em { background: color-mix(in srgb, #34c759 16%, transparent); color: color-mix(in srgb, #34c759 70%, var(--chu)); }
+.dp-dong.vua em { background: color-mix(in srgb, #ff9f0a 18%, transparent); color: color-mix(in srgb, #ff9f0a 60%, var(--chu)); }
+.dp-dong.gap em { background: color-mix(in srgb, var(--gap) 14%, transparent); color: var(--gap); }
