@@ -225,7 +225,9 @@
     const now = new Date();
     const ngoai = chung(x.team);
     const quaGio = !ngoai && !daLam && !huy && x.ngay === homNay() && x.gio && (+p[0] * 60 + +p[1]) < now.getHours() * 60 + now.getMinutes() - 15;
-    const luuY = luuYCho(x.ma, x.team === 'le_tan' ? 'le_tan' : x.team);
+    const canh = !ngoai && !huy && (x.team === 'bep' || x.team === 'spa') ? L.canhBaoKhach(thongTin(x.ma), x.team) : [];
+    // Dòng đã lên nhãn đỏ thì không lặp lại trong khung lưu ý.
+    const luuY = luuYCho(x.ma, x.team === 'le_tan' ? 'le_tan' : x.team).split('\n').filter((d) => !canh.some((c) => d.includes(c))).join('\n');
     const doi = moiDoi(x);
     const duocDanh = cuaToi(x) && !huy;
     const vang = trungVang[x.id];
@@ -234,6 +236,7 @@
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</div><div class="noi">' +
       '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
       (coTenKhach ? '<div class="ten-khach">' + esc(x.khach) + ((parseInt(x.pax, 10) || 1) > 1 ? '<small> · ' + esc(x.pax) + ' khách</small>' : '') + '</div>' : '') +
+      canh.map((c) => '<div class="canh-bao-khach"><b aria-hidden="true">!</b>' + esc(c) + '</div>').join('') +
       ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio) ? '<div class="chips">' + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · giáo viên phụ trách' : '') + '</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
       (doi ? '<div class="doi-moi">↻ Mới đổi: ' + esc(x.thayDoi) + '</div>' : '') +

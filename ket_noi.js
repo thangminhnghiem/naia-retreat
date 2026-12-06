@@ -196,6 +196,21 @@
     return tt.split('\n').filter((d) => { const m = MAU_REMARK.exec(d.trim()); return m ? teamRemark(m[1]) === team : loc.test(d); }).join('\n');
   }
 
+  // Cảnh báo nổi bật (nhãn đỏ) trên thẻ việc Bếp / Spa: dị ứng, ăn kiêng, sức khoẻ cần chú ý.
+  // Lấy từ thông tin khách (bỏ Remark của team khác), mỗi dòng khớp từ khoá → 1 nhãn.
+  const NGUY_CO = {
+    bep: /dị ứng|allerg|chay|vegan|vegetarian|gluten|lactose|không ăn|kiêng|tiểu đường|diabet|hải sản|seafood|đậu phộng|peanut|halal/i,
+    spa: /dị ứng|allerg|bầu|mang thai|pregnan|huyết áp|tim mạch|bệnh tim|tiểu đường|diabet|đau|chấn thương|phẫu thuật|injur|surgery|nhạy cảm|sensitive|thoát vị|tĩnh mạch/i,
+  };
+  function canhBaoKhach(tt, team) {
+    const re = NGUY_CO[team];
+    if (!re || !tt) return [];
+    return String(tt).split('\n').map((d) => d.trim()).filter((d) => {
+      const m = MAU_REMARK.exec(d);
+      return (!m || !m[1] || teamRemark(m[1]) === team) && re.test(d);
+    }).map((d) => d.replace(MAU_REMARK, '').replace(/^(ăn uống|ăn|diet|sức khoẻ|sức khỏe|health|yêu cầu)\s*:\s*/i, '')).slice(0, 3);
+  }
+
   // Lịch mẫu theo số đêm (dùng khi booking chưa có itinerary).
   const R = (gio, hd) => ({ gio, hd });
   const NGAY_DAU = [R('14:00', 'Check-in & welcome tea'), R('15:30', 'Herbal foot bath'), R('17:00', 'Yoga class'), R('18:30', 'Dinner')];
@@ -606,7 +621,7 @@
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo };
-  window.NaiaLich = { viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 
 // Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.

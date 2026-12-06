@@ -203,3 +203,8 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .chot-dong.can .chot-giua b::after { content: " · chưa chốt"; color: var(--gap); font-size: 13px; font-weight: 600; }
 .nut-chot-vh { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; font: inherit; font-size: 14px; font-weight: 650; background: var(--chinh); color: var(--chu-tren-chinh); cursor: pointer; }
 .nut-chot-vh.phu { background: var(--xam-nhat); color: var(--chu); }
+
+/* ===== Nhãn đỏ dị ứng / sức khoẻ trên thẻ Bếp, Spa (06/12) ===== */
+.canh-bao-khach { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; font-size: 14.5px; font-weight: 650; line-height: 1.3;
+  background: color-mix(in srgb, var(--gap, #ff3b30) 13%, transparent); color: color-mix(in srgb, var(--gap, #ff3b30) 85%, var(--chu)); }
+.canh-bao-khach b { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--gap, #ff3b30); color: #fff; font-size: 12px; }
