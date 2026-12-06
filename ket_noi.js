@@ -9,6 +9,13 @@
   const KHOA_DEMO = 'naia_demo_itin';
   const KHOA_DEMO_LICH = 'naia_demo_lich';
   const KHOA_DEMO_XE = 'naia_demo_xe';
+  const KHOA_DEMO_NHAC = 'naia_demo_nhac_dp', NHAC_CACH_PHUT = 10;   // nhắc dọn phòng: cách nhau ít nhất 10 phút / phòng
+  function nhacDemo() {
+    let k = {}; try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_NHAC) || '{}'); } catch (e) { k = {}; }
+    return k.ngay === homNay() ? k.ds || {} : {};
+  }
+  // "HH:MM" hôm nay → số phút so với bây giờ (âm = đã qua)
+  function phutTu(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); const n = new Date(); return h * 60 + m - (n.getHours() * 60 + n.getMinutes()); }
 
   // ---------- Team vận hành ----------
   // Thứ tự xét: Spa → Yoga → Bếp. Không khớp từ khoá nào → Lễ tân.
@@ -135,7 +142,8 @@
       kq.push({ id, loai, ngay: d, ma: b.ma, khach: b.ten, phong: b.phong || '', pax: b.pax || '',
         gio: loai === 'o' ? s.gio || '' : loai === 'ra' ? GIO_CHECK_OUT : GIO_CHECK_IN,
         can: loai === 'o' ? s.can || '' : 'Cần dọn', hoiBoi: s.hoiBoi || '', hoiLuc: s.hoiLuc || '',
-        xong: s.tt === 'Đã dọn', xongLuc: s.xongLuc || '', nguoi: s.nguoi || '', ghiChu: s.ghiChu || '', xeDi: xe ? xe.gio : '' });
+        xong: s.tt === 'Đã dọn', xongLuc: s.xongLuc || '', nguoi: s.nguoi || '', ghiChu: s.ghiChu || '', xeDi: xe ? xe.gio : '',
+        kiem: loai === 'o' ? '' : s.kiem || '', kiemLuc: s.kiemLuc || '', kiemBoi: s.kiemBoi || '' });
     });
     // Cùng phòng: khách trả phòng + khách mới đến trong ngày → dọn gấp.
     kq.forEach((x) => {
@@ -187,6 +195,21 @@
     if (team === 'le_tan') return tt;
     const loc = team === 'bep' ? /^(ăn|diet|dị ứng)/i : /^(sức khoẻ|sức khỏe|health)/i;
     return tt.split('\n').filter((d) => { const m = MAU_REMARK.exec(d.trim()); return m ? teamRemark(m[1]) === team : loc.test(d); }).join('\n');
+  }
+
+  // Cảnh báo nổi bật (nhãn đỏ) trên thẻ việc Bếp / Spa: dị ứng, ăn kiêng, sức khoẻ cần chú ý.
+  // Lấy từ thông tin khách (bỏ Remark của team khác), mỗi dòng khớp từ khoá → 1 nhãn.
+  const NGUY_CO = {
+    bep: /dị ứng|allerg|chay|vegan|vegetarian|gluten|lactose|không ăn|kiêng|tiểu đường|diabet|hải sản|seafood|đậu phộng|peanut|halal/i,
+    spa: /dị ứng|allerg|bầu|mang thai|pregnan|huyết áp|tim mạch|bệnh tim|tiểu đường|diabet|đau|chấn thương|phẫu thuật|injur|surgery|nhạy cảm|sensitive|thoát vị|tĩnh mạch/i,
+  };
+  function canhBaoKhach(tt, team) {
+    const re = NGUY_CO[team];
+    if (!re || !tt) return [];
+    return String(tt).split('\n').map((d) => d.trim()).filter((d) => {
+      const m = MAU_REMARK.exec(d);
+      return (!m || !m[1] || teamRemark(m[1]) === team) && re.test(d);
+    }).map((d) => d.replace(MAU_REMARK, '').replace(/^(ăn uống|ăn|diet|sức khoẻ|sức khỏe|health|yêu cầu)\s*:\s*/i, '')).slice(0, 3);
   }
 
   // Lịch mẫu theo số đêm (dùng khi booking chưa có itinerary).
@@ -402,7 +425,7 @@
       luuKhoLich(k);
       return { ok: true, capNhat: luc, dong: moi };
     }
-    if (a === 'docLich') return { ok: true, dong: k.dong.filter((x) => x.ma === lenh.ma) };
+    if (a === 'docLich') return { ok: true, dong: k.dong.filter((x) => x.ma === lenh.ma), binhLuan: (k.binhLuan || []).filter((x) => x.ma === lenh.ma) };
     if (a === 'suaLich') {
       const x = k.dong.find((d) => d.id === lenh.id);
       if (!x) return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };
@@ -437,7 +460,14 @@
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
       const booking = bookingDemo().filter((b) => b.vao && b.ra && b.ra >= tu && b.vao <= den && !/HUỶ/.test(b.ten))
         .map((b) => ({ ma: maBooking(b.vao, b.ten), ten: b.ten, phong: b.noiO, pax: b.pax, vao: b.vao, ra: b.ra }));
-      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), binhLuan: blDemo(tu, den),
+      const dem = {}, mai = congNgay(h, 1), itin = khoDemo();
+      k.dong.forEach((x) => { if (x.team !== 'khach') dem[x.ma] = (dem[x.ma] || 0) + 1; });
+      const chotLich = bookingDemo().filter((b) => b.vao && b.ra && b.vao <= mai && b.ra >= h && !/HUỶ/.test(b.ten)).map((b) => {
+        const ma = maBooking(b.vao, b.ten);
+        return { hang: b.hang, ma, ten: b.ten, pax: b.pax, vao: b.vao, ra: b.ra, retreat: b.retreat, noiO: b.noiO, ghiChu: b.ghiChu,
+          itin: itin[ma] ? { ma, capNhat: itin[ma].capNhat } : null, lich: dem[ma] || 0 };
+      });
+      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), binhLuan: blDemo(tu, den), chotLich,
         booking, donPhong: (k.donPhong || []).filter((x) => x.ngay >= tu && x.ngay <= den), dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
     }
     if (a === 'docNgay') {
@@ -478,7 +508,13 @@
       if (sua.can !== undefined) { x.can = sua.can; x.hoiBoi = sua.can ? lenh.nguoi || '' : ''; x.hoiLuc = sua.can ? bayGio() : ''; }
       if (sua.gio !== undefined) x.gio = sua.gio;
       if (sua.ghiChu !== undefined) x.ghiChu = sua.ghiChu;
-      if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio() : ''; x.nguoi = sua.xong ? lenh.nguoi || '' : ''; }
+      if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio() : ''; x.nguoi = sua.xong ? lenh.nguoi || '' : ''; x.kiem = ''; x.kiemLuc = ''; x.kiemBoi = ''; }
+      if (sua.kiem !== undefined) {
+        if (m[1] === 'o') return { ok: false, thongBao: 'Sai lựa chọn kiểm tra.' };
+        if (sua.kiem === 'Đạt' && !x.tt) return { ok: false, thongBao: 'Housekeeping chưa bấm Đã dọn phòng này.' };
+        x.kiem = sua.kiem; x.kiemLuc = sua.kiem ? bayGio() : ''; x.kiemBoi = sua.kiem ? lenh.nguoi || '' : '';
+        if (sua.kiem === 'Dọn lại') { x.tt = ''; x.xongLuc = ''; }
+      }
       luuKhoLich(k);
       return { ok: true, donPhong: x };
     }
@@ -506,9 +542,24 @@
         localStorage.setItem(KHOA_DEMO, JSON.stringify(kho));
         return { ok: true, capNhat: kho[bk.ma].capNhat };
       }
+      if (lenh.action === 'guiItin') {
+        const m = kho[lenh.ma];
+        if (!m) return { ok: false, thongBao: 'Chưa có itinerary của booking này. Tạo itinerary trước.' };
+        const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+        m.daGui = lenh.gui ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + (lenh.nguoi ? ' · ' + lenh.nguoi : '') : '';
+        localStorage.setItem(KHOA_DEMO, JSON.stringify(kho));
+        return { ok: true, daGui: m.daGui };
+      }
       if (lenh.action === 'docItin') {
         const m = kho[lenh.ma];
         return m ? { ok: true, capNhat: m.capNhat, duLieu: m.duLieu } : { ok: false, thongBao: 'Không tìm thấy itinerary.' };
+      }
+      if (lenh.action === 'nhacDonPhong') {   // DEMO: không gửi thông báo thật, chỉ ghi giờ đã nhắc
+        const k = nhacDemo(), id = (lenh.viec || {}).id || '', luc = bayGio().slice(-5);
+        if (k[id] && phutTu(k[id]) > -NHAC_CACH_PHUT) return { ok: false, thongBao: 'Vừa nhắc lúc ' + k[id] + '. Đợi ' + NHAC_CACH_PHUT + ' phút rồi nhắc lại.' };
+        k[id] = luc;
+        localStorage.setItem(KHOA_DEMO_NHAC, JSON.stringify({ ngay: homNay(), ds: k }));
+        return { ok: true, luc };
       }
       return demoXe(lenh) || demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
     }
@@ -532,7 +583,7 @@
     return ds.map((k) => {
       const ma = maBooking(k.vao, k.ten);
       const m = kho[ma];
-      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null, lich: dem[ma] || 0, viec: viec[ma] || [] });
+      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat, daGui: m.daGui || '' } : null, lich: dem[ma] || 0, viec: viec[ma] || [] });
     });
   }
 
@@ -576,8 +627,8 @@
     return Object.keys(m).map((k) => m[k][m[k].length - 1]).filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep');
   }
 
-  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo };
-  window.NaiaLich = { viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo };
+  window.NaiaLich = { canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 
 // Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.

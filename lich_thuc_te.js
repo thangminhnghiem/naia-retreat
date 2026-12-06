@@ -10,6 +10,8 @@
 
   let bk = null;        // booking (từ app lịch)
   let dong = [];        // các dòng lịch thực tế của booking
+  let blMap = {};       // id hoạt động → [bình luận]
+  let blMo = null;      // hoạt động đang mở hộp bình luận
   let banNhap = null;   // { hoatDong, thongTin, nguon } khi chưa chốt
   let dangSua = null;   // dòng đang sửa (null = thêm mới)
   let ngayThem = '';
@@ -41,6 +43,11 @@
     return ten;
   }
 
+  // App Quản lý mở để xem (chiXem): không chốt, không sửa — Lễ tân làm trên app Vận hành.
+  const chiXem = () => !!(bk && bk.chiXem);
+  // Mở từ app Vận hành (Lễ tân) → dùng PIN Vận hành.
+  function goi(lenh) { return K.goi(bk && bk.khoaPin ? Object.assign({}, lenh, { khoaPin: bk.khoaPin }) : lenh); }
+
   function baoLoi(chu) { $('#bao-loi').textContent = chu; $('#bao-loi').hidden = !chu; }
 
   // ---------- Tải ----------
@@ -48,10 +55,11 @@
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay'); baoLoi('');
     try {
-      const kq = await K.goi({ action: 'docLich', ma: bk.ma });
+      const kq = await goi({ action: 'docLich', ma: bk.ma });
       if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
       dong = kq.dong || [];
-      if (!dong.length) await taoBanNhap();
+      blMap = L.blTheoViec(kq.binhLuan || []);
+      if (!dong.length && !chiXem()) await taoBanNhap();
       ve();
     } catch (e) {
       baoLoi('Không tải được: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)'));
@@ -61,7 +69,7 @@
   // Chưa chốt: lấy itinerary đã lưu, không có thì dùng lịch mẫu.
   async function taoBanNhap() {
     if (bk.itin) {
-      const kq = await K.goi({ action: 'docItin', ma: bk.itin.ma || bk.ma, hang: bk.hang, vao: bk.vao });
+      const kq = await goi({ action: 'docItin', ma: bk.itin.ma || bk.ma, hang: bk.hang, vao: bk.vao });
       if (kq.ok) {
         try {
           const st = JSON.parse(kq.duLieu);
@@ -92,6 +100,7 @@
   }
 
   function veChuaChot() {
+    if (chiXem()) return '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3><p class="chu-mo">Lễ tân chốt lịch trên app <b>Naia Vận hành</b>. Chốt xong, lịch hiện ở đây (chỉ xem).</p></div>';
     const m = nhomTheoNgay(banNhap.hoatDong);
     let h = '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3>' +
       '<p>Bấm <b>Chốt lịch</b> khi khách check-in. Lịch dưới đây (lấy từ <b>' + esc(banNhap.nguon) + '</b>) sẽ được chép thành lịch thực tế ' +
@@ -113,35 +122,39 @@
     const tt = dong.find((x) => x.team === 'khach');
     const m = nhomTheoNgay(dong.filter((x) => x.team !== 'khach'));
     const soXong = dong.filter((x) => x.tt === 'Đã làm').length, soHuy = dong.filter((x) => x.tt === 'Huỷ').length;
-    let h = '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
+    const cx = chiXem();
+    let h = cx ? '<div class="o-khung"><h3>Lịch đã chốt · chỉ xem</h3><p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
+      '. Bấm vào hoạt động để <b>bình luận</b> cho team (Spa / Bếp / Lễ tân nhận thông báo). Muốn dời giờ, thêm hay huỷ: nhắn Lễ tân sửa trên app Naia Vận hành.</p></div>' : '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
       '<p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
       '. Bấm vào hoạt động để dời giờ, đổi, huỷ hoặc ghi chú. Team vận hành thấy ngay khi tải lại app.</p>' +
       '<p class="chu-mo">Người sửa: <b>' + esc(layTen(false) || '(chưa ghi tên)') + '</b> <button class="nut-lien" id="doi-ten">đổi</button></p></div>';
     h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' +
       (tt && tt.ghiChu ? esc(tt.ghiChu) : '<span class="chu-mo">Chưa có (ăn uống, sức khoẻ, yêu cầu…)</span>') + '</div>' +
-      (tt ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
+      (tt && !cx ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
     const trung = L.trungGioVang(dong);
     const soTrung = Object.keys(trung).length;
     if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 12px">' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
     cacNgay().forEach((d, i) => {
-      h += dauNgay(d, i + 1, true);
-      (m[d] || []).forEach((x) => { h += dongHd(x, true, trung); });
+      h += dauNgay(d, i + 1, !cx);
+      (m[d] || []).forEach((x) => { h += dongHd(x, !cx, trung, cx); });
       if (!m[d]) h += '<p class="trong">Chưa có hoạt động.</p>';
     });
+    if (cx) return h;
     h += '<div class="o-khung" style="margin-top:20px"><h3>Chốt lại từ đầu</h3><p class="chu-mo">Xoá lịch thực tế hiện tại (cả trạng thái "Đã làm") và chép lại từ itinerary đã lưu. Chỉ dùng khi lịch sai nhiều.</p>' +
       '<button class="nut-phu nguy" id="nut-chot-lai">Chốt lại từ itinerary</button></div>';
     return h;
   }
 
-  function dongHd(x, bam, trung) {
+  function dongHd(x, bam, trung, binhLuan) {
     const lop = (x.tt === 'Huỷ' ? ' huy' : x.tt === 'Đã làm' ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
-    const the = bam ? 'button' : 'div';
-    return '<' + the + ' class="hd' + lop + '"' + (bam ? ' data-sua="' + esc(x.id) + '"' : '') + '>' +
+    const the = bam || binhLuan ? 'button' : 'div', soBl = (blMap[x.id] || []).length;
+    return '<' + the + ' class="hd' + lop + '"' + (bam ? ' data-sua="' + esc(x.id) + '"' : binhLuan ? ' data-bl-hd="' + esc(x.id) + '"' : '') + '>' +
       '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi"><span class="ten-hd">' + esc(x.hd) + '</span>' +
       '<span class="phu-hd">' + chipTeam(x.team) +
       (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
-      (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') + '</span>' +
+      (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') +
+      (soBl ? '<span class="chip bl-dem">💬 ' + soBl + '</span>' : binhLuan ? '<span class="chip bl-dem nhat">💬 Bình luận</span>' : '') + '</span>' +
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
       (x.lieuTrinh ? '<span class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</span>' : '') +
@@ -155,6 +168,7 @@
   // ---------- Bấm ----------
   $('#noi-dung').addEventListener('click', async (e) => {
     const t = e.target;
+    if (chiXem()) { const b = t.closest('[data-bl-hd]'); if (b) moBl(dong.find((x) => x.id === b.dataset.blHd)); return; }
     if (t.id === 'nut-chot') return chot(false, t);
     if (t.id === 'nut-chot-lai') {
       if (!confirm('Xoá lịch thực tế hiện tại của ' + bk.ten + ' (cả trạng thái "Đã làm") và chốt lại từ itinerary?')) return;
@@ -169,6 +183,50 @@
     if (sua) moHop(dong.find((x) => x.id === sua.dataset.sua));
   });
 
+  // ---------- Bình luận (app Quản lý, chế độ chỉ xem) ----------
+  function moBl(x) {
+    if (!x) return;
+    blMo = x;
+    let hop = $('#hop-bl');
+    if (!hop) {
+      document.body.insertAdjacentHTML('beforeend', '<dialog id="hop-bl" class="hop"><form method="dialog"><h3 id="bl-tieu"></h3><p id="bl-phu" class="chu-mo"></p>' +
+        '<div id="bl-ds" class="bl-ds"></div><label class="truong">Bình luận cho team<textarea id="bl-noi-dung" maxlength="500" placeholder="VD: Khách muốn dời massage sang 16:30, Spa xem được không?"></textarea></label>' +
+        '<p class="chu-mo">Không ghi số điện thoại, email.</p><p id="bl-loi" class="loi-hop" role="alert"></p>' +
+        '<button type="button" class="nut-chinh" id="bl-gui" style="width:100%">Gửi bình luận</button>' +
+        '<div class="hang-nut"><button type="button" class="nut-phu" id="bl-dong">Đóng</button></div></form></dialog>');
+      hop = $('#hop-bl');
+      $('#bl-dong').addEventListener('click', () => hop.close());
+      hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });
+      $('#bl-gui').addEventListener('click', guiBl);
+    }
+    const t = L.thongTinTeam(x.team);
+    $('#bl-tieu').textContent = (x.gio ? x.gio + ' · ' : '') + x.hd;
+    $('#bl-phu').textContent = tenNgay(x.ngay) + ' · team ' + t.ten + ' nhận thông báo (Lễ tân cũng thấy)';
+    veBlDs();
+    $('#bl-noi-dung').value = ''; $('#bl-loi').textContent = '';
+    hop.showModal();
+  }
+  function veBlDs() {
+    const ds = blMap[blMo.id] || [];
+    $('#bl-ds').innerHTML = ds.length ? ds.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
+      esc(L.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(String(b.luc || '').replace(/^(\d{2}\/\d{2})\/\d{4}/, '$1')) + '</div>' + esc(b.noiDung) + '</div>').join('') : '<p class="chu-mo">Chưa có bình luận.</p>';
+  }
+  async function guiBl() {
+    const noiDung = $('#bl-noi-dung').value.trim();
+    if (!noiDung) { $('#bl-loi').textContent = 'Chưa ghi nội dung.'; return; }
+    const nguoi = layTen(true);
+    if (!nguoi) return;
+    const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
+    try {
+      const kq = await goi({ action: 'binhLuan', idViec: blMo.id, noiDung, nguoi });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không gửi được.');
+      (blMap[blMo.id] = blMap[blMo.id] || []).push(kq.binhLuan);
+      $('#bl-noi-dung').value = ''; $('#bl-loi').textContent = '';
+      veBlDs(); ve();
+    } catch (loi) { $('#bl-loi').textContent = 'Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'); }
+    nut.disabled = false; nut.textContent = 'Gửi bình luận';
+  }
+
   async function chot(ghiDe, nut) {
     const o = $('#o-ten');
     if (o && o.value.trim()) localStorage.setItem(KHOA_TEN, o.value.trim().slice(0, 40));
@@ -176,7 +234,7 @@
     if (!nguoi) { alert('Hãy ghi tên bạn trước khi chốt lịch.'); return; }
     nut.disabled = true; nut.textContent = 'Đang chốt…';
     try {
-      const kq = await K.goi({ action: 'chotLich', ghiDe, nguoi, thongTin: banNhap.thongTin, hoatDong: banNhap.hoatDong,
+      const kq = await goi({ action: 'chotLich', ghiDe, nguoi, thongTin: banNhap.thongTin, hoatDong: banNhap.hoatDong,
         booking: { ma: bk.ma, ten: bk.ten, phong: bk.noiO, pax: bk.pax } });
       if (!kq.ok && kq.loi === 'da_chot') { await tai(); alert('Booking này đã được người khác chốt lịch. Đã tải lịch hiện tại.'); return; }
       if (!kq.ok) throw new Error(kq.thongBao || 'Không chốt được.');
@@ -234,7 +292,7 @@
     const chu = nut.textContent;
     nut.disabled = true; nut.textContent = 'Đang lưu…'; $('#loi-hop').textContent = '';
     try {
-      const kq = await K.goi(Object.assign({ nguoi }, lenh));
+      const kq = await goi(Object.assign({ nguoi }, lenh));
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
       const i = dong.findIndex((x) => x.id === kq.dong.id);
       if (i >= 0) dong[i] = kq.dong; else dong.push(kq.dong);
@@ -291,11 +349,11 @@
   if (sessionStorage.getItem('naia-lich-ve') === 'ngay.html') { const a = $('.quay-lai'); a.href = 'ngay.html'; a.textContent = '← Lịch theo ngày'; }
   try { bk = JSON.parse(sessionStorage.getItem('naia-lich-mo') || 'null'); } catch (e) { bk = null; }
   if (!bk || !bk.ma || !bk.vao) {
-    $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> / <b>Sửa lịch thực tế</b> trên thẻ khách trong app lịch.</p>';
+    $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> trong app Naia Vận hành (Lễ tân).</p>';
     $('#nut-tai').hidden = true;
     return;
   }
   $('#tieu-de').textContent = bk.ten;
   tai();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(location.pathname.includes('/van-hanh/') ? '../sw.js' : 'sw.js').catch(() => {});
 })();

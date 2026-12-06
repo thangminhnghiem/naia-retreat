@@ -981,3 +981,19 @@ body.co-sheet { overflow: hidden; }
   box-shadow: inset 0 1px 0 var(--kinh-sang), 0 4px 14px rgba(0,0,0,.08) !important;
 }
 @media (prefers-reduced-motion: reduce) { .thanh-duoi.icon button { transition: none; } .thanh-duoi.icon button:active { transform: none; } }
+
+/* ===== Nhắc dọn phòng (06/12) ===== */
+.dp-phai { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dp-nhac { border: 0; border-radius: 999px; padding: 6px 12px; min-height: 32px; font: inherit; font-size: 13px; font-weight: 650; background: var(--chinh); color: var(--chu-tren-chinh); cursor: pointer; }
+.dp-nhac:disabled { opacity: .55; }
+.dp-da-nhac { font-size: 12px; color: var(--mo); margin-top: 2px; }
+.dp-ghi { font-size: 12.5px; color: var(--mo); margin: 0 4px 10px; }
+.dp-nhac.lai { background: var(--chinh-nhat); color: var(--chinh); }
+
+/* ===== Hạn gửi itinerary (06/12) ===== */
+.itin-han { font-size: 12.5px; color: var(--mo); margin: -2px 0 8px; }
+.itin-han.den-han { color: var(--gap); font-weight: 600; }
+.itin.gui.da span { color: color-mix(in srgb, #34c759 70%, var(--chu)); font-weight: 600; }
+.nut-itin.phu { background: var(--xam-nhat) !important; color: var(--mo) !important; }
+.chip.bl-dem { background: var(--chinh-nhat); color: var(--chinh); }
+.chip.bl-dem.nhat { background: transparent; color: var(--mo); padding-left: 0; }
