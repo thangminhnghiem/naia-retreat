@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v71`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v72`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026
@@ -39,7 +39,7 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 **Đưa đón (04/12, Code.gs đổi):** tab "Đưa đón" (`luuXe_` QL, `xongXe_` cả 2 PIN); `xuLy_` + `docVanHanh_` gửi kèm `duaDon`.
 Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Tổng quan · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
 
-**Máy tính Mac / PC (06/12, naia-v70):** cài như app (PWA): Safari Mac File → Add to Dock; Chrome / Edge "Install". manifest có `id: "./"` + `display_override`. Tự co giãn: ≥900px thanh dưới thành thanh bên trái (rộng 204px, `body:has(.thanh-duoi)` padding-left 236px, nội dung giữa tối đa 860px, ≥1280px 960px; ô Owner 4 cột); 600–899px nội dung giữa tối đa 720px; <600px như điện thoại. Lưu ý: `nav.thanh-duoi.icon[hidden]{display:none!important}` (không thì `#nav-chu` ẩn vẫn hiện và chặn bấm). Khối CSS "DESKTOP" cuối style.css.
+**Máy tính Mac / PC (06/12, naia-v70):** cài như app (PWA): Safari Mac File → Add to Dock; Chrome / Edge "Install". manifest `id` phải là đường dẫn tuyệt đối riêng (`/naia-retreat/quan-ly/`, `/naia-retreat/van-hanh/`): `id` tính theo gốc domain, nên `"./"` ở 2 app = cùng 1 id `https://thangminhnghiem.github.io/` → Chrome coi là 1 app (lỗi naia-v70–71, sửa naia-v72); có `display_override`. Tự co giãn: ≥900px thanh dưới thành thanh bên trái (rộng 204px, `body:has(.thanh-duoi)` padding-left 236px, nội dung giữa tối đa 860px, ≥1280px 960px; ô Owner 4 cột); 600–899px nội dung giữa tối đa 720px; <600px như điện thoại. Lưu ý: `nav.thanh-duoi.icon[hidden]{display:none!important}` (không thì `#nav-chu` ẩn vẫn hiện và chặn bấm). Khối CSS "DESKTOP" cuối style.css.
 
 **Owner Today gộp Retreat (06/12, naia-v67):** thanh dưới Owner còn Today · Lịch · Bình luận · Báo cáo (Today mang icon logo Naia). `veChu` = vòng tiến độ + 4 ô + "Retreat đang chạy" (`#ds-rt`, cần để ý lên đầu, "Đang ổn" bên dưới). `data-chu-di="chu-rt"` = cuộn tới `#ds-rt`; `?man=chu-rt` tự về `chu`. `veChuRetreat` không còn dùng trong thanh dưới. **naia-v68:** thêm 2 khối gọn (`details.gon-chu`, 1 dòng tóm tắt, bấm mở): "Team hôm nay" (`khungTeamChu`: Spa/Bếp/Lễ tân x/y + trễ, Housekeeping theo phòng: chưa dọn / đổi khách gấp / chờ kiểm / dọn lại) và "7 ngày tới" (`khung7Ngay`: khách đến, chưa xếp phòng, itinerary đến hạn chưa gửi); lọc nhanh danh sách retreat (`chuLoc`, `data-chu-loc`: Tất cả / Cần để ý / Check-in / Check-out).
 
