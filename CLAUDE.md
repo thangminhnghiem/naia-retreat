@@ -1,6 +1,6 @@
 # CLAUDE.md — Naia 4D Retreat (ghi chú bàn giao cho Claude)
 
-> Cập nhật 04/12/2026. Repo PUBLIC: không commit dữ liệu khách thật, ID Sheet, URL `/exec`, khoá hay mật khẩu nào ngoài `config.js` (URL + firebaseConfig công khai được).
+> Cập nhật 06/12/2026. Repo PUBLIC: không commit dữ liệu khách thật, ID Sheet, URL `/exec`, khoá hay mật khẩu nào ngoài `config.js` (URL + firebaseConfig công khai được).
 
 ## Người dùng và cách làm việc
 - Trả lời **tiếng Việt**, hướng dẫn từng bước (người dùng chưa biết code).
@@ -12,7 +12,7 @@
 PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/Code.gs`) có PIN.
 - App **Quản lý** (gốc `/`, màu cam san hô): sales + lễ tân. Màn Tổng quan (id `sap-toi`), Lịch tháng, Phòng, Itinerary, Tìm,
   **Báo cáo tháng** (nút 📊), **Lịch thực tế** (`lich.html` + `lich_thuc_te.js`: Chốt lịch, sửa, thêm, "Khách ra ngoài").
-- App **Vận hành** (`van-hanh/`, xanh ngọc): team Spa / Bếp / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
+- App **Vận hành** (`van-hanh/`, xanh ngọc): team Spa / Bếp / Housekeeping / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
   Spa / Bếp chỉ thấy việc team mình (`hienCho`; "Khách ra ngoài" chỉ Lễ tân thấy + nhận thông báo). Thẻ việc: tên khách to, không phòng, món/uống to, "Đã làm" = nút tròn ✓ (`.nut-tick`) + 💬 (`.nut-bl-tron`) ở cột phải. Remark chia team: dòng `Remark Spa|Bếp|Lễ tân: …` trong thông tin khách (`NaiaLich.remarkTheoTeam/tachRemark/ghepRemark/luuYTeam`, ket_noi.js; 3 ô `#f-rm-*` ở lich.html); team chỉ thấy Remark của mình, Lễ tân thấy hết. Khung vàng `.remark` (`veLuuY`).
 - **Housekeeping** (team `hk`, 04/12, Code.gs đổi): việc dọn phòng KHÔNG lưu sẵn, tính từ booking (`NaiaLich.viecDonPhong`: `ra` sau check-out, `vao` trước check-in, `o` trong kỳ ở cần Lễ tân hỏi khách); `docVanHanh_` gửi `booking` (`docBookingVh_`, không remark/tiền) + `donPhong` (tab "Dọn phòng", ID `loai|ma|ngay`); lệnh `donPhong_` (cả 2 PIN). Thông báo HK khi lễ tân chọn "Cần dọn" (`TB_DP_MOC`). Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
@@ -21,7 +21,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v42`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
-## Trạng thái 04/12/2026
+## Trạng thái 06/12/2026
 Mọi thứ mới thử ở DEMO. **Chờ người dùng:**
 1. Dán `apps_script/Code.gs` vào Sheet GỐC (Extensions → Apps Script), chạy `datPin` + `datPinVanHanh` + `datPinChu` (3 PIN khác nhau),
    Deploy → Web app (Execute as: Me, Who has access: Anyone) → gửi URL `/exec`.
