@@ -1017,3 +1017,30 @@ body.co-sheet { overflow: hidden; }
 .dp-dong.doi-khach .dp-doi span { font-size: 14px; color: var(--chu); }
 .dp-dong.doi-khach .dp-doi small { font-size: 12px; color: var(--mo); }
 .dp-giua i.dp-gap { font-size: 12px; padding: 1px 7px; border-radius: 6px; margin-left: 4px; background: color-mix(in srgb, var(--gap) 14%, transparent); vertical-align: 1px; }
+
+/* ===== Owner: Today gộp Retreat (06/12) ===== */
+.dem-de-y { font-size: 13px; font-weight: 650; color: var(--gap); }
+.nhom-phu { font-size: 15px; font-weight: 650; color: var(--mo); margin: 18px 4px 8px; }
+#ds-rt { scroll-margin-top: 90px; }
+/* Owner Today: khối gọn (1 dòng tóm tắt, bấm mở) + lọc nhanh (06/12) */
+.gon-chu { background: var(--the); border-radius: 18px; margin-bottom: 10px; }
+.gon-chu > summary { list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 13px 16px; cursor: pointer; }
+.gon-chu > summary::-webkit-details-marker { display: none; }
+.gon-chu > summary b { flex: none; font-size: 15.5px; font-weight: 650; }
+.gon-chu > summary span { flex: 1; min-width: 0; font-size: 13px; color: var(--mo); text-align: right; }
+.gon-chu > summary::after { content: "›"; color: var(--mo); font-size: 18px; transition: transform .2s; }
+.gon-chu[open] > summary::after { transform: rotate(90deg); }
+.gon-chu em { font-style: normal; color: var(--gap); font-weight: 600; }
+.gon-chu em.vua { color: color-mix(in srgb, #ff9f0a 70%, var(--chu)); }
+.team-chu, .tuan-chu { padding: 0 16px 12px; }
+.team-dong { padding: 8px 0; border-top: .5px solid var(--vien); }
+.team-dau { display: flex; justify-content: space-between; font-size: 14px; }
+.team-dau span { color: var(--mo); font-variant-numeric: tabular-nums; }
+.team-dong .tien-do-chu { margin-top: 6px; }
+.team-dong small { display: block; font-size: 12.5px; color: var(--mo); margin-top: 4px; }
+.tuan-dong { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: .5px solid var(--vien); }
+.tuan-dong > b { min-width: 26px; font-size: 20px; font-variant-numeric: tabular-nums; }
+.tuan-dong.gap > b { color: var(--gap); } .tuan-dong.vua > b { color: color-mix(in srgb, #ff9f0a 70%, var(--chu)); } .tuan-dong.ok > b { color: var(--mo); }
+.tuan-dong span { display: block; font-size: 14px; } .tuan-dong small { display: block; font-size: 12.5px; color: var(--mo); margin-top: 2px; }
+.loc-rt { margin-top: -2px; }
+.team-dong .tien-do-chu { display: block; }
