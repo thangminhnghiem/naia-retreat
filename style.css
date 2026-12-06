@@ -997,3 +997,6 @@ body.co-sheet { overflow: hidden; }
 .nut-itin.phu { background: var(--xam-nhat) !important; color: var(--mo) !important; }
 .chip.bl-dem { background: var(--chinh-nhat); color: var(--chinh); }
 .chip.bl-dem.nhat { background: transparent; color: var(--mo); padding-left: 0; }
+
+/* 06/12: Owner Today còn 4 ô (bỏ ô "việc quá giờ", vòng tròn đã ghi) → lưới 2×2 */
+.luoi-chu > .o-chu, .luoi-chu > .o-chu:nth-child(-n+2) { grid-column: span 3; }

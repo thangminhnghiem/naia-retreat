@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v63`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v64`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026
@@ -38,6 +38,8 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 
 **Đưa đón (04/12, Code.gs đổi):** tab "Đưa đón" (`luuXe_` QL, `xongXe_` cả 2 PIN); `xuLy_` + `docVanHanh_` gửi kèm `duaDon`.
 Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Tổng quan · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
+
+**Bỏ trùng (06/12, naia-v64):** bỏ "Tìm booking" trong Thêm (đã có kính lúp), bỏ ô "việc quá giờ" ở Owner Today (vòng tròn đã ghi), bỏ tin Zalo cho Bếp/Spa/Lễ tân ở Theo ngày. **Hỏi lịch ngày mai chuyển sang app Vận hành (Lễ tân):** mục "Hỏi lịch ngày mai" (`oHoiLich`, `data-hoi-lich`) mở `van-hanh/ngay.html` (dùng chung `lich_ngay.js`, sessionStorage `naia-ds-ngay` có `khoaPin`; Code.gs `docNgay/xacNhanNgay` dùng được PIN VH). `ngay.html` của app Quản lý = chỉ xem + bình luận (`laVh()` false: không sửa, không "Đã hỏi").
 
 **Lịch theo ngày (04/12, Code.gs đổi):** `ngay.html` + `lich_ngay.js`: mọi khách trong 1 ngày (mặc định mai), lễ tân hỏi lịch từ hôm trước,
 bấm "Đã hỏi khách" (`xacNhanNgay_` → tab "Xác nhận lịch"; `docNgay_`), tin Zalo cho Bếp/Spa/Lễ tân. Tab Lịch thực tế thêm cột 17–19
