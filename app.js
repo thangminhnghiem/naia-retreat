@@ -982,12 +982,58 @@
       o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
       o(blChua.length, 'bình luận chưa xem', blChua.length ? 'vua' : 'ok', 'chu-bl') +
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
-    // 06/12: gộp màn Retreat vào Today. Retreat cần để ý lên đầu, rồi các retreat ổn.
-    const the = chay.map((k) => theRtChu(k, n)), can = the.filter((x) => x.van), on = the.filter((x) => !x.van);
-    h += '<div class="dau-nhom" id="ds-rt"><h2 class="nhom">Retreat đang chạy (' + chay.length + ')</h2>' + (can.length ? '<span class="dem-de-y">' + can.length + ' cần để ý</span>' : '') + '</div>';
+    h += khungTeamChu(n) + khung7Ngay();
+    // 06/12: gộp màn Retreat vào Today. Retreat cần để ý lên đầu, rồi các retreat ổn. Lọc nhanh: chuLoc.
+    const cac = chay.map((k) => Object.assign(theRtChu(k, n), { k }));
+    const LOC = [['tat-ca', 'Tất cả', () => true], ['de-y', 'Cần để ý', (x) => x.van], ['vao', 'Check-in', (x) => x.k.vao === hn], ['ra', 'Check-out', (x) => x.k.ra === hn]];
+    const loc = LOC.find((l) => l[0] === chuLoc) || LOC[0];
+    const the = cac.filter(loc[2]), can = the.filter((x) => x.van), on = the.filter((x) => !x.van);
+    h += '<div class="dau-nhom" id="ds-rt"><h2 class="nhom">Retreat đang chạy (' + chay.length + ')</h2>' + (cac.some((x) => x.van) ? '<span class="dem-de-y">' + cac.filter((x) => x.van).length + ' cần để ý</span>' : '') + '</div>';
     if (!chay.length) return h + '<p class="trong">Hôm nay không có khách.</p>';
-    if (!can.length) h += '<p class="bao bao-ok" style="margin:0 0 12px">✓ Mọi việc hôm nay đang ổn.</p>';
+    h += '<div class="loc-bl loc-rt">' + LOC.map((l) => '<button data-chu-loc="' + l[0] + '"' + (l === loc ? ' class="chon"' : '') + '>' + l[1] + ' (' + cac.filter(l[2]).length + ')</button>').join('') + '</div>';
+    if (!the.length) return h + '<p class="trong">Không có retreat nào.</p>';
+    if (!cac.some((x) => x.van) && loc[0] === 'tat-ca') h += '<p class="bao bao-ok" style="margin:0 0 12px">✓ Mọi việc hôm nay đang ổn.</p>';
     return h + can.map((x) => x.h).join('') + (can.length && on.length ? '<h3 class="nhom-phu">Đang ổn (' + on.length + ')</h3>' : '') + on.map((x) => x.h).join('');
+  }
+  let chuLoc = 'tat-ca', moTeamChu = false, mo7Ngay = false;
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details[data-mo]')) { if (d.dataset.mo === 'team') moTeamChu = d.open; else mo7Ngay = d.open; } }, true);
+  // Owner Today: tiến độ từng team hôm nay (Spa, Bếp, Lễ tân theo lịch; Housekeeping theo phòng) + dọn phòng gọn.
+  function khungTeamChu(n) {
+    const L = NaiaLich, dong = (ten, xong, tong, phu, tre) => '<div class="team-dong"><div class="team-dau"><b>' + ten + '</b><span>' + xong + '/' + tong +
+      (tre ? ' · <em>' + tre + ' trễ</em>' : '') + '</span></div><i class="tien-do-chu"><i style="width:' + (tong ? Math.round(100 * xong / tong) : 0) + '%"></i></i>' + (phu ? '<small>' + phu + '</small>' : '') + '</div>';
+    let h = '';
+    const tom = [];   // dòng tóm tắt: team đang trễ / chưa xong
+    [['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']].forEach(([t, ten]) => {
+      const ds = n.viecHn.filter((x) => x.team === t && x.tt !== 'Huỷ');
+      if (!ds.length) return;
+      const tre = ds.filter((x) => L.chuaXongQuaGio(x)).length;
+      if (tre) tom.push('<em>' + ten + ' trễ ' + tre + '</em>');
+      h += dong(ten, ds.filter((x) => x.tt === 'Đã làm').length, ds.length, '', tre);
+    });
+    // Housekeeping: phòng đổi khách tính 1; xong = đã dọn và (check-in/out) Lễ tân kiểm Đạt.
+    const phong = nhomDoiKhach(donPhongHn()).map((g) => g.slice().sort((p, q) => mucXong(p) - mucXong(q))[0] && Object.assign({}, g.slice().sort((p, q) => mucXong(p) - mucXong(q))[0], { doi: g.length > 1 }))
+      .filter((x) => x.loai !== 'o' || x.can === 'Cần dọn');
+    if (phong.length) {
+      const xong = phong.filter((x) => mucXong(x) === 2).length, doi = phong.filter((x) => x.doi && !x.xong).length;
+      const choKiem = phong.filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt').length, lai = phong.filter((x) => x.kiem === 'Dọn lại' && !x.xong).length;
+      const phu = [phong.length - xong - choKiem ? (phong.length - xong - choKiem) + ' phòng chưa dọn' : '', doi ? doi + ' đổi khách gấp' : '', choKiem ? choKiem + ' chờ Lễ tân kiểm' : '', lai ? lai + ' phải dọn lại' : '']
+        .filter(Boolean).join(' · ') || 'Đã dọn và Lễ tân kiểm xong';
+      h += dong('Housekeeping · phòng', xong, phong.length, phu, 0);
+      if (xong < phong.length) tom.push((doi ? '<em>' : '') + 'phòng ' + xong + '/' + phong.length + (doi ? ' · đổi khách gấp</em>' : ''));
+    }
+    return h ? '<details class="gon-chu"' + (moTeamChu ? ' open' : '') + ' data-mo="team"><summary><b>Team hôm nay</b><span>' + (tom.join(' · ') || 'Đang đúng tiến độ ✓') + '</span></summary><div class="team-chu">' + h + '</div></details>' : '';
+  }
+  // Owner Today: 7 ngày tới cần chuẩn bị gì.
+  function khung7Ngay() {
+    const hn = homNay(), tuan = congNgay(hn, 7);
+    const den = hopLe().filter((k) => !k.huy && k.vao > hn && k.vao <= tuan).sort((a, b) => a.vao.localeCompare(b.vao));
+    const chuaXep = den.filter(chuaXepPhong), itin = hopLe().filter((k) => { const x = hanItin(k); return x && x.denHan; });
+    const dong = (so, chu, chiTiet, lop) => '<div class="tuan-dong' + (lop ? ' ' + lop : '') + '"><b>' + so + '</b><div><span>' + chu + '</span>' + (chiTiet ? '<small>' + chiTiet + '</small>' : '') + '</div></div>';
+    const tom = [tongKhach(den) + ' khách đến', chuaXep.length ? '<em class="vua">' + chuaXep.length + ' chưa xếp phòng</em>' : '', itin.length ? '<em>' + itin.length + ' itinerary chưa gửi</em>' : ''].filter(Boolean).join(' · ');
+    return '<details class="gon-chu"' + (mo7Ngay ? ' open' : '') + ' data-mo="tuan"><summary><b>7 ngày tới</b><span>' + tom + '</span></summary><div class="tuan-chu">' +
+      dong(tongKhach(den), 'khách đến (' + den.length + ' booking)', den.slice(0, 6).map((k) => esc(k.ten) + ' ' + ngayNgan(k.vao)).join(' · ') + (den.length > 6 ? ' …' : '')) +
+      dong(chuaXep.length, 'booking chưa xếp phòng', chuaXep.map((k) => esc(k.ten)).join(', '), chuaXep.length ? 'vua' : 'ok') +
+      dong(itin.length, 'itinerary đến hạn gửi, chưa gửi', itin.map((k) => esc(k.ten)).join(', '), itin.length ? 'gap' : 'ok') + '</div></details>';
   }
   // Chế độ Owner · Retreat đang chạy
   function veChuRetreat() {
@@ -1255,6 +1301,8 @@
     }
     const cn = e.target.closest('[data-chu-ngay]');
     if (cn) { moNgay(cn.dataset.chuNgay); return; }
+    const cl = e.target.closest('[data-chu-loc]');
+    if (cl) { chuLoc = cl.dataset.chuLoc; const y = window.scrollY; ve(); window.scrollTo(0, y); return; }
     const bloc = e.target.closest('[data-bl-loc]');
     if (bloc) { blLoc = bloc.dataset.blLoc; const y = window.scrollY; ve(); window.scrollTo(0, y); return; }
     const nThem = e.target.closest('[data-xe-them]');
