@@ -1,4 +1,4 @@
-/* Naia 4D Retreat — app Quản lý: lịch retreat, phòng, itinerary, chốt lịch thực tế. */
+/* Naia Retreat — app Quản lý: lịch retreat, phòng, itinerary, chốt lịch thực tế. */
 (function () {
   'use strict';
 
@@ -443,6 +443,18 @@
     const gap = x.gap || (x.loai === 'vao' && new Date().getHours() >= 11);
     return [gap ? 'gap' : 'vua', 'Chưa dọn'];
   }
+  // Phòng đổi khách trong ngày (khách cũ check-out, khách mới check-in cùng phòng): gộp 2 việc thành 1 dòng [ra, vao].
+  function nhomDoiKhach(dp) {
+    const kq = [], dung = new Set();
+    dp.forEach((x) => {
+      if (dung.has(x)) return;
+      const ban = x.gap && x.loai !== 'o' ? dp.find((y) => y !== x && !dung.has(y) && y.gap && y.phong === x.phong && y.loai === (x.loai === 'ra' ? 'vao' : 'ra')) : null;
+      dung.add(x);
+      if (ban) { dung.add(ban); kq.push(x.loai === 'ra' ? [x, ban] : [ban, x]); } else kq.push([x]);
+    });
+    return kq;
+  }
+  const mucXong = (x) => !x.xong ? 0 : x.loai !== 'o' && x.kiem !== 'Đạt' ? 1 : 2;
   function khungDonPhong(dp) {
     // Báo trước 1 ngày: phòng sau check-out / trước check-in ngày mai
     const bkMai = hopLe().filter((k) => !k.huy).map((k) => ({ ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, phong: k.noiO, pax: k.pax, vao: k.vao, ra: k.ra }));
@@ -455,12 +467,15 @@
     // Xong = Housekeeping đã dọn và (phòng check-in / check-out) Lễ tân đã kiểm "Đạt".
     const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong && (x.loai === 'o' || x.kiem === 'Đạt')).length;
     return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
-      '<section class="dp-ds">' + dp.map((x) => {
+      '<section class="dp-ds">' + nhomDoiKhach(dp).map((g) => {
+        const x = g.length > 1 ? g.slice().sort((p, q) => mucXong(p) - mucXong(q))[0] : g[0];   // phòng đổi khách: lấy trạng thái của việc chưa xong
         const [lop, chu] = ttDon(x);
         // Nhắc Housekeeping: phòng chưa dọn (trong kỳ ở thì chỉ khi khách đã nói "Cần dọn")
-        const nhac = !x.xong && (x.loai !== 'o' || x.can === 'Cần dọn'), daNhac = (duLieu.nhacDp || {})[x.id];
-        return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
-          esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp: ' + (x.loai === 'ra' ? 'khách mới ' : 'khách cũ ') + esc(x.gap) + '</i>' : '') + '</span>' +
+        const nhac = !x.xong && (x.loai !== 'o' || x.can === 'Cần dọn'), daNhac = g.map((y) => (duLieu.nhacDp || {})[y.id]).filter(Boolean).sort().pop();
+        const giua = g.length > 1
+          ? '<b>Đổi khách <i class="dp-gap">gấp</i></b><span class="dp-doi"><span><small>Đi:</small> ' + esc(g[0].khach) + '</span><span><small>Đến:</small> ' + esc(g[1].khach) + '</span></span>'
+          : '<b>' + esc(x.khach) + '</b><span>' + esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp</i>' : '') + '</span>';
+        return '<div class="dp-dong ' + lop + (g.length > 1 ? ' doi-khach' : '') + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua">' + giua +
           (daNhac ? '<small class="dp-da-nhac">🔔 Đã nhắc HK ' + esc(daNhac) + '</small>' : '') + '</div>' +
           '<div class="dp-phai"><em>' + esc(chu) + '</em>' +
           (nhac ? '<button type="button" class="dp-nhac' + (daNhac ? ' lai' : '') + '" data-nhac-dp="' + esc(x.id) + '" aria-label="Nhắc Housekeeping dọn phòng ' + esc(x.phong || '') + '">' + (daNhac ? 'Nhắc lại' : 'Nhắc HK') + '</button>' : '') +
@@ -496,7 +511,7 @@
     const dpPhong = {}; dpGap.forEach((x) => { const p = x.phong || '?'; if (!dpPhong[p]) dpPhong[p] = x.loai === 'ra' ? x.gap : x.khach; });
     const soPhong = Object.keys(dpPhong).length;
     if (soPhong) viec.push({ muc: 'gap', tieu: soPhong + ' phòng chưa dọn, khách sắp nhận phòng', chi: Object.keys(dpPhong).map((p) => esc(p) + ' (' + esc(dpPhong[p]) + ')').join(', ') + ' · nhắc Housekeeping' });
-    const dpKiem = dp.filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');
+    const dpKiem = nhomDoiKhach(dp).map((g) => g[0]).filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');   // phòng đổi khách tính 1
     if (dpKiem.length) viec.push({ muc: dpKiem.some((x) => x.loai === 'vao' && gioNay >= 13) ? 'gap' : 'vua', tieu: dpKiem.length + ' phòng đã dọn, chờ Lễ tân kiểm tra',
       chi: dpKiem.map((x) => esc(x.phong || '?') + ' (' + esc(x.khach) + ')').join(', ') + ' · Lễ tân bấm Đạt / Dọn lại trên app Vận hành' });
     const dpHoi = dp.filter((x) => x.loai === 'o' && !x.can && !x.xong);

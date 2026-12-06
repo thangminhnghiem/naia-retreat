@@ -1,5 +1,5 @@
 /**
- * Naia 4D Retreat — Apps Script trả lịch retreat cho app điện thoại.
+ * Naia Retreat — Apps Script trả lịch retreat cho app điện thoại.
  *
  * Cách dùng (xem HUONG_DAN.md):
  *   1. Mở Google Sheet → Tiện ích mở rộng (Extensions) → Apps Script.
@@ -179,7 +179,7 @@ function xuLy_(pin) {
 // Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.
 function docBangBooking_() {
   const tab = tabBooking_();
-  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat" (hoặc "4D Retreat").' };
+  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat".' };
   const giaTri = tab.getDataRange().getValues();
   const hienThi = tab.getDataRange().getDisplayValues();
   if (giaTri.length < 2) return { ds: [] };
@@ -969,10 +969,16 @@ function guiThongBaoDinhKy() {
       const daBao = p.getProperty('TB_DP_MAI') || '';
       if (khoaMai !== daBao && (dsMai.length || daBao.indexOf(mai + '#') === 0)) {
         const lan2 = daBao.indexOf(mai + '#') === 0;
-        tin.push({ team: 'hk', chu: '🧹 ' + (lan2 ? 'Cập nhật · ' : '') + 'Mai (' + ngayNgan_(mai) + ') dọn ' + dsMai.length + ' phòng' +
-          (dsMai.length ? ': ' + dsMai.map(function (x) {
-            return (x.loai === 'ra' ? 'sau check-out ' : 'trước check-in ') + (x.phong || '?') + ' (' + x.khach + ')' + (x.gap ? ' GẤP' : '');
-          }).join(' · ') : '') });
+        // Phòng đổi khách (khách đi + khách đến cùng phòng) ghi 1 lần: "đổi khách P (A → B) GẤP".
+        const dongTb = [];
+        dsMai.forEach(function (x) {
+          if (x.gap && x.loai === 'vao') return;
+          const v = x.gap ? dsMai.filter(function (y) { return y.loai === 'vao' && y.gap && String(y.phong).trim().toUpperCase() === String(x.phong).trim().toUpperCase(); })[0] : null;
+          dongTb.push(v ? 'đổi khách ' + (x.phong || '?') + ' (' + x.khach + ' → ' + v.khach + ') GẤP'
+            : (x.loai === 'ra' ? 'sau check-out ' : 'trước check-in ') + (x.phong || '?') + ' (' + x.khach + ')' + (x.gap ? ' GẤP' : ''));
+        });
+        tin.push({ team: 'hk', chu: '🧹 ' + (lan2 ? 'Cập nhật · ' : '') + 'Mai (' + ngayNgan_(mai) + ') dọn ' + dongTb.length + ' phòng' +
+          (dongTb.length ? ': ' + dongTb.join(' · ') : '') });
         p.setProperty('TB_DP_MAI', khoaMai);
       }
     }

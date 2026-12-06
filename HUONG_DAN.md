@@ -1,10 +1,10 @@
-# Naia 4D Retreat — app Quản lý + app Vận hành
+# Naia Retreat — app Quản lý + app Vận hành
 
 Hai app web (PWA), lưu được ra màn hình iPhone/Android như app thật, dùng chung 1 Google Sheet và 1 Apps Script:
 
 | App | Link | Ai dùng | Làm được gì |
 |---|---|---|---|
-| **Naia 4D Retreat** (Quản lý, màu coral) | `…/naia-retreat/` | sales + lễ tân | lịch retreat, phòng, itinerary, **chốt / sửa lịch thực tế** |
+| **Naia Retreat** (Quản lý, màu coral) | `…/naia-retreat/` | sales + lễ tân | lịch retreat, phòng, itinerary, **chốt / sửa lịch thực tế** |
 | **Naia Vận hành** (màu xanh ngọc) | `…/naia-retreat/van-hanh/` | Spa, Bếp, Lễ tân | xem việc hôm nay / ngày mai, lịch từng khách, thay đổi, bấm **"Đã làm"** |
 
 Mỗi app có **mã PIN riêng**. PIN Vận hành không mở được app Quản lý.
