@@ -268,7 +268,8 @@
     const duocTick = canDon(x) && (team === 'hk' || team === 'le_tan');
     const nho = x.loai === 'ra' ? 'trả phòng' : x.loai === 'vao' ? 'khách đến' : x.gio ? 'khách hẹn' : '';
     const pax = parseInt(x.pax, 10) || 1;
-    return '<article class="viec don' + (x.xong ? ' xong' : khong ? ' khong-don' : '') + (x.gap && !x.xong ? ' gap' : '') + '">' +
+    const choKiem = team === 'le_tan' && x.loai !== 'o' && x.xong && x.kiem !== 'Đạt';   // Lễ tân cần bấm → không làm mờ thẻ
+    return '<article class="viec don' + (x.xong && !choKiem ? ' xong' : khong ? ' khong-don' : '') + (x.gap && !x.xong ? ' gap' : '') + '">' +
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (nho ? '<small>' + nho + '</small>' : '') + '</div><div class="noi">' +
       '<div class="ten-hd">' + esc(L.LOAI_DON[x.loai]) + '</div>' +
       '<div class="ten-khach">' + (x.phong ? esc(x.phong) : '<span class="chu-mo">Chưa xếp phòng</span>') + '</div>' +
@@ -278,13 +279,18 @@
       (x.xeDi ? '<div class="ghi">Khách đi xe lúc ' + esc(x.xeDi) + '</div>' : '') +
       (choHoi ? '<div class="chips"><span class="chip cho-hoi">' + (team === 'le_tan' ? 'Chưa hỏi khách' : 'Chờ lễ tân hỏi khách') + '</span></div>' : '') +
       (khong ? '<div class="chips"><span class="chip">Khách không cần dọn</span></div>' : '') +
-      (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
+      (x.kiem === 'Dọn lại' && !x.xong ? '<div class="don-lai"><b>Lễ tân yêu cầu dọn lại</b>' + (x.ghiChu ? esc(x.ghiChu) : '') + '<small>' + esc(x.kiemBoi) + ' · ' + esc(String(x.kiemLuc).slice(-5)) + '</small></div>' :
+        x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
+      (x.loai !== 'o' && x.xong ? (x.kiem === 'Đạt' ? '<div class="chips"><span class="chip kiem-dat">✓ Lễ tân đã kiểm · ' + esc(x.kiemBoi) + ' ' + esc(String(x.kiemLuc).slice(-5)) + '</span></div>'
+        : '<div class="chips"><span class="chip cho-kiem">Chờ Lễ tân kiểm tra</span></div>') : '') +
       (x.loai === 'o' && x.hoiBoi ? '<div class="ghi">Lễ tân ' + esc(x.hoiBoi) + ' hỏi lúc ' + esc(String(x.hoiLuc).slice(-5)) + '</div>' : '') +
       '</div>' +
       (duocTick ? '<div class="cot-nut"><button class="nut-tick' + (x.xong ? ' da' : '') + '" data-don-xong="' + esc(x.id) + '" aria-label="' +
         (x.xong ? 'Đã dọn, bấm để bỏ' : 'Bấm khi dọn xong') + '" title="' + (x.xong ? 'Đã dọn, bấm để bỏ' : 'Bấm khi dọn xong') + '">' + ICON_TICK + '</button>' +
         (x.xong && x.xongLuc ? '<small class="luc-xong">' + esc(x.xongLuc.slice(-5)) + '</small>' : '') + '</div>' : '') +
       '</div>' +
+      (team === 'le_tan' && x.loai !== 'o' && x.xong && x.kiem !== 'Đạt' ? '<div class="hoi-don kiem-don"><span>Kiểm tra phòng sau khi Housekeeping dọn:</span>' +
+        '<button class="chon-dat" data-kiem-dat="' + esc(x.id) + '">✓ Đạt</button><button data-kiem-lai="' + esc(x.id) + '">Dọn lại</button></div>' : '') +
       (team === 'le_tan' && x.loai === 'o' && !x.xong ? '<div class="hoi-don"><span>Khách cần dọn phòng không?</span>' +
         '<label>Giờ khách muốn<input type="time" data-don-gio="' + esc(x.id) + '" value="' + esc(x.gio) + '"></label>' +
         '<button class="' + (canDon(x) ? 'chon' : '') + '" data-don-can="' + esc(x.id) + '">' + (canDon(x) ? '✓ ' : '') + 'Cần dọn</button>' +
@@ -324,9 +330,11 @@
   function oDonPhongLt(d) {
     const ds = viecDon(d);
     if (!ds.length) return '';
-    const hoi = ds.filter((x) => x.loai === 'o' && !x.xong), con = ds.filter((x) => !hoi.includes(x));
+    const kiem = ds.filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');
+    const hoi = ds.filter((x) => x.loai === 'o' && !x.xong), con = ds.filter((x) => !hoi.includes(x) && !kiem.includes(x));
     const can = ds.filter(canDon), xong = can.filter((x) => x.xong).length;
     let h = '';
+    if (kiem.length) h += '<h2 class="nhom">Kiểm tra phòng · <span class="canh-bao-chu">' + kiem.length + ' chờ kiểm</span></h2>' + kiem.map(theDon).join('');
     if (hoi.length) h += '<h2 class="nhom">Hỏi khách dọn phòng · đã hỏi ' + hoi.filter((x) => x.can).length + '/' + hoi.length + '</h2>' + hoi.map(theDon).join('');
     if (con.length) h += '<details class="da-xong don-lt"' + (moDonLt ? ' open' : '') + '><summary>Housekeeping · đã dọn ' + xong + '/' + can.length + ' phòng</summary>' + con.map(theDon).join('') + '</details>';
     return h;
@@ -557,12 +565,17 @@
       ve();
       return;
     }
-    const nd = e.target.closest('[data-don-xong],[data-don-can],[data-don-khong]');
+    const nd = e.target.closest('[data-don-xong],[data-don-can],[data-don-khong],[data-kiem-dat],[data-kiem-lai]');
     if (nd) {
-      const id = nd.dataset.donXong || nd.dataset.donCan || nd.dataset.donKhong, x = timDon(id);
+      const id = nd.dataset.donXong || nd.dataset.donCan || nd.dataset.donKhong || nd.dataset.kiemDat || nd.dataset.kiemLai, x = timDon(id);
       if (!x) return;
       let sua;
-      if (nd.dataset.donXong) {
+      if (nd.dataset.kiemDat) sua = { kiem: 'Đạt' };
+      else if (nd.dataset.kiemLai) {
+        const lyDo = prompt('Phòng ' + (x.phong || x.khach) + ' cần dọn lại chỗ nào? (Housekeeping sẽ nhận thông báo)', '');
+        if (lyDo === null) return;
+        sua = { kiem: 'Dọn lại', ghiChu: lyDo.trim().slice(0, 300) };
+      } else if (nd.dataset.donXong) {
         if (x.xong && !confirm('Bỏ đánh dấu "Đã dọn" phòng ' + (x.phong || x.khach) + '?')) return;
         sua = { xong: !x.xong };
       } else {

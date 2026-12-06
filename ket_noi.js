@@ -142,7 +142,8 @@
       kq.push({ id, loai, ngay: d, ma: b.ma, khach: b.ten, phong: b.phong || '', pax: b.pax || '',
         gio: loai === 'o' ? s.gio || '' : loai === 'ra' ? GIO_CHECK_OUT : GIO_CHECK_IN,
         can: loai === 'o' ? s.can || '' : 'Cần dọn', hoiBoi: s.hoiBoi || '', hoiLuc: s.hoiLuc || '',
-        xong: s.tt === 'Đã dọn', xongLuc: s.xongLuc || '', nguoi: s.nguoi || '', ghiChu: s.ghiChu || '', xeDi: xe ? xe.gio : '' });
+        xong: s.tt === 'Đã dọn', xongLuc: s.xongLuc || '', nguoi: s.nguoi || '', ghiChu: s.ghiChu || '', xeDi: xe ? xe.gio : '',
+        kiem: loai === 'o' ? '' : s.kiem || '', kiemLuc: s.kiemLuc || '', kiemBoi: s.kiemBoi || '' });
     });
     // Cùng phòng: khách trả phòng + khách mới đến trong ngày → dọn gấp.
     kq.forEach((x) => {
@@ -507,7 +508,13 @@
       if (sua.can !== undefined) { x.can = sua.can; x.hoiBoi = sua.can ? lenh.nguoi || '' : ''; x.hoiLuc = sua.can ? bayGio() : ''; }
       if (sua.gio !== undefined) x.gio = sua.gio;
       if (sua.ghiChu !== undefined) x.ghiChu = sua.ghiChu;
-      if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio() : ''; x.nguoi = sua.xong ? lenh.nguoi || '' : ''; }
+      if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio() : ''; x.nguoi = sua.xong ? lenh.nguoi || '' : ''; x.kiem = ''; x.kiemLuc = ''; x.kiemBoi = ''; }
+      if (sua.kiem !== undefined) {
+        if (m[1] === 'o') return { ok: false, thongBao: 'Sai lựa chọn kiểm tra.' };
+        if (sua.kiem === 'Đạt' && !x.tt) return { ok: false, thongBao: 'Housekeeping chưa bấm Đã dọn phòng này.' };
+        x.kiem = sua.kiem; x.kiemLuc = sua.kiem ? bayGio() : ''; x.kiemBoi = sua.kiem ? lenh.nguoi || '' : '';
+        if (sua.kiem === 'Dọn lại') { x.tt = ''; x.xongLuc = ''; }
+      }
       luuKhoLich(k);
       return { ok: true, donPhong: x };
     }

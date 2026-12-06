@@ -220,7 +220,8 @@ function docBookingVh_(tu, den) {
 // Tab chỉ lưu trạng thái: lễ tân hỏi khách có cần dọn không (trong kỳ ở), đã dọn chưa.
 // ID = loại|mã booking|ngày, loại: vao (trước check-in) | ra (sau check-out) | o (trong kỳ ở).
 const TEN_TAB_DP = 'Dọn phòng';
-const TIEU_DE_DP = ['ID', 'Ngày', 'Loại', 'Mã booking', 'Khách', 'Phòng', 'Khách cần dọn?', 'Giờ dọn', 'Lễ tân hỏi', 'Hỏi lúc', 'Trạng thái', 'Xong lúc', 'Người dọn', 'Ghi chú'];
+const TIEU_DE_DP = ['ID', 'Ngày', 'Loại', 'Mã booking', 'Khách', 'Phòng', 'Khách cần dọn?', 'Giờ dọn', 'Lễ tân hỏi', 'Hỏi lúc', 'Trạng thái', 'Xong lúc', 'Người dọn', 'Ghi chú',
+  'Lễ tân kiểm tra', 'Kiểm lúc', 'Người kiểm'];   // 06/12: Lễ tân kiểm lại phòng sau check-out / trước check-in (Đạt | Dọn lại)
 const SO_COT_DP = TIEU_DE_DP.length;
 const TEN_LOAI_DP = { vao: 'Trước check-in', ra: 'Sau check-out', o: 'Trong kỳ ở' };
 function docTatCaDp_() {
@@ -228,7 +229,7 @@ function docTatCaDp_() {
   if (!t || t.getLastRow() < 2) return [];
   return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_DP).getDisplayValues().map(function (d, i) {
     return { so: i + 2, id: d[0], ngay: d[1], loai: d[2], ma: d[3], khach: d[4], phong: d[5], can: d[6], gio: d[7], hoiBoi: d[8], hoiLuc: d[9],
-      tt: d[10], xongLuc: d[11], nguoi: d[12], ghiChu: d[13] };
+      tt: d[10], xongLuc: d[11], nguoi: d[12], ghiChu: d[13], kiem: d[14], kiemLuc: d[15], kiemBoi: d[16] };
   }).filter(function (x) { return x.id; });
 }
 function docDonPhong_(tu, den) {
@@ -241,7 +242,9 @@ function donPhong_(b) {
   if (!m) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Việc dọn phòng không hợp lệ.' };
   if (sua.can !== undefined && ['Cần dọn', 'Không cần', ''].indexOf(sua.can) < 0) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Sai lựa chọn.' };
   if (sua.gio !== undefined && !gioHopLe_(String(sua.gio))) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Giờ không hợp lệ.' };
-  return voiKhoa_(function () {
+  if (sua.kiem !== undefined && (m[1] === 'o' || ['Đạt', 'Dọn lại', ''].indexOf(sua.kiem) < 0)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Sai lựa chọn kiểm tra.' };
+  let baoHk = '';
+  const kq = voiKhoa_(function () {
     const ss = SpreadsheetApp.getActive();
     let t = ss.getSheetByName(TEN_TAB_DP);
     if (!t) {
@@ -250,16 +253,30 @@ function donPhong_(b) {
       t.setFrozenRows(1);
     }
     let x = docTatCaDp_().filter(function (d) { return d.id === v.id; })[0];
-    if (!x) x = { so: t.getLastRow() + 1, id: v.id, ngay: m[3], loai: TEN_LOAI_DP[m[1]], ma: m[2], can: '', gio: '', hoiBoi: '', hoiLuc: '', tt: '', xongLuc: '', nguoi: '', ghiChu: '' };
+    if (!x) x = { so: t.getLastRow() + 1, id: v.id, ngay: m[3], loai: TEN_LOAI_DP[m[1]], ma: m[2], can: '', gio: '', hoiBoi: '', hoiLuc: '', tt: '', xongLuc: '', nguoi: '', ghiChu: '', kiem: '', kiemLuc: '', kiemBoi: '' };
+    if (!t.getRange(1, 15).getValue()) t.getRange(1, 15, 1, 3).setValues([TIEU_DE_DP.slice(14)]).setFontWeight('bold');
     x.khach = chu_(v.khach, 120); x.phong = chu_(v.phong, 60);
     const nguoi = chu_(b.nguoi, 40);
     if (sua.can !== undefined) { x.can = sua.can; x.hoiBoi = sua.can ? nguoi : ''; x.hoiLuc = sua.can ? bayGio_() : ''; }
     if (sua.gio !== undefined) x.gio = String(sua.gio);
     if (sua.ghiChu !== undefined) x.ghiChu = chu_(sua.ghiChu, 300);
-    if (sua.xong !== undefined) { x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio_() : ''; x.nguoi = sua.xong ? nguoi : ''; }
-    t.getRange(x.so, 1, 1, SO_COT_DP).setNumberFormat('@').setValues([[x.id, x.ngay, x.loai, x.ma, x.khach, x.phong, x.can, x.gio, x.hoiBoi, x.hoiLuc, x.tt, x.xongLuc, x.nguoi, x.ghiChu]]);
+    if (sua.xong !== undefined) {
+      x.tt = sua.xong ? 'Đã dọn' : ''; x.xongLuc = sua.xong ? bayGio_() : ''; x.nguoi = sua.xong ? nguoi : '';
+      x.kiem = ''; x.kiemLuc = ''; x.kiemBoi = '';   // dọn (lại) xong → chờ Lễ tân kiểm lần nữa
+    }
+    if (sua.kiem !== undefined) {
+      if (sua.kiem === 'Đạt' && !x.tt) return { ok: false, loi: 'chua_don', thongBao: 'Housekeeping chưa bấm Đã dọn phòng này.' };
+      x.kiem = sua.kiem; x.kiemLuc = sua.kiem ? bayGio_() : ''; x.kiemBoi = sua.kiem ? nguoi : '';
+      if (sua.kiem === 'Dọn lại') {   // trả việc lại cho Housekeeping
+        x.tt = ''; x.xongLuc = '';
+        baoHk = '🔁 Lễ tân ' + (nguoi || '') + ' yêu cầu dọn lại phòng ' + (x.phong || '?') + ' (' + TEN_LOAI_DP[m[1]].toLowerCase() + ', ' + x.khach + ')' + (x.ghiChu ? ': ' + x.ghiChu : '');
+      }
+    }
+    t.getRange(x.so, 1, 1, SO_COT_DP).setNumberFormat('@').setValues([[x.id, x.ngay, x.loai, x.ma, x.khach, x.phong, x.can, x.gio, x.hoiBoi, x.hoiLuc, x.tt, x.xongLuc, x.nguoi, x.ghiChu, x.kiem, x.kiemLuc, x.kiemBoi]]);
     return { ok: true, donPhong: sachLich_(x) };
   });
+  if (kq.ok && baoHk && PropertiesService.getScriptProperties().getProperty('FCM_SA')) guiTin_([{ team: 'hk', chu: baoHk }], 'Dọn lại phòng');
+  return kq;
 }
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------

@@ -436,7 +436,9 @@
   // Trạng thái 1 phòng: [lớp, chữ]
   function ttDon(x) {
     const gioXong = (s) => (/(\d{1,2}:\d{2})\s*$/.exec(s || '') || [])[1] || '';
+    if (x.xong && x.loai !== 'o') return x.kiem === 'Đạt' ? ['ok', 'Lễ tân đã kiểm ✓' + (gioXong(x.kiemLuc) ? ' ' + gioXong(x.kiemLuc) : '')] : ['vua', 'Đã dọn · chờ Lễ tân kiểm'];
     if (x.xong) return ['ok', 'Đã dọn' + (gioXong(x.xongLuc) ? ' ' + gioXong(x.xongLuc) : '') + (x.nguoi ? ' · ' + x.nguoi : '')];
+    if (x.kiem === 'Dọn lại') return ['gap', 'Lễ tân yêu cầu dọn lại'];
     if (x.loai === 'o') return x.can === 'Không cần' ? ['', 'Khách không cần dọn'] : x.can === 'Cần dọn' ? ['vua', 'Chưa dọn' + (x.gio ? ' ' + x.gio : '')] : ['vua', 'Chưa hỏi khách'];
     const gap = x.gap || (x.loai === 'vao' && new Date().getHours() >= 11);
     return [gap ? 'gap' : 'vua', 'Chưa dọn'];
@@ -450,7 +452,8 @@
         '<div class="dp-dong' + (x.gap ? ' gap' : '') + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
         esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp</i>' : '') + '</span></div><em>' + (x.loai === 'ra' ? 'Sau 12:00' : 'Trước 14:00') + '</em></div>').join('') + '</section></details>' : '';
     if (!dp.length) return khungMai ? '<div class="dau-nhom"><h2 class="nhom">Dọn phòng</h2></div>' + khungMai : '';
-    const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong).length;
+    // Xong = Housekeeping đã dọn và (phòng check-in / check-out) Lễ tân đã kiểm "Đạt".
+    const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong && (x.loai === 'o' || x.kiem === 'Đạt')).length;
     return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
       '<section class="dp-ds">' + dp.map((x) => {
         const [lop, chu] = ttDon(x);
@@ -493,6 +496,9 @@
     const dpPhong = {}; dpGap.forEach((x) => { const p = x.phong || '?'; if (!dpPhong[p]) dpPhong[p] = x.loai === 'ra' ? x.gap : x.khach; });
     const soPhong = Object.keys(dpPhong).length;
     if (soPhong) viec.push({ muc: 'gap', tieu: soPhong + ' phòng chưa dọn, khách sắp nhận phòng', chi: Object.keys(dpPhong).map((p) => esc(p) + ' (' + esc(dpPhong[p]) + ')').join(', ') + ' · nhắc Housekeeping' });
+    const dpKiem = dp.filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');
+    if (dpKiem.length) viec.push({ muc: dpKiem.some((x) => x.loai === 'vao' && gioNay >= 13) ? 'gap' : 'vua', tieu: dpKiem.length + ' phòng đã dọn, chờ Lễ tân kiểm tra',
+      chi: dpKiem.map((x) => esc(x.phong || '?') + ' (' + esc(x.khach) + ')').join(', ') + ' · Lễ tân bấm Đạt / Dọn lại trên app Vận hành' });
     const dpHoi = dp.filter((x) => x.loai === 'o' && !x.can && !x.xong);
     if (dpHoi.length && gioNay >= 10) viec.push({ muc: 'vua', tieu: dpHoi.length + ' phòng chưa hỏi khách có cần dọn', chi: dpHoi.map((x) => esc(x.khach)).join(', ') });
     if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · nhắc Lễ tân chốt trên app Vận hành' });
