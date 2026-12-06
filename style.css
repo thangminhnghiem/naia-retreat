@@ -836,3 +836,22 @@ button:active, summary:active { opacity: .6; transition: opacity .1s; }
 /* Khối Cần xử lý: thẻ lớn, dòng kẻ mảnh thụt lề như danh sách App Store */
 .can-xu-ly { border-radius: 22px !important; }
 .can-xu-ly h2 { font-size: 20px !important; font-weight: 700 !important; }
+/* ===== Kiểu Apple Store (app mua hàng của Apple): nền trắng, thẻ xám nhạt #f5f5f7, không bóng, tiêu đề rất to ===== */
+:root { --nen: #ffffff; --the: #f5f5f7; --xam-nhat: rgba(0,0,0,.06); }
+@media (prefers-color-scheme: dark) { :root { --nen: #000000; --the: #1c1c1e; --xam-nhat: rgba(255,255,255,.1); } }
+.the, .o-chu, .can-xu-ly, .o-tb, .bao-demo { box-shadow: none !important; }
+.the.chu-rt { background: var(--the) !important; }
+.the { border-radius: 18px !important; }
+.dau h1 { font-size: 34px !important; font-weight: 700 !important; }
+h2.nhom { font-size: 24px !important; margin-top: 30px !important; }
+.dau { border-bottom: 0 !important; }
+.thanh-duoi.icon { background: color-mix(in srgb, var(--nen) 75%, transparent) !important; }
+.nut-phu { background: var(--chinh) !important; color: var(--chu-tren-chinh, #fff) !important; }
+/* Tiêu đề nhóm + link "Xem tất cả" và kệ thẻ vuốt ngang (Apple Store) */
+.dau-nhom { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 30px 4px 10px; }
+.dau-nhom h2.nhom { margin: 0 !important; }
+.xem-het { border: 0; background: none; color: var(--chinh); font-size: 15px; font-weight: 500; padding: 10px 0; min-height: 44px; white-space: nowrap; }
+.ke-ngang { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 8px; scroll-padding: 0 16px; align-items: flex-start; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.ke-ngang::-webkit-scrollbar { display: none; }
+.ke-ngang > .the { flex: 0 0 84%; scroll-snap-align: start; margin-bottom: 0 !important; }
+.ke-ngang > .the:only-child { flex-basis: 100%; }

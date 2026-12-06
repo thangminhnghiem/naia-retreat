@@ -845,8 +845,9 @@
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
     const can = chay.map((k) => theRtChu(k, n)).filter((x) => x.van);
     if (!can.length) return h + '<p class="bao bao-ok" style="margin:0 0 14px">✓ Mọi việc hôm nay đang ổn.</p>';
-    return h + '<h2 class="nhom">Retreat cần để ý (' + can.length + ')</h2>' + can.map((x) => x.h).join('') +
-      '<div class="hang-nut"><button class="nut-phu" data-chu-di="chu-rt">Xem cả ' + chay.length + ' retreat đang chạy ›</button></div>';
+    // Kiểu Apple Store: tiêu đề nhóm + "Xem tất cả", thẻ xếp hàng ngang vuốt được
+    return h + '<div class="dau-nhom"><h2 class="nhom">Retreat cần để ý (' + can.length + ')</h2><button class="xem-het" data-chu-di="chu-rt">Xem tất cả ' + chay.length + '</button></div>' +
+      '<div class="ke-ngang">' + can.map((x) => x.h).join('') + '</div>';
   }
   // Chế độ Owner · Retreat đang chạy
   function veChuRetreat() {
