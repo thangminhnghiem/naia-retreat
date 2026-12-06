@@ -262,6 +262,21 @@
       location.href = 'lich.html';
       return;
     }
+    const nutGui = e.target.closest('[data-gui-itin]');
+    if (nutGui && duLieu) {
+      const k = duLieu.dong.find((x) => String(x.hang) === nutGui.dataset.guiItin);
+      if (!k || !k.itin) return;
+      nutGui.disabled = true;
+      try {
+        const kq = await NaiaKetNoi.goi({ action: 'guiItin', ma: k.itin.ma || k.ma, hang: k.hang, vao: k.vao, gui: nutGui.dataset.gui === '1', nguoi: localStorage.getItem('naia_ten') || '' });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Chưa lưu được');
+        k.itin = Object.assign({}, k.itin, { daGui: kq.daGui || '' });
+        if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+        theMo.add(String(k.hang));
+        const y = window.scrollY; ve(); window.scrollTo(0, y);
+      } catch (loi) { nutGui.disabled = false; alert(loi.message); }
+      return;
+    }
     const nutTao = e.target.closest('[data-itin]'), nutMo = e.target.closest('[data-mo-itin]');
     const nut = nutTao || nutMo;
     if (!nut || !duLieu) return;
@@ -318,7 +333,8 @@
       else if (!xe.length && NHAC_XE.test(k.ghiChu || '')) c.push(['vua', 'Chưa tạo xe']);
     }
     if (k.ra > hn && chuaXepPhong(k)) c.push(['vua', 'Chưa xếp phòng']);
-    if (!k.itin && k.vao >= hn && soDem(hn, k.vao) <= 7) c.push(['vua', 'Chưa có itinerary']);
+    const hi = hanItin(k);
+    if (hi && hi.denHan) c.push(['gap', k.itin ? 'Chưa gửi itinerary' : 'Chưa có itinerary']);
     return c;
   }
   function theKhach(k, loai, hienNgay, moSan) {
@@ -338,16 +354,29 @@
       '</div></details>';
   }
 
+  // Itinerary phải gửi khách tối thiểu HAN_ITIN ngày trước ngày đến. App tự đếm: từ ngày đó mà chưa "Đã gửi khách" → Cần xử lý.
+  const HAN_ITIN = 10;
+  function hanItin(k) {   // null = không cần nhắc; { con: số ngày đến khi khách tới, han: ngày hạn gửi, tre: số ngày trễ hạn }
+    const hn = homNay();
+    if (k.huy || !k.vao || !k.ra || k.vao < hn || (k.itin && k.itin.daGui)) return null;
+    const con = soDem(hn, k.vao), han = congNgay(k.vao, -HAN_ITIN);
+    return { con, han, tre: Math.max(0, HAN_ITIN - con), denHan: con <= HAN_ITIN };
+  }
   // Trạng thái itinerary của booking chưa kết thúc: đã lưu → nút Mở; chưa → nút Tạo (cảnh báo nếu khách đến trong 7 ngày).
   function oItin(k) {
     if (k.huy || !k.vao || !k.ra || k.ra < homNay()) return '';
+    const h = hanItin(k);
+    const dongHan = h ? '<div class="itin-han' + (h.denHan ? ' den-han' : '') + '">' + (h.tre ? 'Trễ hạn gửi khách ' + h.tre + ' ngày' : h.denHan ? 'Hôm nay là hạn gửi khách' :
+      'Hạn gửi khách: ' + ngayNgan(h.han) + ' (còn ' + (h.con - HAN_ITIN) + ' ngày)') + ' · tối thiểu ' + HAN_ITIN + ' ngày trước khi đến</div>' : '';
     if (k.itin) {
+      const gui = k.itin.daGui;
       return '<div class="itin co"><span>Có itinerary · lưu ' + esc(k.itin.capNhat) + '</span>' +
-        '<button class="nut-itin" data-mo-itin="' + k.hang + '">Mở itinerary</button></div>';
+        '<button class="nut-itin" data-mo-itin="' + k.hang + '">Mở itinerary</button></div>' +
+        '<div class="itin gui' + (gui ? ' da' : '') + '"><span>' + (gui ? '✓ Đã gửi khách ' + esc(gui) : 'Chưa gửi khách') + '</span>' +
+        '<button class="nut-itin' + (gui ? ' phu' : '') + '" data-gui-itin="' + k.hang + '" data-gui="' + (gui ? '0' : '1') + '">' + (gui ? 'Bỏ đánh dấu' : 'Đã gửi khách') + '</button></div>' + dongHan;
     }
-    const gan = k.vao >= homNay() && soDem(homNay(), k.vao) <= 7;   // khách đã đến thì không báo đỏ nữa
-    return '<div class="itin' + (gan ? ' thieu' : '') + '"><span>' + (gan ? 'Chưa có itinerary' : 'Chưa có itinerary') + '</span>' +
-      '<button class="nut-itin" data-itin="' + k.hang + '">Tạo itinerary</button></div>';
+    return '<div class="itin' + (h && h.denHan ? ' thieu' : '') + '"><span>Chưa có itinerary</span>' +
+      '<button class="nut-itin" data-itin="' + k.hang + '">Tạo itinerary</button></div>' + dongHan;
   }
 
   // Lịch thực tế (cho team vận hành): hiện từ 1 ngày trước khi khách đến tới lúc khách đi.
@@ -444,7 +473,7 @@
     const conLai = toi.filter((k) => !k.huy);
 
     const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
-    const thieuItin = hopLe().filter((k) => !k.huy && !k.itin && k.vao >= hn && k.vao <= tuan);
+    const thieuItin = hopLe().map((k) => ({ k, h: hanItin(k) })).filter((x) => x.h && x.h.denHan).sort((a, b) => a.h.con - b.h.con);
     const chuaChot = hopLe().filter((k) => canChot(k) && !k.lich && k.vao <= hn);
     const loiNgay = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
     const ten = (ds) => ds.map((k) => esc(k.ten)).join(', ');
@@ -474,7 +503,8 @@
     if (blChua.length) viec.unshift({ muc: 'vua', tieu: blChua.length + ' bình luận mới của team (chưa xem)', xemBl: blChua.reduce((m, x) => Math.max(m, soBl(x)), 0),
       chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), diNgay: blChua[0].ngay });
     if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · giờ spa, món ăn, đồ uống', diNgay: mai });
-    if (thieuItin.length) viec.push({ muc: 'vua', tieu: thieuItin.length + ' booking 7 ngày tới chưa có itinerary', chi: ten(thieuItin) });
+    if (thieuItin.length) viec.push({ muc: 'gap', tieu: thieuItin.length + ' booking đến hạn gửi itinerary cho khách',
+      chi: thieuItin.map((x) => esc(x.k.ten) + ' (' + (x.k.itin ? 'đã tạo, chưa gửi' : 'chưa tạo') + ' · ' + (x.h.tre ? 'trễ ' + x.h.tre + ' ngày' : 'hạn hôm nay') + ')').join(', ') + ' · cần gửi trước ' + HAN_ITIN + ' ngày' });
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
     if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
     let html = khungCanXuLy(viec) +

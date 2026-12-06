@@ -989,3 +989,9 @@ body.co-sheet { overflow: hidden; }
 .dp-da-nhac { font-size: 12px; color: var(--mo); margin-top: 2px; }
 .dp-ghi { font-size: 12.5px; color: var(--mo); margin: 0 4px 10px; }
 .dp-nhac.lai { background: var(--chinh-nhat); color: var(--chinh); }
+
+/* ===== Hạn gửi itinerary (06/12) ===== */
+.itin-han { font-size: 12.5px; color: var(--mo); margin: -2px 0 8px; }
+.itin-han.den-han { color: var(--gap); font-weight: 600; }
+.itin.gui.da span { color: color-mix(in srgb, #34c759 70%, var(--chu)); font-weight: 600; }
+.nut-itin.phu { background: var(--xam-nhat) !important; color: var(--mo) !important; }

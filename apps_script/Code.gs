@@ -100,7 +100,7 @@ function doPost(e) {
   const v = vaiTro_(String(b.pin || ''));
   if (v.loi) return traJson_(v);
   const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_,
-    docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_ };
+    docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_, guiItin: guiItin_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_,
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
@@ -162,7 +162,7 @@ function xuLy_(pin) {
   const dong = bang.ds.map(function (x) {
     const co = itin.theoMa[x.ma] || itin.theoHang[x.hang + '|' + x.vao];
     return Object.assign(x, {
-      itin: co ? { ma: co.ma, capNhat: co.capNhat } : null,
+      itin: co ? { ma: co.ma, capNhat: co.capNhat, daGui: co.daGui } : null,
       lich: lich.dem[x.ma] || 0,
       viec: x.ra && x.ra >= homQua ? (lich.viec[x.ma] || []) : [],   // chỉ booking chưa đi (đỡ nặng)
     });
@@ -262,7 +262,7 @@ function donPhong_(b) {
 
 // ---------- Itinerary (tab "Itinerary": mỗi booking 1 dòng) ----------
 const TEN_TAB_ITIN = 'Itinerary';
-const TIEU_DE_ITIN = ['Mã booking', 'Hàng booking', 'Tên khách', 'Check in', 'Check out', 'Cập nhật', 'Dữ liệu itinerary (JSON, đừng sửa tay)'];
+const TIEU_DE_ITIN = ['Mã booking', 'Hàng booking', 'Tên khách', 'Check in', 'Check out', 'Cập nhật', 'Dữ liệu itinerary (JSON, đừng sửa tay)', 'Đã gửi khách'];
 const DAI_TOI_DA = 45000; // 1 ô Google Sheet chứa tối đa 50.000 ký tự
 
 // Mã nối itinerary với booking: ngày đến + tên khách (không phụ thuộc số hàng, vì hàng có thể bị chèn/xếp lại).
@@ -286,10 +286,10 @@ function mucLucItin_() {
   const kq = { theoMa: {}, theoHang: {} };
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_ITIN);
   if (!t || t.getLastRow() < 2) return kq;
-  const v = t.getRange(2, 1, t.getLastRow() - 1, 6).getDisplayValues();
+  const v = t.getRange(2, 1, t.getLastRow() - 1, 8).getDisplayValues();
   v.forEach(function (d) {
     if (!d[0]) return;
-    const muc = { ma: d[0], capNhat: d[5] };
+    const muc = { ma: d[0], capNhat: d[5], daGui: d[7] };
     kq.theoMa[d[0]] = muc;
     kq.theoHang[d[1] + '|' + d[3]] = muc;
   });
@@ -322,6 +322,19 @@ function luuItin_(b) {
   } finally {
     khoa.releaseLock();
   }
+}
+
+// Đánh dấu itinerary đã gửi khách (cột 8). Hạn: tối thiểu 10 ngày trước ngày đến (app tự đếm, báo Cần xử lý).
+// b = { ma, hang, vao, gui: true|false, nguoi }
+function guiItin_(b) {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_ITIN);
+  const so = t ? timDongItin_(t, String(b.ma || ''), b.hang, String(b.vao || '')) : 0;
+  if (!so) return { ok: false, loi: 'khong_co', thongBao: 'Chưa có itinerary của booking này. Tạo itinerary trước.' };
+  if (!t.getRange(1, 8).getValue()) t.getRange(1, 8).setValue(TIEU_DE_ITIN[7]).setFontWeight('bold');
+  const nguoi = chu_(b.nguoi, 40);
+  const daGui = b.gui ? Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy') + (nguoi ? ' · ' + nguoi : '') : '';
+  t.getRange(so, 8).setNumberFormat('@').setValue(daGui);
+  return { ok: true, daGui: daGui };
 }
 
 function docItin_(b) {

@@ -513,6 +513,14 @@
         localStorage.setItem(KHOA_DEMO, JSON.stringify(kho));
         return { ok: true, capNhat: kho[bk.ma].capNhat };
       }
+      if (lenh.action === 'guiItin') {
+        const m = kho[lenh.ma];
+        if (!m) return { ok: false, thongBao: 'Chưa có itinerary của booking này. Tạo itinerary trước.' };
+        const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+        m.daGui = lenh.gui ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + (lenh.nguoi ? ' · ' + lenh.nguoi : '') : '';
+        localStorage.setItem(KHOA_DEMO, JSON.stringify(kho));
+        return { ok: true, daGui: m.daGui };
+      }
       if (lenh.action === 'docItin') {
         const m = kho[lenh.ma];
         return m ? { ok: true, capNhat: m.capNhat, duLieu: m.duLieu } : { ok: false, thongBao: 'Không tìm thấy itinerary.' };
@@ -546,7 +554,7 @@
     return ds.map((k) => {
       const ma = maBooking(k.vao, k.ten);
       const m = kho[ma];
-      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat } : null, lich: dem[ma] || 0, viec: viec[ma] || [] });
+      return Object.assign({}, k, { ma, itin: m ? { ma, capNhat: m.capNhat, daGui: m.daGui || '' } : null, lich: dem[ma] || 0, viec: viec[ma] || [] });
     });
   }
 
