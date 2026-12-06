@@ -41,6 +41,8 @@
     return ten;
   }
 
+  // App Quản lý mở để xem (chiXem): không chốt, không sửa — Lễ tân làm trên app Vận hành.
+  const chiXem = () => !!(bk && bk.chiXem);
   // Mở từ app Vận hành (Lễ tân) → dùng PIN Vận hành.
   function goi(lenh) { return K.goi(bk && bk.khoaPin ? Object.assign({}, lenh, { khoaPin: bk.khoaPin }) : lenh); }
 
@@ -54,7 +56,7 @@
       const kq = await goi({ action: 'docLich', ma: bk.ma });
       if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
       dong = kq.dong || [];
-      if (!dong.length) await taoBanNhap();
+      if (!dong.length && !chiXem()) await taoBanNhap();
       ve();
     } catch (e) {
       baoLoi('Không tải được: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)'));
@@ -95,6 +97,7 @@
   }
 
   function veChuaChot() {
+    if (chiXem()) return '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3><p class="chu-mo">Lễ tân chốt lịch trên app <b>Naia Vận hành</b>. Chốt xong, lịch hiện ở đây (chỉ xem).</p></div>';
     const m = nhomTheoNgay(banNhap.hoatDong);
     let h = '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3>' +
       '<p>Bấm <b>Chốt lịch</b> khi khách check-in. Lịch dưới đây (lấy từ <b>' + esc(banNhap.nguon) + '</b>) sẽ được chép thành lịch thực tế ' +
@@ -116,21 +119,24 @@
     const tt = dong.find((x) => x.team === 'khach');
     const m = nhomTheoNgay(dong.filter((x) => x.team !== 'khach'));
     const soXong = dong.filter((x) => x.tt === 'Đã làm').length, soHuy = dong.filter((x) => x.tt === 'Huỷ').length;
-    let h = '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
+    const cx = chiXem();
+    let h = cx ? '<div class="o-khung"><h3>Lịch đã chốt · chỉ xem</h3><p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
+      '. Muốn dời giờ, thêm hay huỷ: nhắn Lễ tân sửa trên app Naia Vận hành.</p></div>' : '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
       '<p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
       '. Bấm vào hoạt động để dời giờ, đổi, huỷ hoặc ghi chú. Team vận hành thấy ngay khi tải lại app.</p>' +
       '<p class="chu-mo">Người sửa: <b>' + esc(layTen(false) || '(chưa ghi tên)') + '</b> <button class="nut-lien" id="doi-ten">đổi</button></p></div>';
     h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' +
       (tt && tt.ghiChu ? esc(tt.ghiChu) : '<span class="chu-mo">Chưa có (ăn uống, sức khoẻ, yêu cầu…)</span>') + '</div>' +
-      (tt ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
+      (tt && !cx ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
     const trung = L.trungGioVang(dong);
     const soTrung = Object.keys(trung).length;
     if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 12px">' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
     cacNgay().forEach((d, i) => {
-      h += dauNgay(d, i + 1, true);
-      (m[d] || []).forEach((x) => { h += dongHd(x, true, trung); });
+      h += dauNgay(d, i + 1, !cx);
+      (m[d] || []).forEach((x) => { h += dongHd(x, !cx, trung); });
       if (!m[d]) h += '<p class="trong">Chưa có hoạt động.</p>';
     });
+    if (cx) return h;
     h += '<div class="o-khung" style="margin-top:20px"><h3>Chốt lại từ đầu</h3><p class="chu-mo">Xoá lịch thực tế hiện tại (cả trạng thái "Đã làm") và chép lại từ itinerary đã lưu. Chỉ dùng khi lịch sai nhiều.</p>' +
       '<button class="nut-phu nguy" id="nut-chot-lai">Chốt lại từ itinerary</button></div>';
     return h;
@@ -158,6 +164,7 @@
   // ---------- Bấm ----------
   $('#noi-dung').addEventListener('click', async (e) => {
     const t = e.target;
+    if (chiXem()) return;
     if (t.id === 'nut-chot') return chot(false, t);
     if (t.id === 'nut-chot-lai') {
       if (!confirm('Xoá lịch thực tế hiện tại của ' + bk.ten + ' (cả trạng thái "Đã làm") và chốt lại từ itinerary?')) return;

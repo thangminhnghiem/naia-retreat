@@ -11,7 +11,7 @@
 ## Dự án
 PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/Code.gs`) có PIN.
 - App **Quản lý** (gốc `/`, màu nhấn đất nung; **kiểu iOS** từ 06/12: font hệ thống Apple, nền trắng + thẻ xám #f5f5f7 kiểu Apple Store (khối cuối style.css thắng các khối trước), thẻ phẳng, thanh dưới viên nhộng kính mờ; khối CSS "Kiểu iOS" + "Kiểu App Store" cuối style.css; dòng ngày nhỏ trên tiêu đề `.ngay-tren` do ket_noi.js gắn): sales + lễ tân. Màn Tổng quan (id `sap-toi`), Lịch tháng, Phòng, Itinerary, Tìm,
-  **Báo cáo tháng** (nút 📊). **Lịch thực tế / Chốt lịch: từ 06/12 chuyển sang app Vận hành, team Lễ tân** (`van-hanh/lich.html` dùng chung `lich_thuc_te.js`, mở bằng sessionStorage `naia-lich-mo` có `khoaPin: 'naia_pin_vh'`; mục "Chốt lịch khách" ở màn Hôm nay của Lễ tân = `oChotLich`, dữ liệu `docVanHanh_` → `chotLich` (`docChotLich_`, có ghi chú booking + itinerary)). Code.gs: `docItin/chotLich/docLich/suaLich/themLich` dùng được cả 2 PIN. App Quản lý chỉ xem trạng thái (không còn nút Chốt lịch / Xem lịch; ngay.html cũng bỏ nút Chốt lịch); `lich.html` gốc giữ lại nhưng không còn chỗ mở.
+  **Báo cáo tháng** (nút 📊). **Lịch thực tế / Chốt lịch: từ 06/12 chuyển sang app Vận hành, team Lễ tân** (`van-hanh/lich.html` dùng chung `lich_thuc_te.js`, mở bằng sessionStorage `naia-lich-mo` có `khoaPin: 'naia_pin_vh'`; mục "Chốt lịch khách" ở màn Hôm nay của Lễ tân = `oChotLich`, dữ liệu `docVanHanh_` → `chotLich` (`docChotLich_`, có ghi chú booking + itinerary)). Code.gs: `docItin/chotLich/docLich/suaLich/themLich` dùng được cả 2 PIN. App Quản lý không chốt/sửa nữa: nút "Xem lịch" (khi đã chốt) mở `lich.html` gốc ở chế độ chỉ xem (`chiXem: true` trong `naia-lich-mo`); ngay.html bỏ nút Chốt lịch.
 - App **Vận hành** (`van-hanh/`, xanh lá dịu): team Spa / Bếp / Housekeeping / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
   Spa / Bếp chỉ thấy việc team mình (`hienCho`; "Khách ra ngoài" chỉ Lễ tân thấy + nhận thông báo). Thẻ việc: tên khách to, không phòng, món/uống to, "Đã làm" = nút tròn ✓ (`.nut-tick`) + 💬 (`.nut-bl-tron`) ở cột phải. Remark chia team: dòng `Remark Spa|Bếp|Lễ tân: …` trong thông tin khách (`NaiaLich.remarkTheoTeam/tachRemark/ghepRemark/luuYTeam`, ket_noi.js; 3 ô `#f-rm-*` ở lich.html); team chỉ thấy Remark của mình, Lễ tân thấy hết. Khung vàng `.remark` (`veLuuY`).
@@ -19,7 +19,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v57`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v58`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026

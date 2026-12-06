@@ -257,7 +257,8 @@
     if (nutLich && duLieu) {
       const kl = duLieu.dong.find((x) => String(x.hang) === nutLich.dataset.lich);
       if (!kl) return;
-      sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign(thongTinBooking(kl), { itin: kl.itin || null, lich: kl.lich || 0 })));
+      // Chỉ xem: chốt / sửa lịch do Lễ tân làm trên app Vận hành.
+      sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign(thongTinBooking(kl), { itin: kl.itin || null, lich: kl.lich || 0, chiXem: true })));
       sessionStorage.removeItem('naia-lich-ve');
       location.href = 'lich.html';
       return;
@@ -389,7 +390,7 @@
       return '<div class="itin co' + (qg.length ? ' thieu' : '') + '"><span>' +
         (td.tong ? 'Team đã làm ' + td.xong + '/' + td.tong + ' việc' + (qg.length ? ' · ' + qg.length + ' quá giờ' : '') : 'Đã chốt lịch · ' + k.lich + ' hoạt động') +
         (td.tong ? '<i class="tien-do"><i style="width:' + Math.round(100 * td.xong / td.tong) + '%"></i></i>' : '') + '</span>' +
-        '</div>' +
+        '<button class="nut-itin" data-lich="' + k.hang + '">Xem lịch</button></div>' +
         (qg.length ? '<ul class="ds-qua-gio">' + qg.map((x) => '<li><b>' + (x.ngay === homNay() ? '' : ngayNgan(x.ngay) + ' ') + esc(x.gio || '') + '</b>' +
           esc(NaiaLich.thongTinTeam(x.team).ten) + ' · ' + esc(x.hd) + '</li>').join('') + '</ul>' : '');
     }
