@@ -389,13 +389,14 @@
       return '<div class="itin co' + (qg.length ? ' thieu' : '') + '"><span>' +
         (td.tong ? 'Team đã làm ' + td.xong + '/' + td.tong + ' việc' + (qg.length ? ' · ' + qg.length + ' quá giờ' : '') : 'Đã chốt lịch · ' + k.lich + ' hoạt động') +
         (td.tong ? '<i class="tien-do"><i style="width:' + Math.round(100 * td.xong / td.tong) + '%"></i></i>' : '') + '</span>' +
-        '<button class="nut-itin" data-lich="' + k.hang + '">Xem lịch</button></div>' +
+        '</div>' +
         (qg.length ? '<ul class="ds-qua-gio">' + qg.map((x) => '<li><b>' + (x.ngay === homNay() ? '' : ngayNgan(x.ngay) + ' ') + esc(x.gio || '') + '</b>' +
           esc(NaiaLich.thongTinTeam(x.team).ten) + ' · ' + esc(x.hd) + '</li>').join('') + '</ul>' : '');
     }
     const den = k.vao <= homNay();
-    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch' : 'Chốt lịch khi khách check-in') + '</span>' +
-      '<button class="nut-itin nut-chot" data-lich="' + k.hang + '">Chốt lịch</button></div>';
+    // Từ 06/12 Lễ tân chốt lịch trên app Vận hành; app Quản lý chỉ xem trạng thái.
+    return '<div class="itin' + (den ? ' thieu' : '') + '"><span>' + (den ? 'Chưa chốt lịch' : 'Chốt lịch khi khách check-in') +
+      ' · Lễ tân chốt trên app Vận hành</span></div>';
   }
 
   // Dòng gọn: cột ngày bên trái, tên + retreat bên phải.
@@ -493,7 +494,7 @@
     if (soPhong) viec.push({ muc: 'gap', tieu: soPhong + ' phòng chưa dọn, khách sắp nhận phòng', chi: Object.keys(dpPhong).map((p) => esc(p) + ' (' + esc(dpPhong[p]) + ')').join(', ') + ' · nhắc Housekeeping' });
     const dpHoi = dp.filter((x) => x.loai === 'o' && !x.can && !x.xong);
     if (dpHoi.length && gioNay >= 10) viec.push({ muc: 'vua', tieu: dpHoi.length + ' phòng chưa hỏi khách có cần dọn', chi: dpHoi.map((x) => esc(x.khach)).join(', ') });
-    if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
+    if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · nhắc Lễ tân chốt trên app Vận hành' });
     // Lịch ngày mai: lễ tân hỏi khách từ hôm nay (giờ spa, món ăn, đồ uống…). Nhắc từ 12h trưa.
     const daHoiMai = {};
     ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });

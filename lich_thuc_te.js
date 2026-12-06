@@ -41,6 +41,9 @@
     return ten;
   }
 
+  // Mở từ app Vận hành (Lễ tân) → dùng PIN Vận hành.
+  function goi(lenh) { return K.goi(bk && bk.khoaPin ? Object.assign({}, lenh, { khoaPin: bk.khoaPin }) : lenh); }
+
   function baoLoi(chu) { $('#bao-loi').textContent = chu; $('#bao-loi').hidden = !chu; }
 
   // ---------- Tải ----------
@@ -48,7 +51,7 @@
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay'); baoLoi('');
     try {
-      const kq = await K.goi({ action: 'docLich', ma: bk.ma });
+      const kq = await goi({ action: 'docLich', ma: bk.ma });
       if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
       dong = kq.dong || [];
       if (!dong.length) await taoBanNhap();
@@ -61,7 +64,7 @@
   // Chưa chốt: lấy itinerary đã lưu, không có thì dùng lịch mẫu.
   async function taoBanNhap() {
     if (bk.itin) {
-      const kq = await K.goi({ action: 'docItin', ma: bk.itin.ma || bk.ma, hang: bk.hang, vao: bk.vao });
+      const kq = await goi({ action: 'docItin', ma: bk.itin.ma || bk.ma, hang: bk.hang, vao: bk.vao });
       if (kq.ok) {
         try {
           const st = JSON.parse(kq.duLieu);
@@ -176,7 +179,7 @@
     if (!nguoi) { alert('Hãy ghi tên bạn trước khi chốt lịch.'); return; }
     nut.disabled = true; nut.textContent = 'Đang chốt…';
     try {
-      const kq = await K.goi({ action: 'chotLich', ghiDe, nguoi, thongTin: banNhap.thongTin, hoatDong: banNhap.hoatDong,
+      const kq = await goi({ action: 'chotLich', ghiDe, nguoi, thongTin: banNhap.thongTin, hoatDong: banNhap.hoatDong,
         booking: { ma: bk.ma, ten: bk.ten, phong: bk.noiO, pax: bk.pax } });
       if (!kq.ok && kq.loi === 'da_chot') { await tai(); alert('Booking này đã được người khác chốt lịch. Đã tải lịch hiện tại.'); return; }
       if (!kq.ok) throw new Error(kq.thongBao || 'Không chốt được.');
@@ -234,7 +237,7 @@
     const chu = nut.textContent;
     nut.disabled = true; nut.textContent = 'Đang lưu…'; $('#loi-hop').textContent = '';
     try {
-      const kq = await K.goi(Object.assign({ nguoi }, lenh));
+      const kq = await goi(Object.assign({ nguoi }, lenh));
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
       const i = dong.findIndex((x) => x.id === kq.dong.id);
       if (i >= 0) dong[i] = kq.dong; else dong.push(kq.dong);
@@ -291,11 +294,11 @@
   if (sessionStorage.getItem('naia-lich-ve') === 'ngay.html') { const a = $('.quay-lai'); a.href = 'ngay.html'; a.textContent = '← Lịch theo ngày'; }
   try { bk = JSON.parse(sessionStorage.getItem('naia-lich-mo') || 'null'); } catch (e) { bk = null; }
   if (!bk || !bk.ma || !bk.vao) {
-    $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> / <b>Sửa lịch thực tế</b> trên thẻ khách trong app lịch.</p>';
+    $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> trong app Naia Vận hành (Lễ tân).</p>';
     $('#nut-tai').hidden = true;
     return;
   }
   $('#tieu-de').textContent = bk.ten;
   tai();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(location.pathname.includes('/van-hanh/') ? '../sw.js' : 'sw.js').catch(() => {});
 })();

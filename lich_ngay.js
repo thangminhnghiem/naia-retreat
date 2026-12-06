@@ -132,7 +132,7 @@
 
     if (!chot[k.ma]) {
       return h + '<div class="itin thieu"><span>Chưa chốt lịch thực tế</span>' +
-        (k.hang != null ? '<button class="nut-itin nut-chot" data-chot="' + esc(k.ma) + '">Chốt lịch</button>' : '') + '</div></div></details>';
+        '<small class="chu-mo">Lễ tân chốt trên app Vận hành</small></div></div></details>';
     }
     h += viec.length ? viec.map((v) => dongHd(v, trung)).join('') : '<p class="trong" style="margin:8px 0">Chưa có hoạt động ngày này.</p>';
     h += '<div class="hang-nut"><button class="nut-phu" data-them="' + esc(k.ma) + '">+ Thêm hoạt động</button></div>';

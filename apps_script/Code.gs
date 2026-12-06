@@ -99,10 +99,12 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { b = {}; }
   const v = vaiTro_(String(b.pin || ''));
   if (v.loi) return traJson_(v);
-  const LENH_QL = { luuItin: luuItin_, docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_, luuXe: luuXe_,
+  // Chốt / sửa lịch thực tế: từ 06/12 Lễ tân làm trên app Vận hành → cả 2 PIN dùng được.
+  const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_, guiItin: guiItin_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_,
-    binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_ };
+    binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,
+    docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_ };
   if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
@@ -526,9 +528,21 @@ function docVanHanh_() {
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
   return {
     ok: true, capNhat: bayGio_(), homNay: hom, duaDon: docDuaDon_(tu, den), xacNhan: docXacNhan_(tu, den), binhLuan: docBinhLuan_(tu, den),
-    booking: docBookingVh_(tu, den), donPhong: docDonPhong_(tu, den),
+    booking: docBookingVh_(tu, den), donPhong: docDonPhong_(tu, den), chotLich: docChotLich_(hom),
     dong: tatCa.filter(function (x) { return coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den)); }).map(sachLich_),
   };
+}
+
+// Lễ tân (app Vận hành) chốt lịch: booking đã đến / đến mai, chưa đi. Gửi thêm ghi chú booking (để tách Remark theo team) + itinerary đã lưu.
+function docChotLich_(hom) {
+  const bang = docBangBooking_();
+  if (bang.loi) return [];
+  const mai = congNgay_(hom, 1), itin = mucLucItin_(), lich = demLich_();
+  return bang.ds.filter(function (x) { return x.vao && x.ra && x.vao <= mai && x.ra >= hom && !laHuy_(x); }).map(function (x) {
+    const co = itin.theoMa[x.ma] || itin.theoHang[x.hang + '|' + x.vao];
+    return { hang: x.hang, ma: x.ma, ten: x.ten, pax: x.pax, vao: x.vao, ra: x.ra, retreat: x.retreat, noiO: x.noiO, ghiChu: x.ghiChu,
+      itin: co ? { ma: co.ma, capNhat: co.capNhat } : null, lich: lich.dem[x.ma] || 0 };
+  });
 }
 
 // ---------- Lịch theo ngày (app Quản lý: lễ tân hỏi lịch khách từ hôm trước) ----------

@@ -444,7 +444,14 @@
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
       const booking = bookingDemo().filter((b) => b.vao && b.ra && b.ra >= tu && b.vao <= den && !/HUỶ/.test(b.ten))
         .map((b) => ({ ma: maBooking(b.vao, b.ten), ten: b.ten, phong: b.noiO, pax: b.pax, vao: b.vao, ra: b.ra }));
-      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), binhLuan: blDemo(tu, den),
+      const dem = {}, mai = congNgay(h, 1), itin = khoDemo();
+      k.dong.forEach((x) => { if (x.team !== 'khach') dem[x.ma] = (dem[x.ma] || 0) + 1; });
+      const chotLich = bookingDemo().filter((b) => b.vao && b.ra && b.vao <= mai && b.ra >= h && !/HUỶ/.test(b.ten)).map((b) => {
+        const ma = maBooking(b.vao, b.ten);
+        return { hang: b.hang, ma, ten: b.ten, pax: b.pax, vao: b.vao, ra: b.ra, retreat: b.retreat, noiO: b.noiO, ghiChu: b.ghiChu,
+          itin: itin[ma] ? { ma, capNhat: itin[ma].capNhat } : null, lich: dem[ma] || 0 };
+      });
+      return { ok: true, capNhat: bayGio(), homNay: h, duaDon: xeDemo(tu, den), xacNhan: xnDemo(tu, den), binhLuan: blDemo(tu, den), chotLich,
         booking, donPhong: (k.donPhong || []).filter((x) => x.ngay >= tu && x.ngay <= den), dong: k.dong.filter((x) => coMa[x.ma] && (x.team === 'khach' || (x.ngay >= tu && x.ngay <= den))) };
     }
     if (a === 'docNgay') {

@@ -143,7 +143,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], booking: kq.booking || [], donPhong: kq.donPhong || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
+      duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], booking: kq.booking || [], chotLich: kq.chotLich || [], donPhong: kq.donPhong || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -328,6 +328,20 @@
     if (con.length) h += '<details class="da-xong don-lt"' + (moDonLt ? ' open' : '') + '><summary>Housekeeping · đã dọn ' + xong + '/' + can.length + ' phòng</summary>' + con.map(theDon).join('') + '</details>';
     return h;
   }
+  // Chốt lịch (Lễ tân): khách đã đến / đến mai, chưa đi. Chưa chốt lên đầu; đã chốt gom lại, bấm "Sửa lịch" để dời giờ, thêm, huỷ.
+  function oChotLich() {
+    const h0 = homNay(), ds = ((duLieu && duLieu.chotLich) || []).slice().sort((a, b) => a.vao.localeCompare(b.vao) || a.ten.localeCompare(b.ten));
+    if (!ds.length) return '';
+    const chua = ds.filter((k) => !k.lich), da = ds.filter((k) => k.lich);
+    const dong = (k) => '<div class="chot-dong' + (!k.lich && k.vao <= h0 ? ' can' : '') + '"><div class="chot-giua"><b>' + esc(k.ten) + '</b><span>' +
+      esc([k.noiO, k.vao === h0 ? 'đến hôm nay' : k.vao > h0 ? 'đến mai' : 'đang ở', (k.pax || 1) + ' khách'].filter(Boolean).join(' · ')) +
+      (k.lich ? ' · đã chốt ' + k.lich + ' hoạt động' : k.itin ? ' · có itinerary' : ' · chưa có itinerary, dùng lịch mẫu') + '</span></div>' +
+      '<button type="button" class="nut-chot-vh' + (k.lich ? ' phu' : '') + '" data-chot-lich="' + esc(k.ma) + '">' + (k.lich ? 'Sửa lịch' : 'Chốt lịch') + '</button></div>';
+    let h = '<h2 class="nhom">Chốt lịch khách' + (chua.length ? ' · <span class="canh-bao-chu">' + chua.length + ' chưa chốt</span>' : '') + '</h2>';
+    if (chua.length) h += '<section class="chot-ds">' + chua.map(dong).join('') + '</section>';
+    if (da.length) h += '<details class="da-xong"><summary>Đã chốt lịch (' + da.length + ')</summary><section class="chot-ds">' + da.map(dong).join('') + '</section></details>';
+    return h;
+  }
   function veKhachHk() {
     const h0 = homNay();
     const ds = ((duLieu && duLieu.booking) || []).filter((b) => b.ra >= h0).sort((a, b) => a.vao.localeCompare(b.vao) || String(a.phong).localeCompare(String(b.phong)));
@@ -350,6 +364,8 @@
       (homnay && can.length ? '<span class="co-vong">' + NaiaUI.vong(xong, can.length, 40) + 'Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
         : '<span><b>' + can.length + '</b> việc</span>') +
       (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
+    // Lễ tân: chốt lịch khách (từ 06/12 chuyển từ app Quản lý sang đây).
+    if (team === 'le_tan' && homnay) h += oChotLich();
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
     if (homnay) {
       const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
@@ -561,6 +577,15 @@
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
+      return;
+    }
+    const nChot = e.target.closest('[data-chot-lich]');
+    if (nChot) {
+      const k = ((duLieu && duLieu.chotLich) || []).find((x) => x.ma === nChot.dataset.chotLich);
+      if (!k) return;
+      sessionStorage.setItem('naia-lich-mo', JSON.stringify(Object.assign({}, k, { khoaPin: KHOA_PIN })));
+      sessionStorage.removeItem('naia-lich-ve');
+      location.href = 'lich.html';
       return;
     }
     if (e.target.closest('[data-sang-mai]')) { const b = document.querySelector('.thanh-duoi [data-man="ngay-mai"]'); if (b) b.click(); return; }
