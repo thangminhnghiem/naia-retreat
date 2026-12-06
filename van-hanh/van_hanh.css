@@ -184,3 +184,7 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .nut-bl-tron { width: 44px; height: 44px; }
 .viec .mon i, .viec .remark i, .nut-bl-tron span { font-size: 12px; }
 .thanh-duoi.icon button { font-size: 12.5px; }
+
+/* Màu "Đất & lá Hội An": Vận hành = xanh lá dịu */
+:root { --nen: #f5f1ea; --the: #fffdf9; --vien: #e6dfd3; --xam-nhat: #eee8de; --chinh: #4f7a5a; --chinh-nhat: #e1ece2; }
+@media (prefers-color-scheme: dark) { :root { --nen: #14130f; --the: #1f1d18; --vien: #34302a; --xam-nhat: #2a2722; --chinh: #8fbf98; --chinh-nhat: #22332a; --chu-tren-chinh: #10201a; } }
