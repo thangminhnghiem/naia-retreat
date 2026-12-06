@@ -1,7 +1,7 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v54';
+const PHIEN_BAN = 'naia-v55';
 const TEP = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'ket_noi.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

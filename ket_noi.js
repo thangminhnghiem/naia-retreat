@@ -9,6 +9,13 @@
   const KHOA_DEMO = 'naia_demo_itin';
   const KHOA_DEMO_LICH = 'naia_demo_lich';
   const KHOA_DEMO_XE = 'naia_demo_xe';
+  const KHOA_DEMO_NHAC = 'naia_demo_nhac_dp', NHAC_CACH_PHUT = 10;   // nhắc dọn phòng: cách nhau ít nhất 10 phút / phòng
+  function nhacDemo() {
+    let k = {}; try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_NHAC) || '{}'); } catch (e) { k = {}; }
+    return k.ngay === homNay() ? k.ds || {} : {};
+  }
+  // "HH:MM" hôm nay → số phút so với bây giờ (âm = đã qua)
+  function phutTu(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); const n = new Date(); return h * 60 + m - (n.getHours() * 60 + n.getMinutes()); }
 
   // ---------- Team vận hành ----------
   // Thứ tự xét: Spa → Yoga → Bếp. Không khớp từ khoá nào → Lễ tân.
@@ -510,6 +517,13 @@
         const m = kho[lenh.ma];
         return m ? { ok: true, capNhat: m.capNhat, duLieu: m.duLieu } : { ok: false, thongBao: 'Không tìm thấy itinerary.' };
       }
+      if (lenh.action === 'nhacDonPhong') {   // DEMO: không gửi thông báo thật, chỉ ghi giờ đã nhắc
+        const k = nhacDemo(), id = (lenh.viec || {}).id || '', luc = bayGio().slice(-5);
+        if (k[id] && phutTu(k[id]) > -NHAC_CACH_PHUT) return { ok: false, thongBao: 'Vừa nhắc lúc ' + k[id] + '. Đợi ' + NHAC_CACH_PHUT + ' phút rồi nhắc lại.' };
+        k[id] = luc;
+        localStorage.setItem(KHOA_DEMO_NHAC, JSON.stringify({ ngay: homNay(), ds: k }));
+        return { ok: true, luc };
+      }
       return demoXe(lenh) || demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
     }
     const r = await fetch(API, {
@@ -576,7 +590,7 @@
     return Object.keys(m).map((k) => m[k][m[k].length - 1]).filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep');
   }
 
-  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo };
+  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo };
   window.NaiaLich = { viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 

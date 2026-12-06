@@ -119,6 +119,7 @@
           duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)),
           binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -30), congNgay(homNay(), 2)), vaiTro: 'chu' };
         kq.donPhong = (await NaiaKetNoi.goi({ action: 'docVanHanh', khoaPin: 'naia_pin_vh' })).donPhong || [];
+        kq.nhacDp = NaiaKetNoi.nhacDemo();
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -127,7 +128,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], donPhong: kq.donPhong || [], vaiTro: kq.vaiTro || 'ql' };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], donPhong: kq.donPhong || [], nhacDp: kq.nhacDp || {}, vaiTro: kq.vaiTro || 'ql' };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -422,9 +423,16 @@
     return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
       '<section class="dp-ds">' + dp.map((x) => {
         const [lop, chu] = ttDon(x);
+        // Nhắc Housekeeping: phòng chưa dọn (trong kỳ ở thì chỉ khi khách đã nói "Cần dọn")
+        const nhac = !x.xong && (x.loai !== 'o' || x.can === 'Cần dọn'), daNhac = (duLieu.nhacDp || {})[x.id];
         return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
-          esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp: ' + (x.loai === 'ra' ? 'khách mới ' : 'khách cũ ') + esc(x.gap) + '</i>' : '') + '</span></div><em>' + esc(chu) + '</em></div>';
-      }).join('') + '</section>' + khungMai;
+          esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp: ' + (x.loai === 'ra' ? 'khách mới ' : 'khách cũ ') + esc(x.gap) + '</i>' : '') + '</span>' +
+          (daNhac ? '<small class="dp-da-nhac">🔔 Đã nhắc HK ' + esc(daNhac) + '</small>' : '') + '</div>' +
+          '<div class="dp-phai"><em>' + esc(chu) + '</em>' +
+          (nhac ? '<button type="button" class="dp-nhac' + (daNhac ? ' lai' : '') + '" data-nhac-dp="' + esc(x.id) + '" aria-label="Nhắc Housekeeping dọn phòng ' + esc(x.phong || '') + '">' + (daNhac ? 'Nhắc lại' : 'Nhắc HK') + '</button>' : '') +
+          '</div></div>';
+      }).join('') + '</section>' +
+      (can.length > xong ? '<p class="dp-ghi">Phòng khách đến hôm nay mà chưa dọn: app tự nhắc Housekeeping lúc 12:00.</p>' : '') + khungMai;
   }
 
   // ---------- Tổng quan (id màn vẫn là sap-toi) ----------
@@ -1172,6 +1180,20 @@
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
       man = id; ve(); window.scrollTo(0, 0); return;
+    }
+    const nhacDp = e.target.closest('[data-nhac-dp]');
+    if (nhacDp) {
+      const x = donPhongHn().find((v) => v.id === nhacDp.dataset.nhacDp);
+      if (!x) return;
+      nhacDp.disabled = true; nhacDp.textContent = 'Đang gửi…';
+      try {
+        const kq = await NaiaKetNoi.goi({ action: 'nhacDonPhong', viec: { id: x.id, khach: x.khach, phong: x.phong }, nguoi: localStorage.getItem('naia_ten') || '' });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Chưa gửi được');
+        duLieu.nhacDp = Object.assign({}, duLieu.nhacDp, { [x.id]: kq.luc });
+        if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+        const y = window.scrollY; ve(); window.scrollTo(0, y);
+      } catch (loi) { nhacDp.disabled = false; nhacDp.textContent = 'Nhắc HK'; alert(loi.message); }
+      return;
     }
     const cd = e.target.closest('[data-chu-di]');
     if (cd) { man = cd.dataset.chuDi; ve(); window.scrollTo(0, 0); return; }
