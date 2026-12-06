@@ -578,3 +578,19 @@
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo };
   window.NaiaLich = { viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
+
+// Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.
+(function () {
+  const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  function gan() {
+    const d = new Date();
+    const chu = THU[d.getDay()] + ', ' + d.getDate() + ' tháng ' + (d.getMonth() + 1);
+    document.querySelectorAll('.dau h1').forEach((h) => {
+      let p = h.previousElementSibling;
+      if (!p || !p.classList.contains('ngay-tren')) { p = document.createElement('p'); p.className = 'ngay-tren'; h.before(p); }
+      p.textContent = chu;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gan); else gan();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) gan(); });
+})();

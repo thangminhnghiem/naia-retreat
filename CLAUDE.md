@@ -10,7 +10,7 @@
 
 ## Dự án
 PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/Code.gs`) có PIN.
-- App **Quản lý** (gốc `/`, màu đất nung; bảng màu "Đất & lá Hội An" + font Be Vietnam Pro / Fraunces tự lưu trong `fonts/`, từ 06/12): sales + lễ tân. Màn Tổng quan (id `sap-toi`), Lịch tháng, Phòng, Itinerary, Tìm,
+- App **Quản lý** (gốc `/`, màu nhấn đất nung; **kiểu iOS** từ 06/12: font hệ thống Apple, nền xám nhóm #f2f2f7 / đen, thẻ phẳng, thanh dưới viên nhộng kính mờ; khối CSS "Kiểu iOS" + "Kiểu App Store" cuối style.css; dòng ngày nhỏ trên tiêu đề `.ngay-tren` do ket_noi.js gắn): sales + lễ tân. Màn Tổng quan (id `sap-toi`), Lịch tháng, Phòng, Itinerary, Tìm,
   **Báo cáo tháng** (nút 📊), **Lịch thực tế** (`lich.html` + `lich_thuc_te.js`: Chốt lịch, sửa, thêm, "Khách ra ngoài").
 - App **Vận hành** (`van-hanh/`, xanh lá dịu): team Spa / Bếp / Housekeeping / Lễ tân xem việc, bấm "Đã làm", nhận thông báo (Firebase Cloud Messaging).
   **Yoga không thuộc team vận hành** (giáo viên yoga riêng, chỉ để xem).
@@ -18,7 +18,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Housekeeping** (team `hk`, 04/12, Code.gs đổi): việc dọn phòng KHÔNG lưu sẵn, tính từ booking (`NaiaLich.viecDonPhong`: `ra` sau check-out, `vao` trước check-in, `o` trong kỳ ở cần Lễ tân hỏi khách); `docVanHanh_` gửi `booking` (`docBookingVh_`, không remark/tiền) + `donPhong` (tab "Dọn phòng", ID `loai|ma|ngay`); lệnh `donPhong_` (cả 2 PIN). Thông báo HK khi lễ tân chọn "Cần dọn" (`TB_DP_MOC`). Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v44`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v46`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026

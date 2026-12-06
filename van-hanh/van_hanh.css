@@ -188,3 +188,7 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 /* Màu "Đất & lá Hội An": Vận hành = xanh lá dịu */
 :root { --nen: #f5f1ea; --the: #fffdf9; --vien: #e6dfd3; --xam-nhat: #eee8de; --chinh: #4f7a5a; --chinh-nhat: #e1ece2; }
 @media (prefers-color-scheme: dark) { :root { --nen: #14130f; --the: #1f1d18; --vien: #34302a; --xam-nhat: #2a2722; --chinh: #8fbf98; --chinh-nhat: #22332a; --chu-tren-chinh: #10201a; } }
+
+/* Kiểu iOS (06/12/2026): Vận hành = xanh lá */
+:root { --chinh: #3f7a4f; --chinh-nhat: rgba(63,122,79,.13); --nen: #f2f2f7; --the: #fff; --vien: rgba(60,60,67,.18); --xam-nhat: rgba(118,118,128,.12); }
+@media (prefers-color-scheme: dark) { :root { --nen: #000; --the: #1c1c1e; --vien: rgba(84,84,88,.6); --xam-nhat: rgba(118,118,128,.24); --chinh: #7ed492; --chinh-nhat: rgba(126,212,146,.16); --chu-tren-chinh: #000; } }
