@@ -619,7 +619,13 @@
     let s = ''; for (let i = 1; i <= tong; i++) s += '<i class="' + (i < thu ? 'qua' : i === thu ? 'nay' : '') + '"></i>';
     return '<span class="cham-ngay" aria-hidden="true">' + s + '</span>';
   }
-  window.NaiaUI = { vong, avt, chamNgay };
+  // Khung xám nhấp nháy khi đang tải (thay chữ "Đang tải")
+  function khungTai() {
+    const the = '<div class="kt-the"><i class="kt kt-tron"></i><div><i class="kt" style="width:55%"></i><i class="kt" style="width:80%"></i></div></div>';
+    return '<div class="khung-tai" aria-busy="true" aria-label="Đang tải"><i class="kt kt-tieu-de"></i><div class="kt-luoi"><i class="kt kt-o"></i><i class="kt kt-o"></i><i class="kt kt-o"></i></div>' + the + the + the + '</div>';
+  }
+  function hienKhungTai() { const m = document.getElementById('noi-dung'); if (m && !m.innerHTML.trim()) m.innerHTML = khungTai(); }
+  window.NaiaUI = { vong, avt, chamNgay, khungTai, hienKhungTai };
   // Tiêu đề lớn thu nhỏ khi cuộn (như iOS).
   let cuon = false;
   addEventListener('scroll', () => {

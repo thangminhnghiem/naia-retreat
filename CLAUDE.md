@@ -18,7 +18,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Housekeeping** (team `hk`, 04/12, Code.gs đổi): việc dọn phòng KHÔNG lưu sẵn, tính từ booking (`NaiaLich.viecDonPhong`: `ra` sau check-out, `vao` trước check-in, `o` trong kỳ ở cần Lễ tân hỏi khách); `docVanHanh_` gửi `booking` (`docBookingVh_`, không remark/tiền) + `donPhong` (tab "Dọn phòng", ID `loai|ma|ngay`); lệnh `donPhong_` (cả 2 PIN). Thông báo HK khi lễ tân chọn "Cần dọn" (`TB_DP_MOC`). Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v48`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v49`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026

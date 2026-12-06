@@ -136,6 +136,7 @@
   async function tai(imLang) {
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay');
+    NaiaUI.hienKhungTai();
     try {
       const kq = await K.goi({ action: 'docVanHanh', khoaPin: KHOA_PIN });
       if (!kq.ok) {

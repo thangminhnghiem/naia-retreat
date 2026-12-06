@@ -111,6 +111,7 @@
   async function tai(pin, imLang) {
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay');
+    NaiaUI.hienKhungTai();
     try {
       let kq;
       if (DEMO) {
@@ -211,9 +212,42 @@
     sessionStorage.setItem('naia-bl-moc-cu', String(mocXem()));
     location.href = 'ngay.html';
   }
+  // Kiểu iOS: mở thẻ khách = bảng trượt từ dưới lên (sheet). Bấm nền tối, nút Xong hoặc vuốt xuống để đóng.
+  function moSheet(d) {
+    if (d.open) {
+      document.querySelectorAll('#noi-dung details.the[open]').forEach((x) => { if (x !== d) x.open = false; });
+      const mr = d.querySelector(':scope > .mo-rong');
+      if (mr && !mr.querySelector(':scope > .sheet-dau')) {
+        const ten = (d.querySelector('.ten') || {}).textContent || '';
+        mr.insertAdjacentHTML('afterbegin', '<div class="sheet-dau"><i class="sheet-keo" aria-hidden="true"></i><b>' + esc(ten) + '</b><button type="button" class="sheet-xong" data-dong-sheet>Xong</button></div>');
+      }
+    }
+    document.body.classList.toggle('co-sheet', !!document.querySelector('#noi-dung details.the[open]'));
+  }
+  $('#noi-dung').addEventListener('click', (e) => {
+    const d = e.target.matches && e.target.matches('details.the[open]') ? e.target : e.target.closest('[data-dong-sheet]') && e.target.closest('details.the');
+    if (d) { e.preventDefault(); e.stopImmediatePropagation(); d.open = false; }
+  }, true);
+  // Vuốt xuống trên đầu sheet để đóng
+  let keoY = null, keoMr = null;
+  $('#noi-dung').addEventListener('touchstart', (e) => {
+    const dau = e.target.closest('.sheet-dau'); if (!dau) return;
+    keoMr = dau.parentElement; keoY = e.touches[0].clientY; keoMr.style.transition = 'none';
+  }, { passive: true });
+  $('#noi-dung').addEventListener('touchmove', (e) => {
+    if (keoY === null) return; const dy = Math.max(0, e.touches[0].clientY - keoY); keoMr.style.transform = 'translateY(' + dy + 'px)';
+  }, { passive: true });
+  $('#noi-dung').addEventListener('touchend', (e) => {
+    if (keoY === null) return; const dy = e.changedTouches[0].clientY - keoY; const mr = keoMr; keoY = null; keoMr = null;
+    mr.style.transition = ''; mr.style.transform = '';
+    if (dy > 90) mr.parentElement.open = false;
+  });
   $('#noi-dung').addEventListener('toggle', (e) => {
     const d = e.target;
-    if (d.matches && d.matches('details[data-the]')) { if (d.open) theMo.add(d.dataset.the); else theMo.delete(d.dataset.the); }
+    if (d.matches && d.matches('details[data-the]')) {
+      if (d.open) theMo.add(d.dataset.the); else theMo.delete(d.dataset.the);
+      if (d.classList.contains('the')) moSheet(d);
+    }
     else if (d.matches && d.matches('.cxl-them')) cxlMo = d.open;
   }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
@@ -717,6 +751,7 @@
 
   function ve() {
     if (!duLieu) return;
+    document.body.classList.remove('co-sheet');
     const chuMode = cheDoChu();
     if (chuMode && !MAN_CHU.includes(man) && man !== 'tim') man = 'chu';
     if (!chuMode && /^chu/.test(man)) man = 'sap-toi';
