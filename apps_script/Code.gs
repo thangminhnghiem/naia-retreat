@@ -169,7 +169,8 @@ function xuLy_(pin) {
   });
   // Đưa đón: 7 ngày trước → 4 tháng tới.
   return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
-    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(v.vaiTro === 'chu' ? congNgay_(homNayIso_(), -30) : homQua, congNgay_(homNayIso_(), 2)), vaiTro: v.vaiTro };
+    xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(v.vaiTro === 'chu' ? congNgay_(homNayIso_(), -30) : homQua, congNgay_(homNayIso_(), 2)),
+    donPhong: docDonPhong_(homQua, congNgay_(homNayIso_(), 2)), vaiTro: v.vaiTro };   // trạng thái dọn phòng (Housekeeping) cho app Quản lý
 }
 
 // Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.

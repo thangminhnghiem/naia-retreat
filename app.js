@@ -118,6 +118,7 @@
         kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()),
           duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)),
           binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -30), congNgay(homNay(), 2)), vaiTro: 'chu' };
+        kq.donPhong = (await NaiaKetNoi.goi({ action: 'docVanHanh', khoaPin: 'naia_pin_vh' })).donPhong || [];
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -126,7 +127,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], vaiTro: kq.vaiTro || 'ql' };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], donPhong: kq.donPhong || [], vaiTro: kq.vaiTro || 'ql' };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -395,6 +396,30 @@
   }
   let cxlMo = false;
 
+  // ---------- Dọn phòng hôm nay (Housekeeping bấm "Đã làm" trên app Vận hành) ----------
+  function donPhongHn() {
+    const bk = hopLe().filter((k) => !k.huy).map((k) => ({ ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, phong: k.noiO, pax: k.pax, vao: k.vao, ra: k.ra }));
+    return NaiaLich.viecDonPhong(bk, duLieu.donPhong || [], homNay(), duLieu.duaDon);
+  }
+  // Trạng thái 1 phòng: [lớp, chữ]
+  function ttDon(x) {
+    const gioXong = (s) => (/(\d{1,2}:\d{2})\s*$/.exec(s || '') || [])[1] || '';
+    if (x.xong) return ['ok', 'Đã dọn' + (gioXong(x.xongLuc) ? ' ' + gioXong(x.xongLuc) : '') + (x.nguoi ? ' · ' + x.nguoi : '')];
+    if (x.loai === 'o') return x.can === 'Không cần' ? ['', 'Khách không cần dọn'] : x.can === 'Cần dọn' ? ['vua', 'Chưa dọn' + (x.gio ? ' ' + x.gio : '')] : ['vua', 'Chưa hỏi khách'];
+    const gap = x.gap || (x.loai === 'vao' && new Date().getHours() >= 11);
+    return [gap ? 'gap' : 'vua', 'Chưa dọn'];
+  }
+  function khungDonPhong(dp) {
+    if (!dp.length) return '';
+    const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong).length;
+    return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
+      '<section class="dp-ds">' + dp.map((x) => {
+        const [lop, chu] = ttDon(x);
+        return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
+          esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp: ' + (x.loai === 'ra' ? 'khách mới ' : 'khách cũ ') + esc(x.gap) + '</i>' : '') + '</span></div><em>' + esc(chu) + '</em></div>';
+      }).join('') + '</section>';
+  }
+
   // ---------- Tổng quan (id màn vẫn là sap-toi) ----------
   function veSapToi() {
     const hn = homNay(), mai = congNgay(hn, 1), tuan = congNgay(hn, 7);
@@ -416,6 +441,14 @@
     }
     canhBaoXe().forEach((v) => viec.push(v));
     if (soTrung) viec.push({ muc: 'gap', tieu: soTrung + ' chỗ trùng phòng', chi: 'Bấm để xem màn Phòng', diPhong: true });
+    // Dọn phòng: phòng khách đến hôm nay chưa dọn (từ 11h) hoặc phòng đổi khách trong ngày chưa dọn → đỏ; trong kỳ ở chưa hỏi khách (từ 10h) → vàng.
+    const dp = donPhongHn(), gioNay = new Date().getHours();
+    const dpGap = dp.filter((x) => !x.xong && x.loai !== 'o' && (x.gap || (x.loai === 'vao' && gioNay >= 11)));
+    const dpPhong = {}; dpGap.forEach((x) => { const p = x.phong || '?'; if (!dpPhong[p]) dpPhong[p] = x.loai === 'ra' ? x.gap : x.khach; });
+    const soPhong = Object.keys(dpPhong).length;
+    if (soPhong) viec.push({ muc: 'gap', tieu: soPhong + ' phòng chưa dọn, khách sắp nhận phòng', chi: Object.keys(dpPhong).map((p) => esc(p) + ' (' + esc(dpPhong[p]) + ')').join(', ') + ' · nhắc Housekeeping' });
+    const dpHoi = dp.filter((x) => x.loai === 'o' && !x.can && !x.xong);
+    if (dpHoi.length && gioNay >= 10) viec.push({ muc: 'vua', tieu: dpHoi.length + ' phòng chưa hỏi khách có cần dọn', chi: dpHoi.map((x) => esc(x.khach)).join(', ') });
     if (chuaChot.length) viec.push({ muc: 'gap', tieu: chuaChot.length + ' khách đã đến, chưa chốt lịch', chi: ten(chuaChot) + ' · team vận hành chưa thấy lịch' });
     // Lịch ngày mai: lễ tân hỏi khách từ hôm nay (giờ spa, món ăn, đồ uống…). Nhắc từ 12h trưa.
     const daHoiMai = {};
@@ -431,7 +464,7 @@
     if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
     let html = khungCanXuLy(viec) +
       '<p class="tong-gon"><b>' + tongKhach(dangO) + '</b> khách đang ở · <b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b> đến mai · <b>' +
-      conLai.filter((k) => k.vao <= tuan).length + '</b> booking 7 ngày tới</p>';
+      conLai.filter((k) => k.vao <= tuan).length + '</b> booking 7 ngày tới</p>' + khungDonPhong(dp);
 
     // Khách đang ở: hiện đủ thẻ (để chốt / sửa lịch thực tế).
     if (dangO.length) {
