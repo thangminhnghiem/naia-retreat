@@ -1,76 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Lịch thực tế · Naia</title>
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naia Retreat</title>
+<script>location.replace('quan-ly/lich.html' + location.search + location.hash);</script>
 </head>
-<body>
-  <header class="dau">
-    <div class="dau-trai">
-      <a href="./" class="quay-lai">← Lịch retreat</a>
-      <h1 id="tieu-de">Lịch thực tế</h1>
-      <p id="phu-de" class="phu"></p>
-    </div>
-    <button id="nut-tai" class="nut-tron" aria-label="Tải lại" title="Tải lại">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
-    </button>
-  </header>
-  <p id="bao-demo" class="bao bao-demo" hidden><b>DEMO</b> Khách giả · lưu trong máy này</p>
-  <p id="bao-loi" class="bao bao-loi" hidden></p>
-  <main id="noi-dung" style="padding-bottom: calc(40px + var(--duoi))"></main>
-
-  <!-- Hộp sửa / thêm hoạt động -->
-  <dialog id="hop" class="hop">
-    <form id="form-hd" method="dialog">
-      <h3 id="hop-tieu-de">Sửa hoạt động</h3>
-      <div id="vung-hd">
-        <label class="truong">Ngày<select id="f-ngay"></select></label>
-        <div class="hai-cot">
-          <label class="truong">Từ giờ<input id="f-gio" type="time"></label>
-          <label class="truong">Đến giờ (không bắt buộc)<input id="f-den" type="time"></label>
-        </div>
-        <label class="truong">Hoạt động<input id="f-hd" type="text" maxlength="200" placeholder="VD: 60-min foot massage / Đi phố cổ"></label>
-        <label class="truong">Team làm<select id="f-team"></select></label>
-        <div id="vung-an" hidden>
-          <label class="truong">Món ăn<input id="f-an" type="text" maxlength="300" placeholder="VD: Ben: bò lúc lắc · Clara: cà ri chay"></label>
-          <label class="truong">Đồ uống<input id="f-uong" type="text" maxlength="200" placeholder="VD: 2 nước ép dứa, 1 trà gừng"></label>
-        </div>
-        <div id="vung-spa" hidden>
-          <label class="truong">Liệu trình<input id="f-lieu" type="text" maxlength="300" placeholder="VD: đá nóng 90p, lực nhẹ, tránh lưng dưới"></label>
-          <label class="truong">Dầu massage (không bắt buộc)<input id="f-dau" type="text" maxlength="100" list="ds-dau" placeholder="Khách chọn dầu gì? VD: sả chanh"></label>
-          <datalist id="ds-dau"><option value="Sả chanh"><option value="Oải hương"><option value="Gừng"><option value="Dừa"><option value="Khuynh diệp"><option value="Bưởi"><option value="Không mùi"></datalist>
-        </div>
-        <p id="goi-y-team" class="chu-mo" hidden>Lịch riêng của khách: chỉ Lễ tân thấy khách vắng giờ này (Spa / Bếp được cảnh báo nếu việc của họ trùng giờ), không cần "Đã làm".</p>
-      </div>
-      <label class="truong"><span id="nhan-ghi-chu">Ghi chú cho team</span><textarea id="f-ghi" maxlength="1000" placeholder="VD: khách muốn lực nhẹ"></textarea></label>
-      <div id="vung-remark" hidden>
-        <p class="chu-mo" style="margin:4px 0 6px">Remark ghi riêng từng team — team nào chỉ thấy Remark của team đó (khung vàng trong app Vận hành).</p>
-        <label class="truong">Remark cho Spa<textarea id="f-rm-spa" rows="2" maxlength="300" placeholder="VD: khách thích phòng ấm, nhạc nhỏ"></textarea></label>
-        <label class="truong">Remark cho Bếp<textarea id="f-rm-bep" rows="2" maxlength="300" placeholder="VD: ăn tối sớm, không hành tỏi"></textarea></label>
-        <label class="truong">Remark cho Lễ tân<textarea id="f-rm-le_tan" rows="2" maxlength="300" placeholder="VD: đón sân bay 10:30"></textarea></label>
-      </div>
-      <p class="chu-mo">Không ghi số điện thoại, email (sẽ bị xoá khi lưu).</p>
-      <p id="loi-hop" class="loi-hop" role="alert"></p>
-      <button type="submit" class="nut-chinh" id="nut-luu" style="width:100%" value="luu">Lưu</button>
-      <div class="hang-nut">
-        <button type="button" class="nut-phu nguy" id="nut-huy-hd">Huỷ hoạt động</button>
-        <button type="button" class="nut-phu" id="nut-dong">Đóng</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script src="config.js"></script>
-  <script src="ket_noi.js"></script>
-  <script src="lich_thuc_te.js"></script>
+<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px">
+<p>App Quản lý đã chuyển sang link mới: <a href="quan-ly/lich.html">mở app Quản lý</a>.</p>
+<p>App Vận hành: <a href="van-hanh/">mở app Vận hành</a>.</p>
 </body>
 </html>
