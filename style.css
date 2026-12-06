@@ -1082,3 +1082,12 @@ body.co-sheet { overflow: hidden; }
   .bao { max-width: 688px; }
   .thanh-duoi.icon { left: max(14px, calc(50% - 260px)) !important; right: max(14px, calc(50% - 260px)) !important; }
 }
+
+/* ===== Giống app thật (06/12, naia-v73): không zoom, không kéo nảy / trượt ra ngoài màn hình =====
+   Zoom: chặn bằng meta viewport (maximum-scale=1, user-scalable=no) + ket_noi.js (chụm 2 ngón, Ctrl/⌘ + lăn / + - 0).
+   touch-action: manipulation = bỏ zoom khi chạm 2 lần, vẫn cuộn dọc / ngang bình thường. */
+html, body { overscroll-behavior: none; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { touch-action: manipulation; }
+.ke-ngang, .loc-bl, .bang-phong { overscroll-behavior-x: contain; }
+body { -webkit-tap-highlight-color: transparent; }
+img { -webkit-touch-callout: none; -webkit-user-drag: none; }

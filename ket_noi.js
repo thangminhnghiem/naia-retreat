@@ -690,3 +690,13 @@
     else if (cuon && y < 8) { cuon = false; document.body.classList.remove('da-cuon'); }
   }, { passive: true });
 })();
+
+// Giống app thật (06/12): không cho zoom trang (chụm 2 ngón trên iPhone, Ctrl/⌘ + lăn chuột / bàn di chụm, Ctrl/⌘ + - 0 trên máy tính).
+(function khongZoom() {
+  if (typeof document === 'undefined') return;
+  const chan = (e) => e.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, chan, { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) e.preventDefault(); });
+})();
