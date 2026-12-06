@@ -1044,3 +1044,41 @@ body.co-sheet { overflow: hidden; }
 .tuan-dong span { display: block; font-size: 14px; } .tuan-dong small { display: block; font-size: 12.5px; color: var(--mo); margin-top: 2px; }
 .loc-rt { margin-top: -2px; }
 .team-dong .tien-do-chu { display: block; }
+
+/* ===== Máy tính / iPad ngang (06/12): tự co giãn theo cửa sổ =====
+   ≥ 900px: thanh dưới thành thanh bên trái (kiểu app Mac), nội dung căn giữa phần còn lại, rộng tối đa 860px.
+   < 900px: giữ nguyên giao diện điện thoại. */
+@media (min-width: 900px) {
+  body:has(.thanh-duoi) { padding-left: 236px; }
+  body:has(.thanh-duoi) .dau, body:has(.thanh-duoi) .bao, body:has(.thanh-duoi) main { max-width: 860px; margin-left: auto !important; margin-right: auto !important; }
+  body:has(.thanh-duoi) .bao { max-width: 828px; }
+  nav.thanh-duoi.icon[hidden] { display: none !important; }
+  main { padding-bottom: 40px !important; }
+  .thanh-duoi.icon {
+    top: 16px !important; bottom: 16px !important; left: 16px !important; right: auto !important; width: 204px;
+    display: flex !important; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px;
+    padding: 14px 10px !important; border-radius: 26px !important;
+  }
+  .thanh-duoi.icon button {
+    flex: 0 0 auto !important; flex-direction: row !important; justify-content: flex-start !important; gap: 12px !important;
+    min-height: 46px !important; padding: 0 14px !important; border-radius: 14px !important; font-size: 15px !important; text-align: left;
+  }
+  .thanh-duoi.icon button span { display: inline !important; }
+  .thanh-duoi.icon button svg.ve, .thanh-duoi.icon button .bieu-tuong { width: 22px; height: 22px; flex: none; }
+  .thanh-duoi.icon button:active { transform: scale(1.02); }
+  /* lưới / ô số rộng hơn trên màn lớn */
+  .luoi-chu { grid-template-columns: repeat(4, 1fr) !important; }
+  .luoi-chu > .o-chu, .luoi-chu > .o-chu:nth-child(-n+2) { grid-column: span 1 !important; }
+  .ke-ngang { flex-wrap: wrap; overflow: visible; }
+  dialog.hop, .hop { max-width: 560px; }
+}
+@media (min-width: 1280px) {
+  body:has(.thanh-duoi) .dau, body:has(.thanh-duoi) main { max-width: 960px; }
+  body:has(.thanh-duoi) .bao { max-width: 928px; }
+}
+/* Cửa sổ vừa (600–899px, iPad dọc / cửa sổ hẹp trên máy tính): đầu trang thẳng hàng nội dung, thanh dưới không kéo quá dài */
+@media (min-width: 600px) and (max-width: 899px) {
+  .dau, .bao { max-width: 720px; margin-left: auto !important; margin-right: auto !important; }
+  .bao { max-width: 688px; }
+  .thanh-duoi.icon { left: max(14px, calc(50% - 260px)) !important; right: max(14px, calc(50% - 260px)) !important; }
+}
