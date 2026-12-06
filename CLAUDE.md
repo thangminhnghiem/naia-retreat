@@ -39,6 +39,8 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 **Đưa đón (04/12, Code.gs đổi):** tab "Đưa đón" (`luuXe_` QL, `xongXe_` cả 2 PIN); `xuLy_` + `docVanHanh_` gửi kèm `duaDon`.
 Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Tổng quan · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
 
+**Phòng đổi khách + tên app (06/12, naia-v65–v66):** phòng có khách cũ check-out + khách mới check-in cùng ngày (`gap`) hiện 1 dòng/1 thẻ "Đổi khách" (Đi / Đến): app Quản lý `nhomDoiKhach` + `mucXong` (app.js), app Vận hành `gopDoiKhach` (van_hanh.js, `x.cap` = [ra, vao]); HK bấm Đã dọn / Lễ tân Đạt / Dọn lại 1 lần → ghi `donPhong` cho cả 2 ID (tab Dọn phòng vẫn 2 dòng). Thông báo 17:00 ghi 1 dòng "đổi khách P (A → B) GẤP". Nút chọn Tháng | Phòng, Owner | Quản lý kiểu iOS segmented (`--seg-*`, khối cuối style.css). Tên app "Naia Retreat" (bỏ "4D"; Code.gs vẫn đọc tab cũ "4D Retreat").
+
 **Bỏ trùng (06/12, naia-v66):** bỏ "Tìm booking" trong Thêm (đã có kính lúp), bỏ ô "việc quá giờ" ở Owner Today (vòng tròn đã ghi), bỏ tin Zalo cho Bếp/Spa/Lễ tân ở Theo ngày. **Hỏi lịch ngày mai chuyển sang app Vận hành (Lễ tân):** mục "Hỏi lịch ngày mai" (`oHoiLich`, `data-hoi-lich`) mở `van-hanh/ngay.html` (dùng chung `lich_ngay.js`, sessionStorage `naia-ds-ngay` có `khoaPin`; Code.gs `docNgay/xacNhanNgay` dùng được PIN VH). `ngay.html` của app Quản lý = chỉ xem + bình luận (`laVh()` false: không sửa, không "Đã hỏi").
 
 **Lịch theo ngày (04/12, Code.gs đổi):** `ngay.html` + `lich_ngay.js`: mọi khách trong 1 ngày (mặc định mai), lễ tân hỏi lịch từ hôm trước,
