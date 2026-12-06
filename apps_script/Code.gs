@@ -830,6 +830,21 @@ function moc_(s) {
 const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING' };
 const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài' };
 
+const GIO_BAO_DP_MAI = 17;   // giờ báo Housekeeping việc dọn phòng ngày mai (17:00)
+// Việc dọn phòng ngày d (chỉ sau check-out / trước check-in, tính từ tab Retreat). Cùng phòng có khách đi + khách đến → gap.
+function donPhongMai_(d) {
+  const ds = [];
+  docBookingVh_(d, d).forEach(function (b) {
+    if (b.ra === d) ds.push({ loai: 'ra', phong: b.phong || '', khach: b.ten });
+    else if (b.vao === d) ds.push({ loai: 'vao', phong: b.phong || '', khach: b.ten });
+  });
+  ds.forEach(function (x) {
+    const p = String(x.phong).trim().toUpperCase();
+    x.gap = !!p && ds.some(function (y) { return y !== x && y.loai !== x.loai && String(y.phong).trim().toUpperCase() === p; });
+  });
+  return ds.sort(function (a, b) { return (a.loai === 'ra' ? 0 : 1) - (b.loai === 'ra' ? 0 : 1) || String(a.phong).localeCompare(String(b.phong)); });
+}
+
 function guiThongBaoDinhKy() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('FCM_SA')) return;
@@ -867,6 +882,21 @@ function guiThongBaoDinhKy() {
       }
     });
     p.setProperty('TB_DP_MOC', dpMoc);
+    // Báo trước 1 ngày: từ GIO_BAO_DP_MAI giờ, gửi Housekeeping (+ Lễ tân) danh sách phòng cần dọn ngày mai.
+    // Sau đó nếu booking ngày mai thay đổi (thêm / huỷ / đổi phòng) thì gửi lại bản cập nhật.
+    const mai = congNgay_(homNayIso_(), 1);
+    if (Number(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H')) >= GIO_BAO_DP_MAI) {
+      const dsMai = donPhongMai_(mai), khoaMai = mai + '#' + dsMai.map(function (x) { return x.loai + x.phong + x.khach; }).join('|');
+      const daBao = p.getProperty('TB_DP_MAI') || '';
+      if (khoaMai !== daBao && (dsMai.length || daBao.indexOf(mai + '#') === 0)) {
+        const lan2 = daBao.indexOf(mai + '#') === 0;
+        tin.push({ team: 'hk', chu: '🧹 ' + (lan2 ? 'Cập nhật · ' : '') + 'Mai (' + ngayNgan_(mai) + ') dọn ' + dsMai.length + ' phòng' +
+          (dsMai.length ? ': ' + dsMai.map(function (x) {
+            return (x.loai === 'ra' ? 'sau check-out ' : 'trước check-in ') + (x.phong || '?') + ' (' + x.khach + ')' + (x.gap ? ' GẤP' : '');
+          }).join(' · ') : '') });
+        p.setProperty('TB_DP_MAI', khoaMai);
+      }
+    }
   } finally {
     khoa.releaseLock();
   }

@@ -928,3 +928,12 @@ body.co-sheet { overflow: hidden; }
 .dp-dong.ok em { background: color-mix(in srgb, #34c759 16%, transparent); color: color-mix(in srgb, #34c759 70%, var(--chu)); }
 .dp-dong.vua em { background: color-mix(in srgb, #ff9f0a 18%, transparent); color: color-mix(in srgb, #ff9f0a 60%, var(--chu)); }
 .dp-dong.gap em { background: color-mix(in srgb, var(--gap) 14%, transparent); color: var(--gap); }
+/* Dọn phòng ngày mai (báo trước 1 ngày) */
+.dp-mai { margin: 10px 0 8px; }
+.dp-mai > summary { list-style: none; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--chinh-nhat); cursor: pointer; }
+.dp-mai > summary::-webkit-details-marker { display: none; }
+.dp-mai > summary b { font-size: 15px; color: var(--chu); }
+.dp-mai > summary span { font-size: 13px; color: var(--mo); }
+.dp-mai[open] > summary { margin-bottom: 8px; }
+.bao-mai { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 16px; background: var(--chinh-nhat); color: var(--chu); padding: 12px 16px; margin: 0 0 12px; }
+.bao-mai b { font-size: 15px; } .bao-mai span { grid-column: 1; font-size: 13px; color: var(--mo); } .bao-mai em { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 22px; color: var(--chinh); }

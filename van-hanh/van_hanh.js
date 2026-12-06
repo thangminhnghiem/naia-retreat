@@ -298,6 +298,14 @@
       (can.length ? '<span>Đã dọn <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>' : '<span><b>0</b> phòng</span>') +
       (can.some((x) => !x.xong) ? '<small class="goi-y-tick">Dọn xong phòng nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>';
     if (choHoi) h += '<p class="bao" style="margin:0 0 12px">' + choHoi + ' phòng khách đang ở: lễ tân chưa hỏi khách có cần dọn không.</p>';
+    if (homnay) {   // Báo trước 1 ngày: phòng sau check-out / trước check-in ngày mai
+      const mai = viecDon(L.congNgay(d, 1)).filter((x) => x.loai !== 'o');
+      if (mai.length) {
+        const ra = mai.filter((x) => x.loai === 'ra').length, vao = mai.length - ra, gap = mai.filter((x) => x.gap).length;
+        h += '<button class="bao-mai" data-sang-mai><b>Ngày mai: ' + mai.length + ' phòng cần dọn</b><span>' +
+          [ra ? ra + ' sau check-out' : '', vao ? vao + ' trước check-in' : '', gap ? gap + ' gấp (đổi khách)' : ''].filter(Boolean).join(' · ') + '</span><em aria-hidden="true">›</em></button>';
+      }
+    }
     const conLai = ds.filter((x) => !x.xong && x.can !== 'Không cần'), daXong = ds.filter((x) => x.xong || x.can === 'Không cần');
     if (!ds.length && !khac.length) return h + '<p class="trong">Không có phòng nào cần dọn ngày này.</p>';
     if (!conLai.length && !khac.some((x) => x.tt !== 'Đã làm' && x.tt !== 'Huỷ')) h += '<p class="xong-het">✓ Đã dọn xong hết</p>';
@@ -555,6 +563,7 @@
       ve();
       return;
     }
+    if (e.target.closest('[data-sang-mai]')) { const b = document.querySelector('.thanh-duoi [data-man="ngay-mai"]'); if (b) b.click(); return; }
     const nbl = e.target.closest('[data-bl]');
     if (nbl) return moBinhLuan(nbl.dataset.bl);
     const nut = e.target.closest('[data-xong]');
