@@ -995,3 +995,5 @@ body.co-sheet { overflow: hidden; }
 .itin-han.den-han { color: var(--gap); font-weight: 600; }
 .itin.gui.da span { color: color-mix(in srgb, #34c759 70%, var(--chu)); font-weight: 600; }
 .nut-itin.phu { background: var(--xam-nhat) !important; color: var(--mo) !important; }
+.chip.bl-dem { background: var(--chinh-nhat); color: var(--chinh); }
+.chip.bl-dem.nhat { background: transparent; color: var(--mo); padding-left: 0; }

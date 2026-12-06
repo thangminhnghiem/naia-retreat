@@ -409,7 +409,7 @@
       luuKhoLich(k);
       return { ok: true, capNhat: luc, dong: moi };
     }
-    if (a === 'docLich') return { ok: true, dong: k.dong.filter((x) => x.ma === lenh.ma) };
+    if (a === 'docLich') return { ok: true, dong: k.dong.filter((x) => x.ma === lenh.ma), binhLuan: (k.binhLuan || []).filter((x) => x.ma === lenh.ma) };
     if (a === 'suaLich') {
       const x = k.dong.find((d) => d.id === lenh.id);
       if (!x) return { ok: false, thongBao: 'Không tìm thấy hoạt động.' };

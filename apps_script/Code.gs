@@ -462,7 +462,8 @@ function chotLich_(b) {
 
 function docLich_(b) {
   const ma = String(b.ma || '');
-  return { ok: true, dong: docTatCaLich_().filter(function (x) { return x.ma === ma; }).map(sachLich_) };
+  return { ok: true, dong: docTatCaLich_().filter(function (x) { return x.ma === ma; }).map(sachLich_),
+    binhLuan: docTatCaBl_().filter(function (x) { return x.ma === ma; }).map(function (x) { const o = Object.assign({}, x); delete o.may; return o; }) };
 }
 
 // Sửa 1 hoạt động. b = { id, sua:{ngay,gio,den,hd,team,tt,ghiChu,an,uong,lieuTrinh,dau}, nguoi }
