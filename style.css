@@ -1000,3 +1000,20 @@ body.co-sheet { overflow: hidden; }
 
 /* 06/12: Owner Today còn 4 ô (bỏ ô "việc quá giờ", vòng tròn đã ghi) → lưới 2×2 */
 .luoi-chu > .o-chu, .luoi-chu > .o-chu:nth-child(-n+2) { grid-column: span 3; }
+
+/* ===== Nút chọn kiểu iOS (segmented control) rõ hơn: Tháng | Phòng, Owner | Quản lý (06/12) ===== */
+:root { --seg-ray: rgba(118,118,128,.14); --seg-chon: #ffffff; --seg-bong: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+@media (prefers-color-scheme: dark) { :root { --seg-ray: rgba(118,118,128,.28); --seg-chon: #636366; --seg-bong: 0 3px 8px rgba(0,0,0,.35); } }
+.phan-doan { background: var(--seg-ray) !important; padding: 3px !important; gap: 0 !important; border-radius: 10px !important; }
+.phan-doan button { position: relative; color: var(--chu) !important; font-weight: 500 !important; border-radius: 8px !important; padding: 7px 8px !important; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.phan-doan button.chon { background: var(--seg-chon) !important; font-weight: 650 !important; box-shadow: var(--seg-bong) !important; }
+.phan-doan button:not(.chon):active { background: rgba(118,118,128,.18) !important; }
+/* vạch ngăn mảnh giữa 2 ô chưa chọn, như iOS */
+.phan-doan button + button:not(.chon)::before { content: ""; position: absolute; left: 0; top: 25%; bottom: 25%; width: 1px; background: rgba(128,128,128,.35); }
+.phan-doan button.chon + button::before { display: none; }
+#doi-che-do { background: var(--seg-ray) !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#doi-che-do button.chon { background: var(--seg-chon) !important; box-shadow: var(--seg-bong) !important; }
+.dp-dong.doi-khach .dp-doi { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; }
+.dp-dong.doi-khach .dp-doi span { font-size: 14px; color: var(--chu); }
+.dp-dong.doi-khach .dp-doi small { font-size: 12px; color: var(--mo); }
+.dp-giua i.dp-gap { font-size: 12px; padding: 1px 7px; border-radius: 6px; margin-left: 4px; background: color-mix(in srgb, var(--gap) 14%, transparent); vertical-align: 1px; }

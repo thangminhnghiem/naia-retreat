@@ -1,5 +1,5 @@
 /**
- * Naia 4D Retreat — Apps Script trả lịch retreat cho app điện thoại.
+ * Naia Retreat — Apps Script trả lịch retreat cho app điện thoại.
  *
  * Cách dùng (xem HUONG_DAN.md):
  *   1. Mở Google Sheet → Tiện ích mở rộng (Extensions) → Apps Script.
@@ -179,7 +179,7 @@ function xuLy_(pin) {
 // Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.
 function docBangBooking_() {
   const tab = tabBooking_();
-  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat" (hoặc "4D Retreat").' };
+  if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat".' };
   const giaTri = tab.getDataRange().getValues();
   const hienThi = tab.getDataRange().getDisplayValues();
   if (giaTri.length < 2) return { ds: [] };
