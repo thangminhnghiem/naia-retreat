@@ -712,3 +712,32 @@ body.che-do-chu { --chinh-chu: color-mix(in srgb, var(--chinh) 66%, #000); }
 /* Owner: nút Today chỉ có chữ; nhãn "Mới" cho bình luận chưa xem */
 #nav-chu [data-man="chu"] span { display: inline; }
 .nhan-moi { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--chinh-nhat); color: var(--chinh-chu); font-size: 11px; font-weight: 700; line-height: 17px; }
+
+/* ---------- Dễ bấm, dễ đọc (12/2026, theo checklist UI/UX Pro Max) ---------- */
+/* Nút tròn ở đầu trang: đủ 44px (cỡ đầu ngón tay) */
+.nut-tron { width: 44px; height: 44px; }
+/* Nút nhỏ về hình nhưng vùng bấm rộng hơn (lớp ::after vô hình) */
+.doi-che-do button, .nut-team, .an-tb { position: relative; }
+.doi-che-do button::after, .nut-team::after, .an-tb::after { content: ""; position: absolute; inset: -10px -3px; }
+.doi-che-do button { padding: 6px 12px; }
+/* Thanh dưới: mục nào cũng có icon + tên, không chỉ mục đang chọn */
+.thanh-duoi.icon { padding: 6px 6px calc(6px + var(--duoi)); }
+.thanh-duoi.icon button { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; border-radius: 14px; font-size: 12px; font-weight: 600; }
+.thanh-duoi.icon button span { display: block; white-space: nowrap; }
+.thanh-duoi.icon button.dang-chon { font-weight: 700; }
+/* Chữ tối thiểu 12px */
+.bao-demo b, .luoi .thu, .luoi .o-dem, .lich-nho span, .bc-truc, .bc-thang span, .mon i, .nhan-moi { font-size: 12px; }
+/* Icon bình luận vẽ bằng nét (thay emoji 💬) */
+.ic-bl::before {
+  content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-right: .3em; vertical-align: -.17em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+span.ic-bl:empty::before { margin-right: .35em; }
+/* Viền rõ khi chọn bằng bàn phím */
+:focus-visible { outline: 2.5px solid var(--chinh); outline-offset: 2px; }
+/* Máy bật "Giảm chuyển động": tắt hiệu ứng */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+.nut-phu, .nut-itin, details > summary { min-height: 44px; }

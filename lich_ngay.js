@@ -121,7 +121,7 @@
       : '<span class="cg">' + conViec.length + ' hoạt động</span>' +
         (chuaMon ? '<span class="cg vua">' + chuaMon + ' bữa chưa hỏi món</span>' : '') +
         (soTrung ? '<span class="cg gap">' + soTrung + ' trùng giờ</span>' : '') +
-        (blChua ? '<span class="cg vua">💬 ' + blChua + ' bình luận mới</span>' : '');
+        (blChua ? '<span class="cg vua ic-bl">' + blChua + ' bình luận mới</span>' : '');
     let h = '<details class="o-khung khach-ngay' + (x ? ' da-hoi' : '') + '" data-khach="' + esc(k.ma) + '"' + (theMo.has(ngay + '|' + k.ma) ? ' open' : '') + '><summary>' +
       '<div class="dau-khach"><div><h3>' + esc(k.ten) + '</h3><p class="chu-mo">' +
       [esc(k.noiO || '?'), esc(k.pax || 1) + ' khách'].concat(nhan).join(' · ') + '</p></div>' +
@@ -158,7 +158,7 @@
       (v ? '<span class="trung-vang">Trùng giờ khách vắng: ' + esc(v.hd) + ' ' + esc(L.khungGio(v)) + '</span>' : '') +
       (x.ghiChu ? '<span class="ghi">' + esc(x.ghiChu) + '</span>' : '') +
       (blMap[x.id] ? (function (ds) { const c = ds[ds.length - 1]; const chua = ds.some(blLaMoi);
-        return '<span class="bl-cuoi' + (chua ? ' chua' : ' tra-loi') + '">💬 ' + (ds.length > 1 ? ds.length + ' · ' : '') + '<b>' + esc(c.nguoi) + ' (' + esc(L.BO_PHAN_BL[c.boPhan] || '') + ')</b> ' + esc(c.noiDung) +
+        return '<span class="bl-cuoi ic-bl' + (chua ? ' chua' : ' tra-loi') + '">' + (ds.length > 1 ? ds.length + ' · ' : '') + '<b>' + esc(c.nguoi) + ' (' + esc(L.BO_PHAN_BL[c.boPhan] || '') + ')</b> ' + esc(c.noiDung) +
           (chua ? ' · <i>mới</i>' : '') + '</span>'; })(blMap[x.id]) : '') +
       (x.thayDoi ? '<span class="doi-moi">Đã đổi: ' + esc(x.thayDoi) + ' · ' + esc(x.suaBoi || '?') + ' ' + esc(x.suaLuc) + '</span>' : '') +
       '</span></button>';
@@ -299,7 +299,7 @@
     if (v.hidden) return;
     const ds = blMap[x.id] || [];
     const chua = ds.some(blLaMoi);
-    $('#bl-tom').innerHTML = ds.length ? '💬 Bình luận của team (' + ds.length + ')' + (chua ? ' · <b class="canh-bao-chu">mới</b>' : '') : '💬 Nhắn team (bình luận)';
+    $('#bl-tom').innerHTML = ds.length ? '<span class="ic-bl" aria-hidden="true"></span>Bình luận của team (' + ds.length + ')' + (chua ? ' · <b class="canh-bao-chu">mới</b>' : '') : '<span class="ic-bl" aria-hidden="true"></span>Nhắn team (bình luận)';
     v.open = chua || false;
     $('#bl-ds').innerHTML = ds.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
       esc(L.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(String(b.luc || '').slice(-5)) + '</div>' + esc(b.noiDung) + '</div>').join('');

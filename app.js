@@ -814,7 +814,7 @@
       if (k.ra === hn) c.push(['', 'Check-out hôm nay']);
       if (!k.lich) c.push(['gap', 'Chưa chốt lịch']);
       if (td && td.quaGio.length) c.push(['gap', td.quaGio.length + ' việc quá giờ']);
-      if (blChuaMa[ma]) c.push(['vua', '💬 ' + blChuaMa[ma] + ' bình luận mới']);
+      if (blChuaMa[ma]) c.push(['vua ic-bl', blChuaMa[ma] + ' bình luận mới']);
       if (k.ra > mai && !daHoiMai[ma] && new Date().getHours() >= 12) c.push(['vua', 'Chưa hỏi lịch mai']);
       if (xeCua(k).some((x) => x.tt === 'Chưa báo' && x.ngay <= congNgay(hn, 2))) c.push(['vua', 'Xe chưa báo']);
       const viec = (k.viec || []).filter((x) => x.ngay === hn && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));

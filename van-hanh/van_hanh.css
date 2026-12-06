@@ -179,3 +179,8 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .hoi-don { display: grid; grid-template-columns: 1fr 1fr; }
 .hoi-don > span, .hoi-don label { grid-column: 1 / -1; }
 .hoi-don button { min-width: 0; }
+
+/* ---------- Dễ bấm, dễ đọc (12/2026) ---------- */
+.nut-bl-tron { width: 44px; height: 44px; }
+.viec .mon i, .viec .remark i, .nut-bl-tron span { font-size: 12px; }
+.thanh-duoi.icon button { font-size: 12.5px; }
