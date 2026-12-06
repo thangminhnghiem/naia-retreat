@@ -24,7 +24,7 @@
   function cacNgay() {
     const kq = [];
     for (let d = bk.vao; d <= bk.ra && kq.length < 30; d = L.congNgay(d, 1)) kq.push(d);
-    dong.forEach((x) => { if (x.team !== 'khach' && !kq.includes(x.ngay)) kq.push(x.ngay); });
+    (dangNhap() ? banNhap.hoatDong : dong).forEach((x) => { if (x.team !== 'khach' && !kq.includes(x.ngay)) kq.push(x.ngay); });
     return kq.sort();
   }
   function chipTeam(id) { const t = L.thongTinTeam(id); return '<span class="chip team-' + t.id + '">' + t.ten + '</span>'; }
@@ -66,8 +66,12 @@
     } finally { nut.classList.remove('dang-quay'); }
   }
 
-  // Chưa chốt: lấy itinerary đã lưu, không có thì dùng lịch mẫu.
-  async function taoBanNhap() {
+  // Chưa chốt: lấy itinerary đã lưu, không có thì dùng lịch mẫu. Bản nháp sửa được trong máy trước khi bấm Chốt lịch.
+  let soNhap = 0;
+  const danhSo = (b) => { b.hoatDong.forEach((x) => { x.id = 'n' + (soNhap++); }); return b; };
+  const dangNhap = () => !dong.length && !!banNhap;
+  async function taoBanNhap() { await taoBanNhap0(); danhSo(banNhap); }
+  async function taoBanNhap0() {
     if (bk.itin) {
       const kq = await goi({ action: 'docItin', ma: bk.itin.ma || bk.ma, hang: bk.hang, vao: bk.vao });
       if (kq.ok) {
@@ -102,20 +106,22 @@
   function veChuaChot() {
     if (chiXem()) return '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3><p class="chu-mo">Lễ tân chốt lịch trên app <b>Naia Vận hành</b>. Chốt xong, lịch hiện ở đây (chỉ xem).</p></div>';
     const m = nhomTheoNgay(banNhap.hoatDong);
-    let h = '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3>' +
-      '<p>Bấm <b>Chốt lịch</b> khi khách check-in. Lịch dưới đây (lấy từ <b>' + esc(banNhap.nguon) + '</b>) sẽ được chép thành lịch thực tế ' +
-      'để team Spa, Bếp, Lễ tân xem trong app <b>Naia Vận hành</b> (lớp yoga chỉ hiện để xem, giáo viên yoga xếp riêng). Itinerary gửi khách vẫn giữ nguyên.</p>' +
-      '<p class="chu-mo">Sau khi chốt, sửa được từng hoạt động (dời giờ, đổi, huỷ, thêm).</p>' +
+    const nutChot = (id) => '<button class="nut-chinh" id="' + id + '" style="width:100%">Chốt lịch (' + banNhap.hoatDong.length + ' hoạt động)</button>';
+    let h = '<div class="o-khung"><h3>Bản nháp lịch · chưa chốt</h3>' +
+      '<p>Lịch dưới đây lấy từ <b>' + esc(banNhap.nguon) + '</b>. <b>Sửa cho đúng với khách trước khi chốt:</b> bấm vào hoạt động để đổi giờ, tên (VD "Yoga class or Sound Healing" → "Sound Healing"), team, món ăn, liệu trình hoặc xoá; bấm <b>+ Thêm</b> ở mỗi ngày để thêm.</p>' +
+      '<p class="chu-mo">Bản nháp chỉ nằm trong máy này. Bấm <b>Chốt lịch</b> thì team Spa, Bếp, Lễ tân mới thấy (lớp yoga chỉ hiện để xem). Sau khi chốt vẫn sửa được.</p>' +
       '<label class="truong" style="margin-top:10px">Tên bạn (ghi vào lịch sử sửa)<input id="o-ten" type="text" maxlength="40" placeholder="VD: Lan lễ tân" value="' + esc(layTen(false)) + '"></label>' +
-      '<button class="nut-chinh" id="nut-chot" style="width:100%">Chốt lịch (' + banNhap.hoatDong.length + ' hoạt động)</button></div>';
-    if (banNhap.thongTin) h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' + esc(banNhap.thongTin) + '</div></div>';
-    const nhap = banNhap.hoatDong.map((x, i) => Object.assign({ id: 'n' + i, ma: bk.ma, tt: '' }, x));
-    const trung = L.trungGioVang(nhap);
-    Object.keys(m).sort().forEach((d, i) => {
-      h += dauNgay(d, i + 1, false);
-      m[d].forEach((x) => { h += dongHd(nhap[banNhap.hoatDong.indexOf(x)], false, trung); });
+      nutChot('nut-chot') + '</div>';
+    h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' +
+      (banNhap.thongTin ? esc(banNhap.thongTin) : '<span class="chu-mo">Chưa có (ăn uống, sức khoẻ, yêu cầu…)</span>') + '</div>' +
+      '<div class="hang-nut"><button class="nut-phu" data-sua="_khach">Sửa thông tin khách</button></div></div>';
+    const trung = L.trungGioVang(banNhap.hoatDong.map((x) => Object.assign({ ma: bk.ma, tt: '' }, x)));
+    cacNgay().forEach((d, i) => {
+      h += dauNgay(d, i + 1, true);
+      (m[d] || []).forEach((x) => { h += dongHd(x, true, trung); });
+      if (!m[d]) h += '<p class="trong">Chưa có hoạt động.</p>';
     });
-    return h;
+    return h + '<div style="margin-top:16px">' + nutChot('nut-chot-duoi') + '</div>';
   }
 
   function veDaChot() {
@@ -153,7 +159,7 @@
       '<span class="phu-hd">' + chipTeam(x.team) +
       (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
-      (L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') +
+      (!dangNhap() && L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') +
       (soBl ? '<span class="chip bl-dem">💬 ' + soBl + '</span>' : binhLuan ? '<span class="chip bl-dem nhat">💬 Bình luận</span>' : '') + '</span>' +
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
@@ -169,7 +175,7 @@
   $('#noi-dung').addEventListener('click', async (e) => {
     const t = e.target;
     if (chiXem()) { const b = t.closest('[data-bl-hd]'); if (b) moBl(dong.find((x) => x.id === b.dataset.blHd)); return; }
-    if (t.id === 'nut-chot') return chot(false, t);
+    if (t.id === 'nut-chot' || t.id === 'nut-chot-duoi') return chot(false, t);
     if (t.id === 'nut-chot-lai') {
       if (!confirm('Xoá lịch thực tế hiện tại của ' + bk.ten + ' (cả trạng thái "Đã làm") và chốt lại từ itinerary?')) return;
       t.disabled = true; t.textContent = 'Đang tải itinerary…';
@@ -180,7 +186,8 @@
     const them = t.closest('[data-them]');
     if (them) return moHop(null, them.dataset.them);
     const sua = t.closest('[data-sua]');
-    if (sua) moHop(dong.find((x) => x.id === sua.dataset.sua));
+    if (sua && dangNhap()) moHop(sua.dataset.sua === '_khach' ? { id: '_khach', team: 'khach', ghiChu: banNhap.thongTin } : banNhap.hoatDong.find((x) => x.id === sua.dataset.sua));
+    else if (sua) moHop(dong.find((x) => x.id === sua.dataset.sua));
   });
 
   // ---------- Bình luận (app Quản lý, chế độ chỉ xem) ----------
@@ -273,13 +280,13 @@
       const r = L.tachRemark(x.ghiChu);
       $('#f-ghi').value = r.khac;
       ['spa', 'bep', 'le_tan'].forEach((t) => { $('#f-rm-' + t).value = r[t]; });
-    } else $('#f-ghi').value = x ? x.ghiChu : '';
+    } else $('#f-ghi').value = x ? (x.ghiChu || '') : '';
     $('#f-ghi').rows = laKhach ? 4 : 2;
     const nutHuy = $('#nut-huy-hd');
     nutHuy.hidden = !x || laKhach;
-    if (x) nutHuy.textContent = x.tt === 'Huỷ' ? 'Khôi phục hoạt động' : 'Huỷ hoạt động';
+    if (x) nutHuy.textContent = dangNhap() ? 'Xoá khỏi bản nháp' : x.tt === 'Huỷ' ? 'Khôi phục hoạt động' : 'Huỷ hoạt động';
     $('#loi-hop').textContent = '';
-    $('#nut-luu').disabled = false; $('#nut-luu').textContent = x ? 'Lưu thay đổi' : 'Thêm';
+    $('#nut-luu').disabled = false; $('#nut-luu').textContent = x ? (dangNhap() ? 'Sửa bản nháp' : 'Lưu thay đổi') : 'Thêm';
     hop.showModal();
   }
 
@@ -313,6 +320,7 @@
       dau: spa ? $('#f-dau').value.trim() : (dangSua ? dangSua.dau || '' : ''), ghiChu: $('#f-ghi').value.trim() };
     if (dangSua && dangSua.team === 'khach') {
       const ghiChu = L.ghepRemark(moi.ghiChu, { spa: $('#f-rm-spa').value, bep: $('#f-rm-bep').value, le_tan: $('#f-rm-le_tan').value });
+      if (dangNhap()) { banNhap.thongTin = ghiChu; hop.close(); ve(); return; }
       if (ghiChu === (dangSua.ghiChu || '')) { hop.close(); return; }
       return gui({ action: 'suaLich', id: dangSua.id, sua: { ghiChu } }, nut);
     }
@@ -320,12 +328,16 @@
     if (moi.den && (!moi.gio || moi.den <= moi.gio)) { $('#loi-hop').textContent = '"Đến giờ" phải sau "Từ giờ".'; return; }
     if (moi.team === 'ngoai' && !(moi.gio && moi.den)) { $('#loi-hop').textContent = 'Khách ra ngoài: ghi cả "Từ giờ" và "Đến giờ" để team biết khách vắng lúc nào.'; return; }
     // Cảnh báo trùng giờ khách ra ngoài (chỉ báo những chỗ trùng do lần lưu này gây ra).
-    const thu = dong.filter((x) => !dangSua || x.id !== dangSua.id).concat([Object.assign({ id: '_moi', ma: bk.ma, tt: dangSua ? dangSua.tt : 'Chưa làm' }, moi)]);
+    const thu = (dangNhap() ? banNhap.hoatDong.map((x) => Object.assign({ ma: bk.ma, tt: '' }, x)) : dong).filter((x) => !dangSua || x.id !== dangSua.id).concat([Object.assign({ id: '_moi', ma: bk.ma, tt: dangSua ? dangSua.tt : 'Chưa làm' }, moi)]);
     const trung = L.trungGioVang(thu);
     const dsTrung = Object.keys(trung).filter((id) => id === '_moi' || trung[id].id === '_moi');
     if (dsTrung.length) {
       const mo = dsTrung.map((id) => { const a = thu.find((x) => x.id === id); return '• ' + a.gio + ' ' + a.hd + ' ↔ ' + trung[id].hd + ' ' + L.khungGio(trung[id]); }).join('\n');
       if (!confirm('Trùng giờ khách ra ngoài:\n' + mo + '\n\nVẫn lưu?')) return;
+    }
+    if (dangNhap()) {   // bản nháp: sửa trong máy, chưa gửi lên
+      if (dangSua) Object.assign(dangSua, moi); else banNhap.hoatDong.push(Object.assign({ id: 'n' + (soNhap++) }, moi));
+      hop.close(); ve(); return;
     }
     if (!dangSua) return gui({ action: 'themLich', ma: bk.ma, hd: moi }, nut);
     const sua = {};
@@ -336,6 +348,10 @@
 
   $('#nut-huy-hd').addEventListener('click', (e) => {
     if (!dangSua) return;
+    if (dangNhap()) {
+      if (!confirm('Xoá "' + dangSua.hd + '" khỏi bản nháp?')) return;
+      banNhap.hoatDong = banNhap.hoatDong.filter((x) => x !== dangSua); hop.close(); ve(); return;
+    }
     const huy = dangSua.tt !== 'Huỷ';
     if (huy && !confirm('Huỷ "' + dangSua.hd + '"? Team sẽ thấy hoạt động này bị gạch.')) return;
     gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, e.currentTarget);
