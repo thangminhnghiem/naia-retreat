@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v68`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v69`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 06/12/2026
@@ -39,7 +39,7 @@ thử dữ liệu thật; thử thông báo trên 1 iPhone (iOS 16.4+, mở từ
 **Đưa đón (04/12, Code.gs đổi):** tab "Đưa đón" (`luuXe_` QL, `xongXe_` cả 2 PIN); `xuLy_` + `docVanHanh_` gửi kèm `duaDon`.
 Không làm công nợ / tiền (người dùng bỏ). Thanh dưới app Quản lý: Tổng quan · Lịch (Tháng/Phòng) · Theo ngày (`ngay.html`, có thanh dưới riêng, quay về `./?man=`) · Thêm (Đưa đón, Itinerary, Báo cáo, Tìm); icon tự vẽ (svg.ve), không dùng thư viện icon.
 
-**Owner Today gộp Retreat (06/12, naia-v68):** thanh dưới Owner còn Today · Lịch · Bình luận · Báo cáo (Today mang icon logo Naia). `veChu` = vòng tiến độ + 4 ô + "Retreat đang chạy" (`#ds-rt`, cần để ý lên đầu, "Đang ổn" bên dưới). `data-chu-di="chu-rt"` = cuộn tới `#ds-rt`; `?man=chu-rt` tự về `chu`. `veChuRetreat` không còn dùng trong thanh dưới. **naia-v68:** thêm 2 khối gọn (`details.gon-chu`, 1 dòng tóm tắt, bấm mở): "Team hôm nay" (`khungTeamChu`: Spa/Bếp/Lễ tân x/y + trễ, Housekeeping theo phòng: chưa dọn / đổi khách gấp / chờ kiểm / dọn lại) và "7 ngày tới" (`khung7Ngay`: khách đến, chưa xếp phòng, itinerary đến hạn chưa gửi); lọc nhanh danh sách retreat (`chuLoc`, `data-chu-loc`: Tất cả / Cần để ý / Check-in / Check-out).
+**Owner Today gộp Retreat (06/12, naia-v69):** thanh dưới Owner còn Today · Lịch · Bình luận · Báo cáo (Today mang icon logo Naia). `veChu` = vòng tiến độ + 4 ô + "Retreat đang chạy" (`#ds-rt`, cần để ý lên đầu, "Đang ổn" bên dưới). `data-chu-di="chu-rt"` = cuộn tới `#ds-rt`; `?man=chu-rt` tự về `chu`. `veChuRetreat` không còn dùng trong thanh dưới. **naia-v68:** thêm 2 khối gọn (`details.gon-chu`, 1 dòng tóm tắt, bấm mở): "Team hôm nay" (`khungTeamChu`: Spa/Bếp/Lễ tân x/y + trễ, Housekeeping theo phòng: chưa dọn / đổi khách gấp / chờ kiểm / dọn lại) và "7 ngày tới" (`khung7Ngay`: khách đến, chưa xếp phòng, itinerary đến hạn chưa gửi); lọc nhanh danh sách retreat (`chuLoc`, `data-chu-loc`: Tất cả / Cần để ý / Check-in / Check-out).
 
 **Phòng đổi khách + tên app (06/12, naia-v65–v66):** phòng có khách cũ check-out + khách mới check-in cùng ngày (`gap`) hiện 1 dòng/1 thẻ "Đổi khách" (Đi / Đến): app Quản lý `nhomDoiKhach` + `mucXong` (app.js), app Vận hành `gopDoiKhach` (van_hanh.js, `x.cap` = [ra, vao]); HK bấm Đã dọn / Lễ tân Đạt / Dọn lại 1 lần → ghi `donPhong` cho cả 2 ID (tab Dọn phòng vẫn 2 dòng). Thông báo 17:00 ghi 1 dòng "đổi khách P (A → B) GẤP". Nút chọn Tháng | Phòng, Owner | Quản lý kiểu iOS segmented (`--seg-*`, khối cuối style.css). Tên app "Naia Retreat" (bỏ "4D"; Code.gs vẫn đọc tab cũ "4D Retreat").
 

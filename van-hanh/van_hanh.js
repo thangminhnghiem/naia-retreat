@@ -190,8 +190,7 @@
     else if (!$('#man-pin').hidden && $('#loi-pin').textContent === 'Đang kiểm tra…') $('#loi-pin').textContent = 'Không tải được. Kiểm tra mạng rồi thử lại.';
   });
 
-  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '">' + t.ten +
-    '<small>' + ({ spa: 'massage, tắm, xông…', bep: 'bữa ăn + ăn kiêng', hk: 'dọn phòng', le_tan: 'xem tất cả' })[t.id] + '</small></button>').join('');
+  $('#chon-team').innerHTML = L.TEAM.filter((t) => !t.rieng && !t.chung).map((t) => '<button data-team="' + t.id + '">' + t.ten + '</button>').join('');
   $('#chon-team').addEventListener('click', (e) => {
     const b = e.target.closest('[data-team]');
     if (!b) return;
