@@ -949,3 +949,35 @@ body.co-sheet { overflow: hidden; }
   .luoi .ngay.co-khach, .chu-thich .mau-ngay { background: color-mix(in srgb, var(--chinh) 24%, var(--nen)); }
   .luoi .ngay.co-den { background: color-mix(in srgb, var(--chinh) 40%, var(--nen)); }
 }
+
+/* ===== Liquid Glass (06/12) — mô phỏng kính iOS 26 cho thanh dưới + nút tròn ở đầu trang.
+   Web không có khúc xạ thật như iPhone: dùng mờ nền + tăng bão hoà + viền sáng + vệt phản chiếu + bóng. ===== */
+:root { --kinh: rgba(255,255,255,.42); --kinh-vien: rgba(255,255,255,.75); --kinh-sang: rgba(255,255,255,.9); --kinh-chon: rgba(255,255,255,.7); }
+@media (prefers-color-scheme: dark) { :root { --kinh: rgba(40,40,44,.38); --kinh-vien: rgba(255,255,255,.16); --kinh-sang: rgba(255,255,255,.28); --kinh-chon: rgba(255,255,255,.14); } }
+.thanh-duoi.icon {
+  background: var(--kinh) !important; border: 1px solid var(--kinh-vien) !important; border-radius: 34px !important;
+  -webkit-backdrop-filter: blur(16px) saturate(200%) brightness(1.04); backdrop-filter: blur(16px) saturate(200%) brightness(1.04);
+  box-shadow: inset 0 1px 0 var(--kinh-sang), inset 0 -1px 1px rgba(255,255,255,.18), inset 0 0 18px rgba(255,255,255,.12),
+    0 12px 32px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.06) !important;
+  overflow: hidden; isolation: isolate;
+}
+/* vệt phản chiếu cong ở mép trên, như ánh sáng đập vào kính */
+.thanh-duoi.icon::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,.06) 42%, transparent 60%, rgba(255,255,255,.08) 100%);
+}
+@media (prefers-color-scheme: dark) { .thanh-duoi.icon::after { background: linear-gradient(180deg, rgba(255,255,255,.12) 0%, transparent 45%, rgba(255,255,255,.04) 100%); } }
+/* nút đang chọn = một giọt kính nổi lên */
+.thanh-duoi.icon button { transition: transform .25s cubic-bezier(.3,1.6,.5,1), background .2s; }
+.thanh-duoi.icon button.dang-chon {
+  background: var(--kinh-chon) !important;
+  box-shadow: inset 0 1px 0 var(--kinh-sang), inset 0 -1px 0 rgba(0,0,0,.04), 0 3px 10px rgba(0,0,0,.08);
+}
+.thanh-duoi.icon button:active { transform: scale(1.08); }
+/* nút tròn đầu trang (tìm, tải lại) + nút Owner | Quản lý cũng là kính */
+.dau .nut-tron, #doi-che-do {
+  background: var(--kinh) !important; border: 1px solid var(--kinh-vien) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(200%); backdrop-filter: blur(14px) saturate(200%);
+  box-shadow: inset 0 1px 0 var(--kinh-sang), 0 4px 14px rgba(0,0,0,.08) !important;
+}
+@media (prefers-reduced-motion: reduce) { .thanh-duoi.icon button { transition: none; } .thanh-duoi.icon button:active { transform: none; } }
