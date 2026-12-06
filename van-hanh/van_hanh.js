@@ -338,7 +338,7 @@
     const xa = (x) => x.tt === 'Đã làm' || (x.tt === 'Huỷ' && !moiDoi(x));
     const conLai = ds.filter((x) => !xa(x)), daXong = ds.filter(xa);
     let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
-      (homnay && can.length ? '<span>Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
+      (homnay && can.length ? '<span class="co-vong">' + NaiaUI.vong(xong, can.length, 40) + 'Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
         : '<span><b>' + can.length + '</b> việc</span>') +
       (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
@@ -563,6 +563,7 @@
     const xong = x.tt !== 'Đã làm';
     if (!xong && !confirm('Bỏ đánh dấu "Đã làm" của "' + x.hd + '"?')) return;
     nut.disabled = true; nut.classList.add('dang-luu');
+    if (xong && navigator.vibrate) navigator.vibrate(12);   // rung nhẹ trên Android khi bấm Đã làm
     try {
       const kq = await K.goi({ action: 'danhDau', id: x.id, xong, khoaPin: KHOA_PIN });
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');

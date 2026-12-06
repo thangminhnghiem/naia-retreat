@@ -855,3 +855,36 @@ h2.nhom { font-size: 24px !important; margin-top: 30px !important; }
 .ke-ngang::-webkit-scrollbar { display: none; }
 .ke-ngang > .the { flex: 0 0 84%; scroll-snap-align: start; margin-bottom: 0 !important; }
 .ke-ngang > .the:only-child { flex-basis: 100%; }
+/* ===== Chi tiết kiểu Apple (06/12): vòng tiến độ, ảnh chữ cái, chấm ngày, tiêu đề thu nhỏ khi cuộn ===== */
+.vong .vong-nen { stroke: color-mix(in srgb, var(--chinh) 18%, transparent); }
+.vong .vong-chay { stroke: var(--chinh); transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1); }
+.vong-hero { display: flex; align-items: center; gap: 16px; width: 100%; border: 0; text-align: left; background: var(--the); border-radius: 18px; padding: 16px 18px; margin-bottom: 10px; color: var(--chu); }
+.vong-hero .vh-chu { display: flex; flex-direction: column; gap: 2px; }
+.vong-hero b { font-family: var(--so); font-size: 34px; font-weight: 700; line-height: 1; }
+.vong-hero b small { font-size: 20px; color: var(--mo); font-weight: 600; }
+.vong-hero span span { font-size: 14px; color: var(--mo); font-weight: 500; }
+.vong-hero em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--gap); margin-top: 2px; }
+.vong-hero em.ok { color: var(--mo); font-weight: 500; }
+.luoi-chu { grid-template-columns: repeat(6, 1fr) !important; }
+.luoi-chu > .o-chu { grid-column: span 2; }
+.luoi-chu > .o-chu:nth-child(-n+2) { grid-column: span 3; }
+.avt { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; margin-right: 10px; font-size: 14px; font-weight: 600; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(180deg, hsl(var(--h) 30% 66%), hsl(var(--h) 28% 50%)); align-self: center; }
+.the .hang1 { align-items: center !important; }
+.the .hang1 .ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.the .pax { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cham-ngay { display: flex; gap: 3px; }
+.cham-ngay i { width: 6px; height: 6px; border-radius: 50%; background: var(--xam-nhat); }
+.cham-ngay i.qua { background: color-mix(in srgb, var(--chinh) 45%, transparent); }
+.cham-ngay i.nay { background: var(--chinh); width: 14px; border-radius: 3px; }
+/* Tiêu đề lớn thu nhỏ khi cuộn */
+.dau h1, .ngay-tren, .dau .phu { transition: font-size .22s ease, opacity .18s ease; }
+body.da-cuon .dau h1 { font-size: 19px !important; }
+body.da-cuon .ngay-tren, body.da-cuon #cap-nhat { display: none; }
+body.da-cuon .dau .nut-tron { transform: scale(.9); }
+/* Nút ✓: nhún lò xo khi bấm */
+.nut-tick { transition: transform .25s cubic-bezier(.3,1.6,.5,1), background-color .2s; }
+.nut-tick:active { transform: scale(.84); }
+.co-vong { display: inline-flex; align-items: center; gap: 8px; }
+.co-vong .vong { flex: none; }
+@media (prefers-reduced-motion: reduce) { .vong .vong-chay, .nut-tick { transition: none; } }

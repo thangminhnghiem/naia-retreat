@@ -594,3 +594,37 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gan); else gan();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) gan(); });
 })();
+
+// Đồ hoạ nhỏ kiểu Apple, dùng chung 2 app.
+(function () {
+  // Vòng tiến độ kiểu Apple Fitness. xong/tong = số việc; co = cỡ (px).
+  function vong(xong, tong, co) {
+    co = co || 64; const net = Math.max(6, Math.round(co / 8)), r = (co - net) / 2, cv = 2 * Math.PI * r;
+    const tl = tong ? Math.min(1, xong / tong) : 0;
+    return '<svg class="vong" width="' + co + '" height="' + co + '" viewBox="0 0 ' + co + ' ' + co + '" role="img" aria-label="Đã làm ' + xong + ' trên ' + tong + '">' +
+      '<circle cx="' + co / 2 + '" cy="' + co / 2 + '" r="' + r + '" fill="none" stroke-width="' + net + '" class="vong-nen"/>' +
+      '<circle cx="' + co / 2 + '" cy="' + co / 2 + '" r="' + r + '" fill="none" stroke-width="' + net + '" stroke-linecap="round" class="vong-chay" ' +
+      'stroke-dasharray="' + cv.toFixed(1) + '" stroke-dashoffset="' + (cv * (1 - tl)).toFixed(1) + '" transform="rotate(-90 ' + co / 2 + ' ' + co / 2 + ')"/></svg>';
+  }
+  // Ảnh đại diện chữ cái đầu (như Danh bạ iPhone), màu theo tên.
+  function avt(ten) {
+    const t = String(ten || '?').replace(/&/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const chu = ((t[0] || '?')[0] + (t.length > 1 ? t[t.length - 1][0] : '')).toUpperCase();
+    let h = 0; for (const c of String(ten)) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return '<span class="avt" style="--h:' + h + '" aria-hidden="true">' + chu.replace(/[<>&"]/g, '') + '</span>';
+  }
+  // Chấm tiến độ ngày ở retreat: ●●●○
+  function chamNgay(thu, tong) {
+    if (!tong || tong > 14) return '';
+    let s = ''; for (let i = 1; i <= tong; i++) s += '<i class="' + (i < thu ? 'qua' : i === thu ? 'nay' : '') + '"></i>';
+    return '<span class="cham-ngay" aria-hidden="true">' + s + '</span>';
+  }
+  window.NaiaUI = { vong, avt, chamNgay };
+  // Tiêu đề lớn thu nhỏ khi cuộn (như iOS).
+  let cuon = false;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (!cuon && y > 64) { cuon = true; document.body.classList.add('da-cuon'); }
+    else if (cuon && y < 8) { cuon = false; document.body.classList.remove('da-cuon'); }
+  }, { passive: true });
+})();

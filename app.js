@@ -291,7 +291,7 @@
     const chip = tomTat(k);
     const phu = [hienNgay ? ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) : '', dem ? dem + ' đêm' : '', k.noiO || ''].filter(Boolean);
     return '<details class="the gon ' + (loai || '') + (k.huy ? ' huy' : '') + '" data-the="' + k.hang + '"' + (mo ? ' open' : '') + '>' +
-      '<summary><div class="hang1"><span class="ten">' + esc(k.ten || '(chưa có tên)') + '</span>' +
+      '<summary><div class="hang1">' + NaiaUI.avt(k.ten) + '<span class="ten">' + esc(k.ten || '(chưa có tên)') + '</span>' +
       '<span class="pax">' + soKhach(k) + ' khách</span></div>' +
       '<div class="khoang">' + esc(phu.join(' · ')) + (k.huy ? ' · <b class="canh-bao-chu">ĐÃ HUỶ</b>' : '') + '</div>' +
       (chip.length ? '<div class="chip-gon">' + chip.map((x) => '<span class="cg ' + x[0] + '">' + esc(x[1]) + '</span>').join('') + '</div>' : '') +
@@ -818,7 +818,7 @@
       if (k.ra > mai && !daHoiMai[ma] && new Date().getHours() >= 12) c.push(['vua', 'Chưa hỏi lịch mai']);
       if (xeCua(k).some((x) => x.tt === 'Chưa báo' && x.ngay <= congNgay(hn, 2))) c.push(['vua', 'Xe chưa báo']);
       const viec = (k.viec || []).filter((x) => x.ngay === hn && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
-      h += '<details class="the gon chu-rt" data-the="rt|' + esc(k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)) + '"' + (theMo.has('rt|' + (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten))) ? ' open' : '') + '><summary><div class="hang1"><span class="ten">' + esc(k.ten) + '</span><span class="pax">Ngày ' + thu + '/' + tong + '</span></div>' +
+      h += '<details class="the gon chu-rt" data-the="rt|' + esc(k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)) + '"' + (theMo.has('rt|' + (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten))) ? ' open' : '') + '><summary><div class="hang1">' + NaiaUI.avt(k.ten) + '<span class="ten">' + esc(k.ten) + '</span><span class="pax">Ngày ' + thu + '/' + tong + NaiaUI.chamNgay(thu, tong) + '</span></div>' +
         '<div class="khoang">' + esc([k.noiO, soKhach(k) + ' khách', k.retreat].filter(Boolean).join(' · ')) + '</div>' +
         (td && td.tong ? '<div class="tien-do-chu"><i style="width:' + Math.round(100 * td.xong / td.tong) + '%"></i></div><div class="chu-mo" style="font-size:12.5px;margin-top:3px">Team đã làm ' + td.xong + '/' + td.tong + ' việc tới giờ</div>' : '') +
         (c.length ? '<div class="chip-gon">' + c.map((x) => '<span class="cg ' + x[0] + '">' + esc(x[1]) + '</span>').join('') + '</div>' : '') +
@@ -836,10 +836,13 @@
   function veChu() {
     const n = soLieuChu(), { hn, dangO, den, di, viecHn, xong, quaGio, blChua, xeChua, chuaChot, chay } = n;
     const o = (so, chu, lop, di) => '<button class="o-chu' + (lop ? ' ' + lop : '') + '"' + (di ? ' data-chu-di="' + di + '"' : '') + '><b>' + so + '</b><span>' + chu + '</span></button>';
-    let h = '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2><div class="luoi-chu">' +
+    let h = '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2>' +
+      '<button class="vong-hero" data-chu-di="chu-rt">' + NaiaUI.vong(xong, viecHn.length, 76) +
+      '<span class="vh-chu"><b>' + xong + '<small>/' + viecHn.length + '</small></b><span>việc team đã làm hôm nay</span>' +
+      (quaGio ? '<em>' + quaGio + ' việc quá giờ</em>' : '<em class="ok">Không có việc quá giờ</em>') + '</span></button>' +
+      '<div class="luoi-chu">' +
       o(tongKhach(dangO.concat(di)), 'khách đang ở', '', 'chu-rt') +
       o(tongKhach(den) + ' / ' + tongKhach(di), 'khách đến / đi', '', 'chu-rt') +
-      o(xong + '/' + viecHn.length, 'việc team đã làm', '', 'chu-rt') +
       o(quaGio, 'việc quá giờ', quaGio ? 'gap' : 'ok', 'chu-rt') +
       o(blChua.length, 'bình luận chưa xem', blChua.length ? 'vua' : 'ok', 'chu-bl') +
       o(xeChua + chuaChot, 'xe chưa báo / lịch chưa chốt', xeChua + chuaChot ? 'vua' : 'ok', 'chu-rt') + '</div>';
