@@ -1,14 +1,13 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v44';
+const PHIEN_BAN = 'naia-v49';
 const TEP = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'ket_noi.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'itinerary/', 'itinerary/index.html', 'itinerary/retreat.html', 'itinerary/mini.html',
   'lich.html', 'lich_thuc_te.js', 'ngay.html', 'lich_ngay.js',
   'van-hanh/', 'van-hanh/index.html', 'van-hanh/van_hanh.js', 'van-hanh/van_hanh.css', 'van-hanh/manifest.webmanifest',
-  'fonts/BeVietnamPro-400-latin.woff2', 'fonts/BeVietnamPro-400-vietnamese.woff2', 'fonts/BeVietnamPro-500-latin.woff2', 'fonts/BeVietnamPro-500-vietnamese.woff2', 'fonts/BeVietnamPro-600-latin.woff2', 'fonts/BeVietnamPro-600-vietnamese.woff2', 'fonts/BeVietnamPro-700-latin.woff2', 'fonts/BeVietnamPro-700-vietnamese.woff2', 'fonts/Fraunces-600-latin.woff2', 'fonts/Fraunces-600-vietnamese.woff2',
   'van-hanh/icons/icon-192.png', 'van-hanh/icons/icon-512.png', 'van-hanh/icons/apple-touch-icon.png',
 ];
 const CDN = 'https://cdnjs.cloudflare.com/';   // thư viện xuất PNG/PDF của itinerary

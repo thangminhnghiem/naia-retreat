@@ -578,3 +578,59 @@
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo };
   window.NaiaLich = { viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
+
+// Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.
+(function () {
+  const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  function gan() {
+    const d = new Date();
+    const chu = THU[d.getDay()] + ', ' + d.getDate() + ' tháng ' + (d.getMonth() + 1);
+    document.querySelectorAll('.dau h1').forEach((h) => {
+      let p = h.previousElementSibling;
+      if (!p || !p.classList.contains('ngay-tren')) { p = document.createElement('p'); p.className = 'ngay-tren'; h.before(p); }
+      p.textContent = chu;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gan); else gan();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) gan(); });
+})();
+
+// Đồ hoạ nhỏ kiểu Apple, dùng chung 2 app.
+(function () {
+  // Vòng tiến độ kiểu Apple Fitness. xong/tong = số việc; co = cỡ (px).
+  function vong(xong, tong, co) {
+    co = co || 64; const net = Math.max(6, Math.round(co / 8)), r = (co - net) / 2, cv = 2 * Math.PI * r;
+    const tl = tong ? Math.min(1, xong / tong) : 0;
+    return '<svg class="vong" width="' + co + '" height="' + co + '" viewBox="0 0 ' + co + ' ' + co + '" role="img" aria-label="Đã làm ' + xong + ' trên ' + tong + '">' +
+      '<circle cx="' + co / 2 + '" cy="' + co / 2 + '" r="' + r + '" fill="none" stroke-width="' + net + '" class="vong-nen"/>' +
+      '<circle cx="' + co / 2 + '" cy="' + co / 2 + '" r="' + r + '" fill="none" stroke-width="' + net + '" stroke-linecap="round" class="vong-chay" ' +
+      'stroke-dasharray="' + cv.toFixed(1) + '" stroke-dashoffset="' + (cv * (1 - tl)).toFixed(1) + '" transform="rotate(-90 ' + co / 2 + ' ' + co / 2 + ')"/></svg>';
+  }
+  // Ảnh đại diện chữ cái đầu (như Danh bạ iPhone), màu theo tên.
+  function avt(ten) {
+    const t = String(ten || '?').replace(/&/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const chu = ((t[0] || '?')[0] + (t.length > 1 ? t[t.length - 1][0] : '')).toUpperCase();
+    let h = 0; for (const c of String(ten)) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return '<span class="avt" style="--h:' + h + '" aria-hidden="true">' + chu.replace(/[<>&"]/g, '') + '</span>';
+  }
+  // Chấm tiến độ ngày ở retreat: ●●●○
+  function chamNgay(thu, tong) {
+    if (!tong || tong > 14) return '';
+    let s = ''; for (let i = 1; i <= tong; i++) s += '<i class="' + (i < thu ? 'qua' : i === thu ? 'nay' : '') + '"></i>';
+    return '<span class="cham-ngay" aria-hidden="true">' + s + '</span>';
+  }
+  // Khung xám nhấp nháy khi đang tải (thay chữ "Đang tải")
+  function khungTai() {
+    const the = '<div class="kt-the"><i class="kt kt-tron"></i><div><i class="kt" style="width:55%"></i><i class="kt" style="width:80%"></i></div></div>';
+    return '<div class="khung-tai" aria-busy="true" aria-label="Đang tải"><i class="kt kt-tieu-de"></i><div class="kt-luoi"><i class="kt kt-o"></i><i class="kt kt-o"></i><i class="kt kt-o"></i></div>' + the + the + the + '</div>';
+  }
+  function hienKhungTai() { const m = document.getElementById('noi-dung'); if (m && !m.innerHTML.trim()) m.innerHTML = khungTai(); }
+  window.NaiaUI = { vong, avt, chamNgay, khungTai, hienKhungTai };
+  // Tiêu đề lớn thu nhỏ khi cuộn (như iOS).
+  let cuon = false;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (!cuon && y > 64) { cuon = true; document.body.classList.add('da-cuon'); }
+    else if (cuon && y < 8) { cuon = false; document.body.classList.remove('da-cuon'); }
+  }, { passive: true });
+})();
