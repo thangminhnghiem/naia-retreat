@@ -511,7 +511,7 @@
     const dpPhong = {}; dpGap.forEach((x) => { const p = x.phong || '?'; if (!dpPhong[p]) dpPhong[p] = x.loai === 'ra' ? x.gap : x.khach; });
     const soPhong = Object.keys(dpPhong).length;
     if (soPhong) viec.push({ muc: 'gap', tieu: soPhong + ' phòng chưa dọn, khách sắp nhận phòng', chi: Object.keys(dpPhong).map((p) => esc(p) + ' (' + esc(dpPhong[p]) + ')').join(', ') + ' · nhắc Housekeeping' });
-    const dpKiem = dp.filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');
+    const dpKiem = nhomDoiKhach(dp).map((g) => g[0]).filter((x) => x.loai !== 'o' && x.xong && x.kiem !== 'Đạt');   // phòng đổi khách tính 1
     if (dpKiem.length) viec.push({ muc: dpKiem.some((x) => x.loai === 'vao' && gioNay >= 13) ? 'gap' : 'vua', tieu: dpKiem.length + ' phòng đã dọn, chờ Lễ tân kiểm tra',
       chi: dpKiem.map((x) => esc(x.phong || '?') + ' (' + esc(x.khach) + ')').join(', ') + ' · Lễ tân bấm Đạt / Dọn lại trên app Vận hành' });
     const dpHoi = dp.filter((x) => x.loai === 'o' && !x.can && !x.xong);
