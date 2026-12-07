@@ -1003,7 +1003,7 @@
       (tre ? ' · <em>' + tre + ' trễ</em>' : '') + '</span></div><i class="tien-do-chu"><i style="width:' + (tong ? Math.round(100 * xong / tong) : 0) + '%"></i></i>' + (phu ? '<small>' + phu + '</small>' : '') + '</div>';
     let h = '';
     const tom = [];   // dòng tóm tắt: team đang trễ / chưa xong
-    [['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']].forEach(([t, ten]) => {
+    [['spa', 'Spa'], ['bep', 'Bếp'], ['yoga', 'Yoga'], ['le_tan', 'Lễ tân']].forEach(([t, ten]) => {
       const ds = n.viecHn.filter((x) => x.team === t && x.tt !== 'Huỷ');
       if (!ds.length) return;
       const tre = ds.filter((x) => L.chuaXongQuaGio(x)).length;
