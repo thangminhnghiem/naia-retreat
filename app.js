@@ -1097,8 +1097,8 @@
   const TAI_XE_MAC_DINH = 'anh Hiệu';
   const NHAC_XE = /sân bay|san bay|airport|đưa đón|đón|tiễn|pick ?up|transfer/i;
   function dsXe() { return (duLieu && duLieu.duaDon) || []; }
-  function xeCua(k) { const ma = k.ma || NaiaKetNoi.maBooking(k.vao, k.ten); return dsXe().filter((x) => x.ma === ma); }
-  function bookingCua(x) { return hopLe().find((k) => (k.ma || NaiaKetNoi.maBooking(k.vao, k.ten)) === x.ma); }
+  function xeCua(k) { return dsXe().filter((x) => NaiaLich.xeKhop(k, x)); }
+  function bookingCua(x) { return hopLe().find((k) => NaiaLich.xeKhop(k, x)); }
   function gioPhut(g) { const p = String(g || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; }
   // Chuyến đã qua giờ hơn 60 phút mà lễ tân chưa bấm "Đã đón / Đã tiễn".
   function xeQuaGio(x) {

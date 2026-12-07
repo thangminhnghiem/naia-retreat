@@ -710,7 +710,7 @@ function luuXe_(b) {
       x = { so: t.getLastRow() + 1, id: 'X' + ('00000' + (lon + 1)).slice(-5), xongLuc: '' };
     }
     Object.assign(x, {
-      ma: chu_(v.ma, 80), khach: chu_(v.khach, 120), loai: loai, ngay: v.ngay, gio: String(v.gio || ''),
+      ma: String(v.ma || '').slice(0, 80), khach: chu_(v.khach, 120), loai: loai, ngay: v.ngay, gio: String(v.gio || ''),
       chuyenBay: chu_(v.chuyenBay, 30), diem: chu_(v.diem, 100), soKhach: chu_(v.soKhach, 5), hanhLy: chu_(v.hanhLy, 60),
       xe: chu_(v.xe, 40), taiXe: chu_(v.taiXe, 60), ghiChu: chu_(v.ghiChu, 300), tt: tt,
       suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_(),
