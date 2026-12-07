@@ -66,7 +66,7 @@ Gợi ý chưa làm cho Owner: doanh thu, hiệu suất team, khách hài lòng,
 **Sheet (04/12, Sheet demo đã dọn):** tab booking đổi tên **"Retreat"** (Code.gs đọc "Retreat" hoặc "4D Retreat").
 Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ qua Status). Tab "Tổng" là công thức tự tính. Tab "Naia Spa House" (từ hàng 31 = 8/2026): tiêu đề tháng là công thức, ô phòng do `capNhatLichPhong` (Code.gs, chạy qua onEdit khi sửa tab Retreat) ghi tên + GỘP ô theo số đêm. Trước khi dán Code.gs thì lịch phòng chỉ là ảnh chụp 04/12, không tự cập nhật.
 
-**Menu Naia trên Sheet (07/12, Code.gs):** `onOpen` thêm menu Naia: `sapXepTheoNgayDen` (sort tab Retreat từ hàng 2 theo Check in rồi Check out, đánh lại STT, gọi `capNhatLichPhong`; Check in là chữ → báo hàng lỗi, không xếp) + vẽ lại lịch phòng. Không tự xếp khi gõ (dòng nhảy lúc đang nhập).
+**Menu Naia trên Sheet (07/12, Code.gs):** `onOpen` thêm menu Naia: `sapXepTheoNgayDen` (sort tab Retreat từ hàng 2 theo Check in rồi Check out, đánh lại STT, gọi `capNhatLichPhong`; Check in là chữ hoặc có ô gộp dọc → báo, không xếp; dòng ẩn được tạm hiện rồi ẩn lại đúng booking) + vẽ lại lịch phòng. Không tự xếp khi gõ (dòng nhảy lúc đang nhập).
 
 ## Thử
 - Chạy server tĩnh ở thư mục gốc (VD `python3 -m http.server 5173`), mở `http://127.0.0.1:5173/quan-ly/` và `/van-hanh/` ở khung 375×812, sáng + tối.

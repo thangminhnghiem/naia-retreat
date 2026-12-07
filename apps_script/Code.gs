@@ -1169,9 +1169,33 @@ function sapXepTheoNgayDen() {
   }
 
   const vung = t.getRange(2, 1, cuoi - 1, soCot);
+  // Ô gộp theo chiều dọc (VD 3 dòng chung 1 ô "Nơi ở") làm Sheet không xếp được → báo để bỏ gộp.
+  const gopDoc = vung.getMergedRanges().filter(function (g) { return g.getNumRows() > 1; });
+  if (gopDoc.length) {
+    ui.alert('Chưa xếp được. Có ô gộp nhiều dòng: ' + gopDoc.map(function (g) { return g.getA1Notation(); }).join(', ') +
+      '. Chọn ô đó → Format → Merge cells → Unmerge, ghi lại giá trị cho từng dòng rồi bấm lại.');
+    return;
+  }
+
+  // Dòng bị ẩn (VD booking cũ) Sheet không xếp → tạm hiện ra, xếp xong ẩn lại đúng các booking đó.
+  const khoa = function (r) { return JSON.stringify(r); };
+  const truoc = vung.getDisplayValues();
+  const an = {};
+  for (let i = 0; i < truoc.length; i++) {
+    if (t.isRowHiddenByUser(i + 2)) { const k = khoa(truoc[i]); an[k] = (an[k] || 0) + 1; }
+  }
+  t.showRows(2, cuoi - 1);
+
   const theo = [{ column: cVao, ascending: true }];
   if (cRa) theo.push({ column: cRa, ascending: true });
   vung.sort(theo);
+  SpreadsheetApp.flush();
+
+  const sau = vung.getDisplayValues();
+  for (let i = 0; i < sau.length; i++) {
+    const k = khoa(sau[i]);
+    if (an[k]) { t.hideRows(i + 2); an[k]--; }
+  }
 
   if (cStt) {
     // Dòng trống (không có Check in) bị đẩy xuống cuối nên STT chỉ đánh cho dòng có ngày.
