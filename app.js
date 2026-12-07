@@ -1077,6 +1077,7 @@
     'bao-cao': '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="15.5" y="10" width="3" height="8" rx="1"/>',
     tim: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.6-4.6"/>',
     chu: '<path d="M4 17.5 3 8l5 3.5L12 5l4 6.5L21 8l-1 9.5Z"/><path d="M4.5 20.5h15"/>',
+    'doi-pin': '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.5" r="1.2" class="dac"/>',
   };
   function veThem() {
     const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><i class="icon-them"><svg class="ve" viewBox="0 0 24 24" aria-hidden="true">' + ICON_THEM[id] + '</svg></i>' +
@@ -1086,6 +1087,9 @@
       muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
+      '</div>' +
+      '<div class="khung-them" style="margin-top:16px">' +
+      muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác, VD PIN Owner') +
       '</div>';
   }
 
@@ -1277,6 +1281,7 @@
     if (them) {
       const id = them.dataset.them;
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
+      if (id === 'doi-pin') { localStorage.removeItem('naia_che_do'); man = 'sap-toi'; thoat('Nhập PIN để vào lại (PIN Owner sẽ mở thêm chế độ Owner).'); return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
       man = id; ve(); window.scrollTo(0, 0); return;
     }
