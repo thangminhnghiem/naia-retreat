@@ -123,6 +123,16 @@
     ].filter(Boolean).join('\n');
   }
 
+  // Chuyến xe x có thuộc booking b không. Code.gs cũ (trước naia-v77) lọc nhầm ngày trong mã booking
+  // (coi "2026-12-16" là số điện thoại) → mã xe thành "|tên khách": khớp theo tên + ngày xe trong kỳ ở.
+  function xeKhop(b, x) {
+    if (!b || !x) return false;
+    const ma = b.ma || maBooking(b.vao, b.ten);
+    if (x.ma === ma) return true;
+    return /^\|/.test(x.ma || '') && x.ma === ma.slice(ma.indexOf('|')) &&
+      !!b.vao && !!b.ra && x.ngay >= congNgay(b.vao, -1) && x.ngay <= congNgay(b.ra, 1);
+  }
+
   // ---------- Housekeeping: việc dọn phòng (tính từ booking, không lưu sẵn) ----------
   // 3 loại: 'ra' sau check-out (ngày khách đi), 'vao' trước check-in (ngày khách đến), 'o' trong kỳ ở (cần lễ tân hỏi khách),
   // bỏ qua ngày check-in và sáng hôm sau (khách mới đến, phòng vừa dọn) → 'o' bắt đầu từ ngày thứ 3.
@@ -138,7 +148,7 @@
       const loai = b.ra === d ? 'ra' : b.vao === d ? 'vao' : congNgay(b.vao, 1) < d && d < b.ra ? 'o' : '';
       if (!loai) return;
       const id = loai + '|' + b.ma + '|' + d, s = theoId[id] || {};
-      const xe = loai === 'ra' && (duaDon || []).find((x) => x.ma === b.ma && x.ngay === d && x.loai === 'Tiễn' && x.tt !== 'Huỷ');
+      const xe = loai === 'ra' && (duaDon || []).find((x) => xeKhop(b, x) && x.ngay === d && x.loai === 'Tiễn' && x.tt !== 'Huỷ');
       kq.push({ id, loai, ngay: d, ma: b.ma, khach: b.ten, phong: b.phong || '', pax: b.pax || '',
         gio: loai === 'o' ? s.gio || '' : loai === 'ra' ? GIO_CHECK_OUT : GIO_CHECK_IN,
         can: loai === 'o' ? s.can || '' : 'Cần dọn', hoiBoi: s.hoiBoi || '', hoiLuc: s.hoiLuc || '',
@@ -633,7 +643,7 @@
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo };
-  window.NaiaLich = { canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { xeKhop, canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 
 // Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.
