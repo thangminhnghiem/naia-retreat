@@ -20,11 +20,12 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v73`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v74`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
-## Trạng thái 06/12/2026
-Mọi thứ mới thử ở DEMO. **Chờ người dùng:**
+## Trạng thái 07/12/2026
+**07/12 naia-v74: đã điền `NAIA_API_URL` (Sheet gốc, hết DEMO).** Phiên cloud không gọi được script.google.com (proxy chặn) → nhờ người dùng thử trên máy.
+Trước đó mọi thứ chỉ thử ở DEMO. **Chờ người dùng:**
 1. Dán `apps_script/Code.gs` vào Sheet GỐC (Extensions → Apps Script), chạy `datPin` + `datPinVanHanh` + `datPinChu` (3 PIN khác nhau),
    Deploy → Web app (Execute as: Me, Who has access: Anyone) → gửi URL `/exec`.
 2. Firebase: dự án `naia-van-hanh` đã tạo, firebaseConfig + VAPID key ĐÃ điền vào `config.js` (04/12/2026).
@@ -65,6 +66,8 @@ Gợi ý chưa làm cho Owner: doanh thu, hiệu suất team, khách hài lòng,
 
 **Sheet (04/12, Sheet demo đã dọn):** tab booking đổi tên **"Retreat"** (Code.gs đọc "Retreat" hoặc "4D Retreat").
 Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ qua Status). Tab "Tổng" là công thức tự tính. Tab "Naia Spa House" (từ hàng 31 = 8/2026): tiêu đề tháng là công thức, ô phòng do `capNhatLichPhong` (Code.gs, chạy qua onEdit khi sửa tab Retreat) ghi tên + GỘP ô theo số đêm. Trước khi dán Code.gs thì lịch phòng chỉ là ảnh chụp 04/12, không tự cập nhật.
+
+**Menu Naia trên Sheet (07/12, Code.gs):** `onOpen` thêm menu Naia: `sapXepTheoNgayDen` (sort tab Retreat từ hàng 2 theo Check in rồi Check out, đánh lại STT, gọi `capNhatLichPhong`; Check in là chữ hoặc có ô gộp dọc → báo, không xếp; dòng ẩn được tạm hiện rồi ẩn lại đúng booking) + vẽ lại lịch phòng. Không tự xếp khi gõ (dòng nhảy lúc đang nhập).
 
 ## Thử
 - Chạy server tĩnh ở thư mục gốc (VD `python3 -m http.server 5173`), mở `http://127.0.0.1:5173/quan-ly/` và `/van-hanh/` ở khung 375×812, sáng + tối.

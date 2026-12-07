@@ -233,6 +233,7 @@ Tắt thông báo cho cả team: chạy hàm `tatThongBao`. Máy nào gỡ app /
 ## Lưu ý
 
 - Link app và link Apps Script là công khai: ai có link + đúng PIN là xem được. Sai PIN 10 lần → khoá 15 phút.
+- **Sắp xếp booking theo ngày đến:** thêm dòng mới ở cuối tab Retreat, rồi bấm menu **Naia → Sắp xếp theo ngày đến** (menu hiện sau khi dán Code.gs và tải lại Sheet; lần đầu Google hỏi quyền → Cho phép). Cả dòng đi cùng nhau, STT được đánh lại 1, 2, 3…, lịch phòng Spa House vẽ lại.
 - Ngày trong Sheet nên nhập đúng dạng (ví dụ `7-Dec-2026` hoặc chọn ngày từ lịch). Ngày ghi sai (như `24-Oct-0206`) sẽ không hiện trên lịch.
 - Sửa app (giao diện) thì tăng `PHIEN_BAN` trong `sw.js` để điện thoại tải bản mới.
 - Chế độ DEMO (chưa có URL Apps Script): khách giả, mọi thao tác lưu trong máy đang dùng; sang ngày mới khách giả được tạo lại.

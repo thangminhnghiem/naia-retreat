@@ -1134,6 +1134,80 @@ function thuDoc() {
   Logger.log(JSON.stringify(kq.ok ? kq.dong.slice(-5) : kq, null, 2));
 }
 
+// ---------- Menu "Naia" trên Google Sheet: sắp xếp tab Retreat theo ngày đến ----------
+// onOpen tự chạy khi mở Sheet → thêm menu "Naia". Lần đầu bấm, Google hỏi cấp quyền: bấm Cho phép.
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Naia')
+    .addItem('Sắp xếp theo ngày đến', 'sapXepTheoNgayDen')
+    .addItem('Vẽ lại lịch phòng Spa House', 'capNhatLichPhong')
+    .addToUi();
+}
+
+// Xếp các dòng booking (từ hàng 2) theo Check in tăng dần, cùng ngày thì theo Check out.
+// Cả dòng đi cùng nhau (kể cả cột tiền, công thức). Sau đó đánh lại STT 1, 2, 3… và vẽ lại lịch phòng.
+function sapXepTheoNgayDen() {
+  const ui = SpreadsheetApp.getUi();
+  const t = tabBooking_();
+  if (!t) { ui.alert('Không thấy tab "Retreat".'); return; }
+  const cuoi = t.getLastRow(), soCot = t.getLastColumn();
+  if (cuoi < 3) return;
+  const td = t.getRange(1, 1, 1, soCot).getValues()[0]
+    .map(function (x) { return String(x).replace(/\s+/g, ' ').trim().toLowerCase(); });
+  const cVao = td.indexOf('check in') + 1, cRa = td.indexOf('check out') + 1, cStt = td.indexOf('stt') + 1;
+  if (!cVao) { ui.alert('Không thấy cột "Check in" ở hàng 1.'); return; }
+
+  // Ngày phải là ngày thật (không phải chữ), nếu không Sheet xếp sai → báo hàng lỗi, không xếp.
+  const vao = t.getRange(2, cVao, cuoi - 1, 1).getValues();
+  const loi = [];
+  vao.forEach(function (r, i) {
+    if (r[0] !== '' && !(r[0] instanceof Date)) loi.push(i + 2);
+  });
+  if (loi.length) {
+    ui.alert('Chưa xếp được. Ô Check in ở hàng ' + loi.join(', ') +
+      ' không phải ngày (đang là chữ). Gõ lại theo dạng dd/mm/yyyy rồi bấm lại.');
+    return;
+  }
+
+  const vung = t.getRange(2, 1, cuoi - 1, soCot);
+  // Ô gộp theo chiều dọc (VD 3 dòng chung 1 ô "Nơi ở") làm Sheet không xếp được → báo để bỏ gộp.
+  const gopDoc = vung.getMergedRanges().filter(function (g) { return g.getNumRows() > 1; });
+  if (gopDoc.length) {
+    ui.alert('Chưa xếp được. Có ô gộp nhiều dòng: ' + gopDoc.map(function (g) { return g.getA1Notation(); }).join(', ') +
+      '. Chọn ô đó → Format → Merge cells → Unmerge, ghi lại giá trị cho từng dòng rồi bấm lại.');
+    return;
+  }
+
+  // Dòng bị ẩn (VD booking cũ) Sheet không xếp → tạm hiện ra, xếp xong ẩn lại đúng các booking đó.
+  const khoa = function (r) { return JSON.stringify(r); };
+  const truoc = vung.getDisplayValues();
+  const an = {};
+  for (let i = 0; i < truoc.length; i++) {
+    if (t.isRowHiddenByUser(i + 2)) { const k = khoa(truoc[i]); an[k] = (an[k] || 0) + 1; }
+  }
+  t.showRows(2, cuoi - 1);
+
+  const theo = [{ column: cVao, ascending: true }];
+  if (cRa) theo.push({ column: cRa, ascending: true });
+  vung.sort(theo);
+  SpreadsheetApp.flush();
+
+  const sau = vung.getDisplayValues();
+  for (let i = 0; i < sau.length; i++) {
+    const k = khoa(sau[i]);
+    if (an[k]) { t.hideRows(i + 2); an[k]--; }
+  }
+
+  if (cStt) {
+    // Dòng trống (không có Check in) bị đẩy xuống cuối nên STT chỉ đánh cho dòng có ngày.
+    const coNgay = vao.filter(function (r) { return r[0] !== ''; }).length;
+    const ghi = [];
+    for (let i = 0; i < cuoi - 1; i++) ghi.push([i < coNgay ? i + 1 : '']);
+    t.getRange(2, cStt, cuoi - 1, 1).setValues(ghi);
+  }
+  capNhatLichPhong();
+  SpreadsheetApp.getActive().toast('Đã xếp ' + (cuoi - 1) + ' dòng theo ngày đến.', 'Naia', 5);
+}
+
 // ---------- Lịch phòng Spa House (tab "Naia Spa House", tự gộp ô theo số đêm) ----------
 // Mỗi tháng 1 khối: hàng tiêu đề (ô A = ngày 1 của tháng, B..AF = các ngày), rồi các hàng phòng (ô A = tên phòng,
 // đúng như cột "Nơi ở" của tab Retreat). Script ghi tên khách vào ô ngày check-in và GỘP ô đến đêm cuối.
