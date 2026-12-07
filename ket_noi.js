@@ -591,11 +591,12 @@
     });
   }
 
-  // Việc team vận hành phải bấm "Đã làm" (không tính thông tin khách, lịch riêng của khách, lớp yoga của giáo viên riêng, việc đã huỷ).
+  // Việc phải bấm "Đã làm" (không tính thông tin khách, lịch riêng của khách, việc đã huỷ).
+  // Lớp yoga (giáo viên riêng dạy) do Lễ tân bấm "Đã làm" (07/12).
   function canDanhDau(x) {
     if (!x || x.team === 'khach' || x.tt === 'Huỷ') return false;
     const t = TEAM.find((t) => t.id === x.team);
-    return !(t && (t.chung || t.rieng));
+    return !(t && t.chung);
   }
   function phutCua(gio) { const p = String(gio || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; }
   // Quá giờ mà team chưa bấm "Đã làm": ngày đã qua, hoặc hôm nay đã quá giờ kết thúc 15 phút
