@@ -216,3 +216,8 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .don-lai { margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--gap, #ff3b30) 13%, transparent); color: color-mix(in srgb, var(--gap, #ff3b30) 85%, var(--chu)); font-size: 14.5px; line-height: 1.35; }
 .don-lai b { display: block; font-weight: 700; }
 .don-lai small { display: block; font-size: 12px; opacity: .8; margin-top: 2px; }
+
+/* naia-v78: "Mới đổi" chỉ là nhãn nhỏ, món / đồ uống là chữ nổi nhất */
+.viec .chip.moi-doi { background: color-mix(in srgb, var(--ra) 16%, transparent); color: var(--ra); font-weight: 650; }
+.viec .mon { font-size: 19px; font-weight: 650; color: var(--chu); }
+.viec .mon.thieu { font-size: 14px; font-weight: 500; color: var(--mo); }
