@@ -218,6 +218,17 @@
     return (khac.length ? '<div class="luu-y">' + esc(khac.join('\n')) + '</div>' : '') +
       rm.map((d) => '<div class="remark"><i>' + esc(/^yêu/i.test(d) ? 'Yêu cầu' : team === 'le_tan' ? LA_REMARK.exec(d)[1] : 'Remark') + '</i>' + esc(d.replace(LA_REMARK, '')) + '</div>').join('');
   }
+  // "Breakfast 9am Grilled cheese Toast" → { ten: 'Breakfast', mon: 'Grilled cheese Toast' }.
+  const TU_BUA = /\b(breakfast|brunch|lunch|dinner)\b|ăn sáng|ăn trưa|ăn tối|bữa sáng|bữa trưa|bữa tối/i;
+  const GIO_CHU = /(^|\s)(\d{1,2}([:.h]\d{2})?\s*(am|pm|h)?)(?=\s|$|[,;:.\-–])/gi;
+  function tachMon(hd) {
+    const m = TU_BUA.exec(hd || '');
+    if (!m) return null;
+    const mon = String(hd).replace(TU_BUA, ' ').replace(GIO_CHU, (a, b, c) => (/[:.h]\d{2}|am$|pm$|h$/i.test(c) ? b : a))
+      .replace(/^\s*(at|lúc|luc|-)\s+/i, '')
+      .replace(/^[\s,;:.\-–·()]+|[\s,;:.\-–·()]+$/g, '').replace(/\s{2,}/g, ' ');
+    return { ten: m[0].charAt(0).toUpperCase() + m[0].slice(1), mon };
+  }
   function theViec(x, coTenKhach) {
     const daLam = x.tt === 'Đã làm', huy = x.tt === 'Huỷ';
     const t = L.thongTinTeam(x.team);
@@ -232,18 +243,23 @@
     const duocDanh = cuaToi(x) && !huy;
     const vang = trungVang[x.id];
     const bls = blMap[x.id] || [], cuoi = bls[bls.length - 1];
+    // Bữa ăn: món lễ tân gõ chung vào tên hoạt động ("Breakfast 9am Grilled cheese Toast") → tách ra làm Món, tên chỉ còn "Breakfast".
+    const tach = x.team === 'bep' && L.buaAn(x.hd) ? tachMon(x.hd) : null;
+    const mon = x.an || (tach && tach.mon) || '';
+    const tenHd = tach && tach.mon && !x.an ? tach.ten : x.hd;
     return '<article class="viec' + (huy ? ' huy' : daLam && !ngoai ? ' xong' : '') + (ngoai ? ' ngoai' : '') + (doi && !huy ? ' moi-doi' : '') + '">' +
       '<div class="tren"><div class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</div><div class="noi">' +
-      '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(x.hd) + '</div>' +
+      '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(tenHd) + '</div>' +
       (coTenKhach ? '<div class="ten-khach">' + esc(x.khach) + ((parseInt(x.pax, 10) || 1) > 1 ? '<small> · ' + esc(x.pax) + ' khách</small>' : '') + '</div>' : '') +
       canh.map((c) => '<div class="canh-bao-khach"><b aria-hidden="true">!</b>' + esc(c) + '</div>').join('') +
-      ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio) ? '<div class="chips">' + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · Lễ tân bấm khi lớp xong' : '') + '</span>' : '') +
+      ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio || (doi && !huy)) ? '<div class="chips">' + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · Lễ tân bấm khi lớp xong' : '') + '</span>' : '') +
+      (doi && !huy ? '<span class="chip moi-doi" title="' + esc(x.thayDoi) + '">↻ Mới đổi</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
-      (doi ? '<div class="doi-moi">↻ Mới đổi: ' + esc(x.thayDoi) + '</div>' : '') +
+
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
-      (x.an ? '<div class="mon"><i>Món</i>' + esc(x.an) + '</div>' : '') +
+      (mon ? '<div class="mon"><i>Món</i>' + esc(mon) + '</div>' : '') +
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
-      (x.team === 'bep' && !x.an && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
+      (x.team === 'bep' && !mon && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
       (x.lieuTrinh ? '<div class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</div>' : '') +
       (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
       (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
