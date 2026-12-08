@@ -716,8 +716,11 @@
     // Mọi booking check-in trong tháng
     const trongThang = hopLe().filter((k) => k.vao.slice(0, 7) === thangChon)
       .sort((a, b) => a.vao.localeCompare(b.vao) || a.ten.localeCompare(b.ten));
+    // Booking đã đi / đã huỷ: gập lại (bấm mới xem) để màn hình chỉ còn khách đang ở và sắp đến.
+    const hnL = homNay(), conHan = trongThang.filter((k) => !k.huy && k.ra >= hnL), cuThang = trongThang.filter((k) => k.huy || k.ra < hnL);
     const dsThang = '<h2 class="nhom">Booking đến trong ' + tenThang(thangChon).toLowerCase() + ' (' + trongThang.filter((k) => !k.huy).length + ')</h2>' +
-      (trongThang.length ? trongThang.map((k) => dongGon(k)).join('') : '<p class="trong">Không có booking.</p>');
+      (!trongThang.length ? '<p class="trong">Không có booking.</p>' : (conHan.length ? conHan.map((k) => dongGon(k)).join('') : '<p class="trong">Không còn booking sắp tới trong tháng này.</p>') +
+        (cuThang.length ? '<details class="gap-lai"><summary>Đã đi · đã huỷ (' + cuThang.length + ')</summary>' + cuThang.map((k) => dongGon(k)).join('') + '</details>' : ''));
 
     return '<div class="dau-thang"><button class="nut-nho" data-thang="-1" aria-label="Tháng trước">‹</button>' +
       '<h2>' + tenThang(thangChon) + '</h2><button class="nut-nho" data-thang="1" aria-label="Tháng sau">›</button></div>' +
@@ -847,7 +850,10 @@
     if (!q) return '<p class="trong">Gõ để tìm trong toàn bộ booking (cả cũ và mới).</p>';
     const ds = duLieu.dong.filter((k) => boDau([k.ten, k.retreat, k.noiO, k.ghiChu, k.status].join(' ')).includes(q))
       .sort((a, b) => (b.vao || '').localeCompare(a.vao || ''));
-    return '<p class="phu" style="margin:4px 2px 10px">' + ds.length + ' kết quả</p>' + danhSach(ds, '', true, 'Không thấy.');
+    // Chuyến xe (7 ngày qua → 4 tháng tới) khớp tên khách / tài xế / chuyến bay.
+    const xe = dsXe().filter((x) => boDau([x.khach, x.taiXe, x.chuyenBay, x.diem].join(' ')).includes(q)).sort(sapXepXe);
+    return '<p class="phu" style="margin:4px 2px 10px">' + ds.length + ' kết quả</p>' + danhSach(ds, '', true, 'Không thấy.') +
+      (xe.length ? '<h2 class="nhom">Chuyến xe (' + xe.length + ')</h2>' + xe.map(theXe).join('') : '');
   }
 
   function ve() {
@@ -1060,13 +1066,18 @@
       '<div class="loc-bl">' + [['moi', 'Chưa xem (' + blChua.length + ')'], ['tat-ca', 'Tất cả'], ['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']]
         .map((x) => '<button data-bl-loc="' + x[0] + '"' + (blLoc === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
     if (!chuoi.length) h += '<p class="trong">' + (blLoc === 'moi' ? '✓ Đã xem hết bình luận.' : 'Chưa có bình luận.') + '</p>';
-    chuoi.slice(0, 40).forEach((c) => {
+    // Chuỗi bình luận của việc quá 7 ngày (đã xem hết) gập lại; chưa xem thì luôn hiện.
+    const moc7 = congNgay(hn, -7);
+    const theChuoi = (c) => {
       const d = c[0], chua = chuaId[d.idViec];
-      h += '<div class="o-khung chuoi-bl' + (chua ? ' chua' : '') + '"><div class="dau-chuoi"><b>' + esc(d.khach) + '</b> · ' + esc(ngayNgan(d.ngay)) + ' ' + esc(d.viec) +
+      return '<div class="o-khung chuoi-bl' + (chua ? ' chua' : '') + '"><div class="dau-chuoi"><b>' + esc(d.khach) + '</b> · ' + esc(ngayNgan(d.ngay)) + ' ' + esc(d.viec) +
         ' <span class="chip team-' + esc(d.team) + '">' + esc(L.thongTinTeam(d.team).ten) + '</span></div>' +
         c.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai">' + (moiId[b.id] ? '<span class="nhan-moi">Mới</span> ' : '') + '<b>' + esc(b.nguoi) + '</b>' + (L.BO_PHAN_BL[b.boPhan] && L.BO_PHAN_BL[b.boPhan] !== b.nguoi ? ' · ' + esc(L.BO_PHAN_BL[b.boPhan]) : '') + ' · ' + esc(b.luc) + '</div>' + esc(b.noiDung) + '</div>').join('') +
         (d.ngay >= congNgay(hn, -7) && !/^CU/.test(d.ma) ? '<button class="nut-lien" data-chu-ngay="' + d.ngay + '">' + 'Mở ngày này ›' + '</button>' : '') + '</div>';
-    });
+    };
+    const ganDay = chuoi.filter((c) => chuaId[c[0].idViec] || c[c.length - 1].ngay >= moc7), cuHon = chuoi.filter((c) => !ganDay.includes(c));
+    h += ganDay.slice(0, 40).map(theChuoi).join('');
+    if (cuHon.length) h += '<details class="gap-lai"><summary>Cũ hơn 7 ngày (' + cuHon.length + ')</summary>' + cuHon.slice(0, 40).map(theChuoi).join('') + '</details>';
     return h;
   }
 

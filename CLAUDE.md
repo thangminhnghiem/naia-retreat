@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v79`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v80`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -82,3 +82,5 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 **Tăng tốc (08/12, Code.gs):** `nhoTam_` nhớ kết quả `xuLy_` (theo vai trò) + `docVanHanh_` 45 giây trong CacheService (chia mảnh 30.000 ký tự); mọi lệnh không thuộc `LENH_DOC` và `onEdit` gọi `doiPhienBanNho_` → bỏ bản nhớ. `NHO_` = mỗi tab lớn đọc 1 lần trong 1 lần gọi (xoá trong `voiKhoa_`). Thêm lệnh đọc mới thì nhớ thêm vào `LENH_DOC`.
 
 **Dọn trong kỳ ở (08/12, naia-v79):** người dùng đổi quy tắc: 'o' bắt đầu từ ngày thứ 2 của retreat (hôm sau check-in), chỉ bỏ ngày check-in (`viecDonPhong`, ket_noi.js). Thay cho quy tắc naia-v52 (từ ngày thứ 3).
+
+**Ẩn thông tin cũ (08/12, naia-v80):** người dùng muốn thông tin cũ không hiện thẳng trên màn hình, chỉ xem khi tìm / bấm mở. Lịch tháng: booking đã đi / huỷ gập vào `details.gap-lai` "Đã đi · đã huỷ"; Owner Bình luận: chuỗi quá 7 ngày (đã xem) gập "Cũ hơn 7 ngày"; Tìm (kính lúp) tìm cả chuyến xe (`dsXe`, tên khách / tài xế / chuyến bay). App Vận hành vốn chỉ có hôm qua → 7 ngày tới.
