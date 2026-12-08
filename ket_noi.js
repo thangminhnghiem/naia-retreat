@@ -135,7 +135,7 @@
 
   // ---------- Housekeeping: việc dọn phòng (tính từ booking, không lưu sẵn) ----------
   // 3 loại: 'ra' sau check-out (ngày khách đi), 'vao' trước check-in (ngày khách đến), 'o' trong kỳ ở (cần lễ tân hỏi khách),
-  // bỏ qua ngày check-in và sáng hôm sau (khách mới đến, phòng vừa dọn) → 'o' bắt đầu từ ngày thứ 3.
+  // bỏ qua ngày check-in (phòng vừa dọn) → 'o' bắt đầu từ ngày thứ 2 của retreat (08/12, trước đó là ngày thứ 3).
   const GIO_CHECK_IN = '14:00', GIO_CHECK_OUT = '12:00';
   const LOAI_DON = { ra: 'Sau check-out', vao: 'Trước check-in', o: 'Dọn trong kỳ ở' };
   // booking [{ma, ten, phong, pax, vao, ra}] + trạng thái đã lưu (tab "Dọn phòng") → việc dọn phòng ngày d.
@@ -145,7 +145,7 @@
     const kq = [];
     (bookings || []).forEach((b) => {
       if (!b.vao || !b.ra || b.ra <= b.vao) return;
-      const loai = b.ra === d ? 'ra' : b.vao === d ? 'vao' : congNgay(b.vao, 1) < d && d < b.ra ? 'o' : '';
+      const loai = b.ra === d ? 'ra' : b.vao === d ? 'vao' : b.vao < d && d < b.ra ? 'o' : '';
       if (!loai) return;
       const id = loai + '|' + b.ma + '|' + d, s = theoId[id] || {};
       const xe = loai === 'ra' && (duaDon || []).find((x) => xeKhop(b, x) && x.ngay === d && x.loai === 'Tiễn' && x.tt !== 'Huỷ');

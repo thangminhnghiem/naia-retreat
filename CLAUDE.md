@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v78`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v79`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -78,3 +78,5 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 **Lỗi mã xe (07/12, naia-v77):** `luuXe_` dùng `chu_` (lọc SĐT ≥8 chữ số) cho mã booking → phần ngày "yyyy-mm-dd" bị xoá, mã xe thành "|tên khách" → app báo "Chưa tạo xe". Code.gs giờ lưu `ma` nguyên văn; app khớp xe qua `NaiaLich.xeKhop` (khớp mã, hoặc mã cũ "|tên" + ngày xe trong kỳ ở ±1 ngày). Đừng dùng `chu_` cho mã / ID.
 
 **Thẻ món gọn (08/12, naia-v78):** van_hanh.js `tachMon`: bữa ăn team Bếp mà lễ tân gõ món chung vào tên hoạt động ("Breakfast 9am Grilled cheese Toast") → tên còn "Breakfast", phần còn lại (bỏ giờ) thành Món nếu `an` trống; "lễ tân chưa ghi" chỉ khi không có món. "Mới đổi" chỉ là chip nhỏ `.chip.moi-doi` (chi tiết ở tab Thay đổi, title), không lặp nội dung. Món / Uống chữ 19px đậm.
+
+**Dọn trong kỳ ở (08/12, naia-v79):** người dùng đổi quy tắc: 'o' bắt đầu từ ngày thứ 2 của retreat (hôm sau check-in), chỉ bỏ ngày check-in (`viecDonPhong`, ket_noi.js). Thay cho quy tắc naia-v52 (từ ngày thứ 3).
