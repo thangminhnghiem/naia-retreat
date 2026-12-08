@@ -93,6 +93,51 @@ function doGet(e) {
   return traJson_(xuLy_(pin));
 }
 
+// ---------- Tăng tốc (08/12) ----------
+// 1) Trong 1 lần gọi: mỗi tab lớn (Retreat, Lịch thực tế, Itinerary) chỉ đọc 1 lần (NHO_).
+// 2) Giữa các lần gọi: nhớ tạm kết quả đọc (CacheService) GIAY_NHO giây. Có ai sửa qua app (mọi lệnh không phải "đọc")
+//    hoặc sửa tay trên Sheet (onEdit) → đổi "phiên bản" → bản nhớ cũ bỏ đi, lần sau đọc lại Sheet.
+const GIAY_NHO = 45;
+const LENH_DOC = { docVanHanh: 1, docItin: 1, docLich: 1, docNgay: 1 };
+let NHO_ = {};
+function nhoTrong_(khoa, fn) { if (!(khoa in NHO_)) NHO_[khoa] = fn(); return NHO_[khoa]; }
+function phienBanNho_() {
+  const c = CacheService.getScriptCache();
+  let v = c.get('nho_v');
+  if (!v) { v = String(Date.now()); c.put('nho_v', v, 21600); }
+  return v;
+}
+function doiPhienBanNho_() {
+  NHO_ = {};
+  try { CacheService.getScriptCache().put('nho_v', String(Date.now()), 21600); } catch (x) { /* bỏ qua */ }
+}
+// Lấy bản nhớ tạm (chia nhiều mảnh vì mỗi ô nhớ tối đa 100 KB), không có thì gọi fn() rồi nhớ lại.
+function nhoTam_(ten, fn) {
+  const c = CacheService.getScriptCache(), goc = 'nho_' + ten + '_' + phienBanNho_();
+  try {
+    const dau = c.get(goc);
+    if (dau) {
+      const n = +dau, khoa = [];
+      for (let i = 0; i < n; i++) khoa.push(goc + '_' + i);
+      const m = c.getAll(khoa);
+      if (khoa.every(function (k) { return m[k] != null; })) return JSON.parse(khoa.map(function (k) { return m[k]; }).join(''));
+    }
+  } catch (x) { /* đọc lại từ Sheet */ }
+  const kq = fn();
+  if (kq && kq.ok) {
+    try {
+      const chu = JSON.stringify(kq), co = 30000, manh = {};   // 30.000 ký tự ≤ 90 KB kể cả chữ có dấu
+      const n = Math.ceil(chu.length / co);
+      if (n <= 30) {
+        for (let i = 0; i < n; i++) manh[goc + '_' + i] = chu.slice(i * co, (i + 1) * co);
+        c.putAll(manh, GIAY_NHO);
+        c.put(goc, String(n), GIAY_NHO);
+      }
+    } catch (x) { /* không nhớ được thì thôi */ }
+  }
+  return kq;
+}
+
 // POST (body JSON, Content-Type text/plain): { pin, action: 'luuItin' | 'docItin', ... }
 function doPost(e) {
   let b = {};
@@ -106,10 +151,12 @@ function doPost(e) {
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,
     docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };   // 06/12: Lễ tân hỏi lịch ngày mai trên app Vận hành
-  if (LENH_VH[b.action]) return traJson_(LENH_VH[b.action](b));   // cả 2 PIN dùng được
+  if (!LENH_DOC[b.action] && (LENH_VH[b.action] || LENH_QL[b.action])) doiPhienBanNho_();   // lệnh sửa: bỏ bản nhớ cũ (trước + sau)
+  if (b.action === 'docVanHanh') return traJson_(nhoTam_('vh', docVanHanh_));
+  if (LENH_VH[b.action]) return traJson_(ketThucSua_(b.action, LENH_VH[b.action](b)));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
-    return traJson_(LENH_QL[b.action](b));
+    return traJson_(ketThucSua_(b.action, LENH_QL[b.action](b)));
   }
   return traJson_({ ok: false, loi: 'sai_lenh', thongBao: 'Lệnh không hợp lệ.' });
 }
@@ -152,10 +199,15 @@ function kiemTraPin_(pin) {
   return null;
 }
 
+function ketThucSua_(lenh, kq) { if (!LENH_DOC[lenh]) doiPhienBanNho_(); return kq; }
+
 function xuLy_(pin) {
   const v = vaiTro_(pin);
   if (v.loi) return v;
   if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return { ok: false, loi: 'sai_app', thongBao: 'Mã PIN này dùng cho app Naia Vận hành.' };
+  return nhoTam_('ql_' + v.vaiTro, function () { return xuLyDoc_(v); });
+}
+function xuLyDoc_(v) {
 
   const bang = docBangBooking_();
   if (bang.loi) return bang;
@@ -177,11 +229,13 @@ function xuLy_(pin) {
 }
 
 // Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.
-function docBangBooking_() {
+function docBangBooking_() { return nhoTrong_('booking', docBangBookingGoc_); }
+function docBangBookingGoc_() {
   const tab = tabBooking_();
   if (!tab) return { ok: false, loi: 'khong_co_tab', thongBao: 'Không thấy tab "Retreat".' };
-  const giaTri = tab.getDataRange().getValues();
-  const hienThi = tab.getDataRange().getDisplayValues();
+  const vung = tab.getDataRange();
+  const giaTri = vung.getValues();
+  const hienThi = vung.getDisplayValues();
   if (giaTri.length < 2) return { ds: [] };
   const tieuDe = giaTri[0].map(function (t) {
     return String(t).replace(/\s+/g, ' ').trim().toLowerCase();
@@ -302,7 +356,8 @@ function tabItin_() {
   return t;
 }
 
-function mucLucItin_() {
+function mucLucItin_() { return nhoTrong_('itin', mucLucItinGoc_); }
+function mucLucItinGoc_() {
   const kq = { theoMa: {}, theoHang: {} };
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_ITIN);
   if (!t || t.getLastRow() < 2) return kq;
@@ -393,7 +448,8 @@ function tabLich_() {
   return t;
 }
 
-function docTatCaLich_() {
+function docTatCaLich_() { return nhoTrong_('lich', docTatCaLichGoc_).slice(); }
+function docTatCaLichGoc_() {
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_LICH);
   if (!t || t.getLastRow() < 2) return [];
   return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_LICH).getDisplayValues().map(function (d, i) {
@@ -407,7 +463,8 @@ function docTatCaLich_() {
 
 // Đếm hoạt động lịch thực tế theo mã booking + danh sách việc (để app Quản lý biết việc nào team đã / chưa "Đã làm").
 // Chỉ gửi giờ, tên hoạt động, team, trạng thái — không gửi ghi chú.
-function demLich_() {
+function demLich_() { return nhoTrong_('demLich', demLichGoc_); }
+function demLichGoc_() {
   const dem = {}, viec = {};
   docTatCaLich_().forEach(function (x) {
     if (x.team === 'khach') return;
@@ -441,7 +498,8 @@ function idMoi_(ds, n) {
 function voiKhoa_(fn) {
   const khoa = LockService.getScriptLock();
   khoa.waitLock(10000);
-  try { return fn(); } finally { khoa.releaseLock(); }
+  NHO_ = {};   // đang sửa: đọc lại Sheet thật, không dùng bản đã đọc trước khi khoá
+  try { return fn(); } finally { NHO_ = {}; khoa.releaseLock(); }
 }
 
 // Chốt lịch lúc khách check-in: chép itinerary thành từng hoạt động.
@@ -1219,6 +1277,7 @@ const MAU_PHONG = '#f7d3c7';
 function onEdit(e) {
   try {
     const ten = e && e.range && e.range.getSheet().getName();
+    doiPhienBanNho_();   // sửa tay trên Sheet → app đọc lại ngay lần sau
     if (TEN_TAB_BOOKING.indexOf(ten) >= 0) capNhatLichPhong();
   } catch (x) { /* không làm gián đoạn việc sửa Sheet */ }
 }

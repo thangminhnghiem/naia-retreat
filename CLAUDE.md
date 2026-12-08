@@ -79,4 +79,6 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 
 **Thẻ món gọn (08/12, naia-v78):** van_hanh.js `tachMon`: bữa ăn team Bếp mà lễ tân gõ món chung vào tên hoạt động ("Breakfast 9am Grilled cheese Toast") → tên còn "Breakfast", phần còn lại (bỏ giờ) thành Món nếu `an` trống; "lễ tân chưa ghi" chỉ khi không có món. "Mới đổi" chỉ là chip nhỏ `.chip.moi-doi` (chi tiết ở tab Thay đổi, title), không lặp nội dung. Món / Uống chữ 19px đậm.
 
+**Tăng tốc (08/12, Code.gs):** `nhoTam_` nhớ kết quả `xuLy_` (theo vai trò) + `docVanHanh_` 45 giây trong CacheService (chia mảnh 30.000 ký tự); mọi lệnh không thuộc `LENH_DOC` và `onEdit` gọi `doiPhienBanNho_` → bỏ bản nhớ. `NHO_` = mỗi tab lớn đọc 1 lần trong 1 lần gọi (xoá trong `voiKhoa_`). Thêm lệnh đọc mới thì nhớ thêm vào `LENH_DOC`.
+
 **Dọn trong kỳ ở (08/12, naia-v79):** người dùng đổi quy tắc: 'o' bắt đầu từ ngày thứ 2 của retreat (hôm sau check-in), chỉ bỏ ngày check-in (`viecDonPhong`, ket_noi.js). Thay cho quy tắc naia-v52 (từ ngày thứ 3).
