@@ -711,3 +711,51 @@
   window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) e.preventDefault(); });
 })();
+
+// ---------- Menu Bếp (09/12): ô Món ăn / Đồ uống ở app Vận hành có danh sách chọn theo menu Naia Cafe (không giá, bỏ Cake) ----------
+// Chọn 1 món → thêm vào ô chữ (chọn lại món đã có → tăng số lượng "2 Pancakes"). Ô chữ vẫn gõ thêm được (VD: không hành, ít đá).
+(function () {
+  'use strict';
+  const MENU_AN = [
+    ['Veggie breakfasts', ['Pancakes', 'Spinach Omelet', 'Cheese Omelet', 'Mushroom + Avocado Toast', 'Grilled Cheese Toastie', 'Salmon + Avocado Toast']],
+    ['All day vegan dishes', ['Vegan Tempeh Spring Rolls', 'Vegan Caramelised Tempeh', 'Bún Riêu Vegan Noodle Soup']],
+    ['All day seafood dishes', ['Grilled Tuna Salad', 'Bún Cá Fish Noodle Soup', 'Bún Chả Noodle Salad', 'Shrimp in Garlic + Olive Oil']],
+    ['Smoothie bowls & yogurt', ['Green Smoothie Bowl', 'Coconut Smoothie Bowl', 'Blueberry Smoothie Bowl', 'Seasonal Fruits with Yogurt']],
+  ];
+  const MENU_UONG = [
+    ['Smoothie', ['Mixed Smoothies', 'Mixed Coconut Smoothies', 'Mango Smoothies']],
+    ['Detox juice', ['Green Glow', 'Heart Beat', 'Orange Sunrise']],
+    ['Juice', ['Pineapple Juice', 'Orange Juice', 'Passion Fruit Juice', 'Lime Juice']],
+    ['Kombucha', ['Kombucha Hibiscus', 'Kombucha Original', 'Kombucha Salted Lime']],
+    ['Coconut · water', ['Fresh Coconut', 'Mineral Water', 'Sparkling Water']],
+    ['Coffee', ['Vietnamese Milk Coffee', 'Cappuccino', 'Latte', 'Flat White', 'Coconut Coffee', 'Espresso', 'Americano']],
+    ['Matcha', ['Coconut Matcha', 'Matcha Latte']],
+    ['Tea', ['Green Tea', 'Ginger Tea', 'Brown Rice Tea']],
+  ];
+  const escM = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function themMon(o, ten) {
+    const ds = o.value.split(/\s*,\s*/).filter(Boolean);
+    const i = ds.findIndex((s) => s.replace(/^\d+\s*x?\s*/i, '').toLowerCase() === ten.toLowerCase());
+    if (i >= 0) { const m = /^(\d+)/.exec(ds[i]); ds[i] = ((m ? +m[1] : 1) + 1) + ' ' + ten; } else ds.push(ten);
+    o.value = ds.join(', ');
+    o.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function gan(id, menu, nhan) {
+    const o = document.getElementById(id);
+    if (!o || o.dataset.menu) return;
+    o.dataset.menu = '1';
+    o.placeholder = 'Chọn ở trên, hoặc gõ thêm ghi chú (VD: không hành)';
+    const s = document.createElement('select');
+    s.className = 'chon-mon'; s.setAttribute('aria-label', nhan);
+    s.innerHTML = '<option value="">＋ ' + nhan + '</option>' + menu.map(([g, ds]) =>
+      '<optgroup label="' + escM(g) + '">' + ds.map((t) => '<option>' + escM(t) + '</option>').join('') + '</optgroup>').join('');
+    s.addEventListener('change', () => { if (s.value) { themMon(o, s.value); s.value = ''; } });
+    o.parentNode.insertBefore(s, o);
+  }
+  function chay() {
+    if (!/\/van-hanh\//.test(location.pathname)) return;   // chỉ app Vận hành (app Quản lý chỉ xem)
+    gan('f-an', MENU_AN, 'Chọn món từ menu');
+    gan('f-uong', MENU_UONG, 'Chọn đồ uống từ menu');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
+})();
