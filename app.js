@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -874,7 +874,9 @@
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : veTim();
+    if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
+    const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
     nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
@@ -914,7 +916,7 @@
   // ---------- Chế độ Owner (PIN Owner) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
   // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
-  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-bl', 'bao-cao'];
+  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-ns', 'chu-bl', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'moi';   // lọc bình luận: moi (chưa xem) | tat-ca | spa | bep | le_tan
   // "Chưa xem": bình luận (không phải của Owner) mới hơn mốc đã xem, lưu trên máy. Mở tab Bình luận = đã xem.
