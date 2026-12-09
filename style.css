@@ -1203,3 +1203,6 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .mon-da-chon:empty { display: none; }
 .mon-da-chon button { border: 1px solid var(--vien); background: var(--the); color: inherit; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 14px; }
 .mon-da-chon button b { color: var(--gap, #c0392b); margin-left: 2px; }
+/* Link trong nhắc việc / giao việc (naia-v96) */
+.vc-link { color: #0a66c2; text-decoration: underline; font-weight: 600; word-break: break-all; }
+.ns-bl .vc-link { font-weight: 500; }

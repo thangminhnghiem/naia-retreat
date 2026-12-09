@@ -76,6 +76,11 @@
   const giaTri = (t) => t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + 'T' + pad(t.getHours()) + ':' + pad(t.getMinutes());
   const bayGio = () => giaTri(new Date());
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Link trong nội dung (vd Google Meet) thành link bấm được; trong dòng danh sách (là nút) chỉ hiện gọn "🔗 tên miền"
+  const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
+  const tenMien = (u) => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return h === 'meet.google.com' ? 'Google Meet' : h; } catch (e) { return 'link'; } };
+  const linkHoa = (s) => { const t = String(s == null ? '' : s); let ra = '', i = 0; t.replace(URL_RE, (u, o) => { ra += esc(t.slice(i, o)) + '<a class="vc-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>'; i = o + u.length; return u; }); return ra + esc(t.slice(i)); };
+  const gonLink = (s) => esc(String(s == null ? '' : s).replace(URL_RE, (u) => '🔗 ' + tenMien(u)));
   const uid = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   function nhanHan(h) {
@@ -107,7 +112,7 @@
     else if (nhac) chip = toiGio(x) ? '<span class="vc-chip do">Tới giờ</span>' : x.hoanDen && x.hoanDen > (x.han || '') ? '<span class="vc-chip">Nhắc lại ' + esc(nhanHan(x.hoanDen)) + '</span>' : '';
     else chip = '<span class="vc-chip' + (quaHan(x) ? ' do' : x.tt === 'moi' ? ' vang' : '') + '">' + (quaHan(x) ? 'Quá hạn · ' : '') + TT_GIAO[x.tt] + '</span>';
     const phu = [x.han ? (nhac ? '⏰ ' : 'Hạn ') + nhanHan(x.han) : '', LAP[x.lap || ''], (x.bl || []).length ? '💬 ' + x.bl.length : ''].filter(Boolean).join(' · ');
-    return '<button class="vc-dong' + (xong ? ' xong' : '') + (!xong && (nhac ? toiGio(x) : quaHan(x)) ? ' gap' : '') + '" data-vc-mo="' + esc(x.id) + '"><div class="vc-chu">' + esc(x.text) + '</div>' +
+    return '<button class="vc-dong' + (xong ? ' xong' : '') + (!xong && (nhac ? toiGio(x) : quaHan(x)) ? ' gap' : '') + '" data-vc-mo="' + esc(x.id) + '"><div class="vc-chu">' + gonLink(x.text) + '</div>' +
       '<div class="vc-phu">' + chip + (phu ? '<span>' + esc(phu) + '</span>' : '') + '</div></button>';
   }
   function nhom(tieuDe, ds, vai, rong, nut) {
@@ -266,8 +271,8 @@
     if (!xong && !nhac && vai === 'admin') nut += (x.tt === 'moi' ? '<button class="nut-chinh" data-vc-lam="nhan">Đã nhận</button>' : '') + '<button class="nut-phu" data-vc-lam="xong">✓ Xong</button>';
     if (xong && ((nhac && vai === 'owner') || (!nhac && vai === 'admin'))) nut += '<button class="nut-chinh" data-vc-lam="mo-lai">Mở lại</button>';
     if (laNguoiTao) nut += '<button class="nut-chinh" data-vc-lam="sua">Sửa</button><button class="nut-chinh do" data-vc-lam="xoa">Xoá</button>';
-    const bl = (x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === vai ? ' cua-minh' : '') + '"><b>' + ten(c.ai) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + esc(c.text) + '</div></div>').join('');
-    const h = hop('<h3>' + (nhac ? 'Nhắc việc' : 'Hương giao cho Thắng') + '</h3><div class="vc-noi">' + esc(x.text) + '</div>' +
+    const bl = (x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === vai ? ' cua-minh' : '') + '"><b>' + ten(c.ai) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + linkHoa(c.text) + '</div></div>').join('');
+    const h = hop('<h3>' + (nhac ? 'Nhắc việc' : 'Hương giao cho Thắng') + '</h3><div class="vc-noi">' + linkHoa(x.text) + '</div>' +
       '<p class="phu" style="margin:6px 0 10px">' + [x.han ? (nhac ? 'Nhắc ' : 'Hạn ') + nhanHan(x.han) : 'Không có hạn', LAP[x.lap || ''], nhac ? '' : TT_GIAO[x.tt]].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (nut ? '<div class="ns-nut vc-nut">' + nut + '</div>' : '') +
       '<h4 class="vc-bl-dau">Trao đổi</h4>' + (bl || '<p class="trong">Chưa có trao đổi.</p>') +
