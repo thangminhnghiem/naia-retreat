@@ -751,6 +751,25 @@
       '<optgroup label="' + escM(g) + '">' + ds.map((t) => '<option>' + escM(t) + '</option>').join('') + '</optgroup>').join('');
     s.addEventListener('change', () => { if (s.value) { themMon(o, s.value); s.value = ''; } });
     o.parentNode.insertBefore(s, o);
+    // Các món đã chọn hiện thành nút nhỏ có dấu ×: bấm × bớt 1 phần (còn 1 thì xoá món đó).
+    const ds = document.createElement('div');
+    ds.className = 'mon-da-chon';
+    o.parentNode.insertBefore(ds, o.nextSibling);
+    const veDs = () => {
+      const mon = o.value.split(/\s*,\s*/).filter(Boolean);
+      ds.innerHTML = mon.map((t, i) => '<button type="button" data-i="' + i + '" aria-label="Bớt ' + escM(t) + '">' + escM(t) + ' <b>×</b></button>').join('');
+    };
+    ds.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-i]'); if (!b) return;
+      const mon = o.value.split(/\s*,\s*/).filter(Boolean), i = +b.dataset.i;
+      const m = /^(\d+)\s+(.+)$/.exec(mon[i] || '');
+      if (m && +m[1] > 2) mon[i] = (+m[1] - 1) + ' ' + m[2]; else if (m && +m[1] === 2) mon[i] = m[2]; else mon.splice(i, 1);
+      o.value = mon.join(', '); veDs();
+    });
+    o.addEventListener('input', veDs);
+    // Hộp mở lại với món khác (app gán .value trực tiếp) → vẽ lại khi ô được hiện / bấm vào hộp.
+    new MutationObserver(veDs).observe(o.closest('dialog') || document.body, { attributes: true, attributeFilter: ['open', 'hidden'], subtree: true });
+    veDs();
   }
   function chay() {
     if (!/\/van-hanh\//.test(location.pathname)) return;   // chỉ app Vận hành (app Quản lý chỉ xem)
