@@ -69,14 +69,22 @@
   async function tai() {
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay'); baoLoi('');
-    try {
-      const ma = ds.filter((k) => !k.huy && k.vao <= ngay && k.ra >= ngay).map((k) => k.ma);
-      const kq = await goi({ action: 'docNgay', ngay, ma });
-      if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
+    // Hiện ngay bản đã tải lần trước (lưu trên máy), rồi tải bản mới ở phía sau → không phải chờ màn trắng.
+    const khoaNho = 'naia-ngay-nho-' + (khoaPin || 'ql') + '-' + ngay, ngayTai = ngay;
+    const dung = (kq) => {
       dong = kq.dong || []; chot = kq.chot || {};
       xn = {}; (kq.xacNhan || []).forEach((x) => { xn[x.ma] = x; });
       bl = kq.binhLuan || [];
       ve();
+    };
+    try { const cu = JSON.parse(localStorage.getItem(khoaNho) || 'null'); if (cu && !dong.length) dung(cu); } catch (e) { /* bỏ qua */ }
+    try {
+      const ma = ds.filter((k) => !k.huy && k.vao <= ngay && k.ra >= ngay).map((k) => k.ma);
+      const kq = await goi({ action: 'docNgay', ngay, ma });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Lỗi không rõ');
+      if (ngayTai !== ngay) return;   // đã chuyển sang ngày khác trong lúc chờ
+      try { localStorage.setItem(khoaNho, JSON.stringify(kq)); } catch (e) { /* đầy bộ nhớ thì thôi */ }
+      dung(kq);
     } catch (e) {
       baoLoi('Không tải được: ' + e.message + (navigator.onLine ? '' : ' (mất mạng)'));
     } finally { nut.classList.remove('dang-quay'); }
