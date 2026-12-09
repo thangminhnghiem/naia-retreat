@@ -934,7 +934,7 @@ function moc_(s) {
 
 // Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
 // Tiêu đề thông báo theo bộ phận của máy: nhìn màn hình khoá là biết tin của team nào.
-const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING', owner: '⏰ NHẮC VIỆC', thu_ky: '📌 SECRETARY' };
+const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING', owner: '⏰ NHẮC VIỆC', thu_ky: '📌 PA' };
 // Máy của Owner / thư ký chỉ nhận tin việc của đúng mình (máy Lễ tân KHÔNG nhận), mở app Quản lý.
 const TEAM_VIEC = { owner: 1, thu_ky: 1 };
 const URL_VIEC = { owner: 'quan-ly/?man=chu', thu_ky: 'quan-ly/?man=viec' };
@@ -1057,7 +1057,7 @@ function guiThongBaoDinhKy() {
       p.setProperty('TB_DP_TU_NHAC', hom);
     }
     // Việc Owner ↔ thư ký (Firestore 'viec'): lỗi ở đây không chặn các thông báo khác.
-    try { tin = tin.concat(tinViec_(p)); } catch (e) { console.log('Secretary: ' + e.message); }
+    try { tin = tin.concat(tinViec_(p)); } catch (e) { console.log('PA: ' + e.message); }
   } finally {
     khoa.releaseLock();
   }
