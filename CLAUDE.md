@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v81`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v82`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -86,3 +86,4 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 **Ẩn thông tin cũ (08/12, naia-v80):** người dùng muốn thông tin cũ không hiện thẳng trên màn hình, chỉ xem khi tìm / bấm mở. Lịch tháng: booking đã đi / huỷ gập vào `details.gap-lai` "Đã đi · đã huỷ"; Owner Bình luận: chuỗi quá 7 ngày (đã xem) gập "Cũ hơn 7 ngày"; Tìm (kính lúp) tìm cả chuyến xe (`dsXe`, tên khách / tài xế / chuyến bay). App Vận hành vốn chỉ có hôm qua → 7 ngày tới.
 
 **Owner · Nhân sự (09/12, naia-v81):** tab thứ 5 `chu-ns` ở thanh dưới Owner (`nhan_su.js`, `window.NaiaNhanSu.html/gan/soCho`, số đỏ `#so-ns` = yêu cầu chờ duyệt). Owner (chủ Naia) xem/sửa lịch làm (Theo ngày · Tháng), duyệt / từ chối nghỉ phép + đổi ca, gửi thông báo lên Bảng tin của app Lịch làm việc (repo naia-lich-lam-viec) theo team, bắt bấm "Đã đọc", xem ai chưa đọc, nhắc (≤1 lần/giờ), bình luận. Sửa ca → thông báo nhân viên + Admin ('mgr') + lịch sử (byName 'Owner'). BẢN DÙNG THỬ: đọc/ghi localStorage `naia-lich-demo-v1` của app Lịch (cùng origin github.io, cùng trình duyệt); khi app Lịch nối Firebase (dự án naia-van-hanh, Owner đăng nhập Google) thì thay phần KHO đầu nhan_su.js. Trong style.css của repo này `.nut-phu` là nút đậm, `.nut-chinh` là nút nhạt. Thiết kế: https://claude.ai/artifact/2c3DEjLavxRiWvegssUFLM
+**Nhân sự nối Firestore (09/12, naia-v82):** có `window.NAIA_FIREBASE` và không `?demo` → nhan_su.js dùng Firestore (app Firebase tên 'nhan-su', SDK 10.12.2), Owner đăng nhập Google; quyền = email trong `config/access.owners` (Admin app Lịch nhập ở Cài đặt). `sua(fn)` sửa bản sao rồi `ghiFs` ghi phần khác (setDoc/deleteDoc); lịch tháng tải theo nhu cầu (`canThang`), sửa ô khi tháng chưa tải → báo chờ. `?demo` vẫn dùng localStorage.

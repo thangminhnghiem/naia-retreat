@@ -11,12 +11,81 @@
 (function () {
   'use strict';
 
-  // ---------- KHO (bản dùng thử) ----------
+  // ---------- KHO ----------
+  // Có window.NAIA_FIREBASE (config.js) và không mở ?demo → Firestore dự án naia-van-hanh (dùng chung với app Lịch),
+  // Owner đăng nhập Google; email phải nằm trong config/access.owners (Admin nhập ở Cài đặt của app Lịch).
+  // Còn lại → bản dùng thử: localStorage `naia-lich-demo-v1` của app Lịch trên cùng trình duyệt.
   const KHOA = 'naia-lich-demo-v1';
   const LINK_LICH = 'https://thangminhnghiem.github.io/naia-lich-lam-viec/';
-  function doc() { try { const d = JSON.parse(localStorage.getItem(KHOA) || 'null'); return d && Array.isArray(d.staff) && d.staff.length ? d : null; } catch (e) { return null; } }
+  const CFG = window.NAIA_FIREBASE, BAN_FB = '10.12.2';
+  const KET_NOI = !!(CFG && CFG.projectId) && !/[?&]demo\b/.test(location.search);
+  const DS = ['teams', 'staff', 'leaves', 'swaps', 'posts', 'comments'];
+  const FS = { trangThai: 'chua', email: '', loi: '', d: null, fb: null, huy: [], thang: {} };
+  const veNeuDangMo = () => { if (document.querySelector('[data-ns-man]')) veLai(); };
+  async function moKho() {
+    if (FS.trangThai !== 'chua') return;
+    FS.trangThai = 'dang-tai';
+    try {
+      const u = 'https://www.gstatic.com/firebasejs/' + BAN_FB + '/';
+      const [a, au, f] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
+      const app = (a.getApps().find((x) => x.name === 'nhan-su')) || a.initializeApp(CFG, 'nhan-su');
+      FS.fb = Object.assign({}, au, f, { auth: au.getAuth(app), db: f.getFirestore(app) });
+    } catch (e) { FS.trangThai = 'loi'; FS.loi = 'Không tải được Firebase. Kiểm tra mạng rồi thử lại.'; veNeuDangMo(); return; }
+    const fb = FS.fb;
+    fb.onAuthStateChanged(fb.auth, vaoVoi);
+  }
+  async function vaoVoi(user) {
+    const fb = FS.fb;
+    {
+      FS.huy.forEach((h) => h()); FS.huy = []; FS.thang = {}; FS.d = null;
+      if (!user) { FS.trangThai = 'dang-xuat'; FS.email = ''; veNeuDangMo(); return; }
+      FS.email = String(user.email || '').toLowerCase(); FS.trangThai = 'dang-tai'; veNeuDangMo();
+      try {
+        const s = await fb.getDoc(fb.doc(fb.db, 'config', 'access'));
+        if (!s.exists() || !(s.data().owners || []).map((x) => String(x).toLowerCase()).includes(FS.email)) { FS.trangThai = 'khong-quyen'; veNeuDangMo(); return; }
+      } catch (e) { FS.trangThai = e.code === 'permission-denied' ? 'khong-quyen' : 'loi'; FS.loi = 'Không đọc được dữ liệu (' + (e.code || e.message) + ').'; veNeuDangMo(); return; }
+      FS.d = { teams: [], staff: [], leaves: [], swaps: [], posts: [], comments: [], notifs: [], logs: [], cfg: {}, sched: {} };
+      const xong = new Set(), loi = (e) => { console.warn(e); FS.loi = 'Mất kết nối dữ liệu (' + (e.code || '') + ')'; veNeuDangMo(); };
+      DS.forEach((c) => FS.huy.push(fb.onSnapshot(fb.collection(fb.db, c), (q) => {
+        FS.d[c] = q.docs.map((x) => Object.assign({ id: x.id }, x.data())); xong.add(c);
+        if (xong.size === DS.length) FS.trangThai = 'ok'; veNeuDangMo();
+      }, loi)));
+      FS.huy.push(fb.onSnapshot(fb.doc(fb.db, 'config', 'main'), (x) => { FS.d.cfg = x.exists() ? x.data() : {}; veNeuDangMo(); }, loi));
+    }
+  }
+  // Lịch tháng: chỉ tải tháng đang cần (sched/{YYYY-MM} = {cells})
+  function canThang(ym) {
+    if (!KET_NOI || !FS.d || FS.thang[ym]) return;
+    FS.thang[ym] = 1;
+    FS.huy.push(FS.fb.onSnapshot(FS.fb.doc(FS.fb.db, 'sched', ym), (x) => { FS.d.sched[ym] = x.exists() ? (x.data().cells || {}) : {}; veNeuDangMo(); }, (e) => console.warn(e)));
+  }
+  const emailToi = () => KET_NOI ? FS.email : '';
+  function doc() {
+    if (KET_NOI) return FS.trangThai === 'ok' && FS.d && FS.d.staff.length ? FS.d : null;
+    try { const d = JSON.parse(localStorage.getItem(KHOA) || 'null'); return d && Array.isArray(d.staff) && d.staff.length ? d : null; } catch (e) { return null; }
+  }
   function luu(d) { try { localStorage.setItem(KHOA, JSON.stringify(d)); return true; } catch (e) { alert('Không lưu được trên máy này.'); return false; } }
-  function sua(fn) { const d = doc(); if (!d) return; ['leaves', 'swaps', 'posts', 'comments', 'notifs', 'logs'].forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; }); d.sched = d.sched || {}; fn(d); luu(d); }
+  // Ghi lên Firestore phần đã đổi (so bản cũ với bản mới), hiện ngay trên máy, lỗi thì báo.
+  function ghiFs(cu, moi) {
+    const fb = FS.fb, viec = [], cat = (o) => { const x = Object.assign({}, o); delete x.id; return x; };
+    DS.filter((c) => c !== 'teams' && c !== 'staff').forEach((c) => {
+      const m = {}; (cu[c] || []).forEach((x) => { m[x.id] = JSON.stringify(x); });
+      (moi[c] || []).forEach((x) => { if (m[x.id] !== JSON.stringify(x)) viec.push(fb.setDoc(fb.doc(fb.db, c, x.id), cat(x))); delete m[x.id]; });
+      Object.keys(m).forEach((id) => viec.push(fb.deleteDoc(fb.doc(fb.db, c, id))));
+    });
+    ['notifs', 'logs'].forEach((c) => { const co = new Set((cu[c] || []).map((x) => x.id)); (moi[c] || []).forEach((x) => { if (!co.has(x.id)) viec.push(fb.setDoc(fb.doc(fb.db, c, x.id), cat(x))); }); });
+    Object.keys(moi.sched || {}).forEach((ym) => { if (JSON.stringify((cu.sched || {})[ym] || {}) !== JSON.stringify(moi.sched[ym])) viec.push(fb.setDoc(fb.doc(fb.db, 'sched', ym), { cells: moi.sched[ym] })); });
+    moi.notifs = []; moi.logs = [];
+    FS.d = moi;
+    Promise.all(viec).catch((e) => { console.warn(e); alert('Chưa lưu được lên máy chủ (' + (e.code || e.message) + '). Kiểm tra mạng rồi thử lại.'); });
+  }
+  function sua(fn) {
+    const d = doc(); if (!d) return;
+    const moi = JSON.parse(JSON.stringify(d));
+    ['leaves', 'swaps', 'posts', 'comments', 'notifs', 'logs'].forEach((k) => { if (!Array.isArray(moi[k])) moi[k] = []; }); moi.sched = moi.sched || {};
+    try { fn(moi); } catch (e) { if (e.message === 'chua-tai-thang') { alert('Lịch tháng này chưa tải xong. Chờ vài giây rồi thử lại.'); return; } throw e; }
+    if (KET_NOI) ghiFs(d, moi); else luu(moi);
+  }
 
   // ---------- tiện ích ngày giờ, ca ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -55,7 +124,7 @@
   const ai = (d, id) => (d.staff || []).find((p) => p.id === id);
   const tenAi = (d, id) => (ai(d, id) || {}).name || '?';
   const doiCua = (d, id) => (d.teams || []).find((t) => t.id === id);
-  const caNgay = (d, sid, s) => (((d.sched || {})[thangCua(s)] || {})[sid] || {})[Number(s.slice(8))] || '';
+  const caNgay = (d, sid, s) => (canThang(thangCua(s)), 0) || (((d.sched || {})[thangCua(s)] || {})[sid] || {})[Number(s.slice(8))] || '';
   function phep(d) { const m = {}; (d.leaves || []).forEach((l) => { if (l.status !== 'duyet') return; for (let x = l.from; x <= l.to; x = congNgay(x, 1)) (m[l.staffId] || (m[l.staffId] = {}))[x] = l; }); return m; }
   const doiNguoi = (x) => (Array.isArray(x.teams) ? x.teams : []).filter(Boolean);
   const nguoiNhan = (d, x) => nguoi(d).filter((p) => !doiNguoi(x).length || doiNguoi(x).includes(p.teamId));
@@ -73,11 +142,13 @@
   }
   function ghiLichSu(d, ym, changes, why) {
     if (!changes.length) return;
-    d.logs.push({ id: uid('h'), at: new Date().toISOString(), by: '', byName: 'Owner', byEmail: '', ym, why: why || 'sua', n: changes.length, changes: changes.slice(0, 120) });
+    d.logs.push({ id: uid('h'), at: new Date().toISOString(), by: '', byName: 'Owner', byEmail: emailToi(), ym, why: why || 'sua', n: changes.length, changes: changes.slice(0, 120) });
     if (d.logs.length > 200) d.logs.splice(0, d.logs.length - 200);
   }
   function datCa(d, sid, s, code) {
-    const ym = thangCua(s), day = Number(s.slice(8)), th = d.sched[ym] || (d.sched[ym] = {}), r = th[sid] || (th[sid] = {});
+    const ym = thangCua(s), day = Number(s.slice(8));
+    if (KET_NOI && !Object.prototype.hasOwnProperty.call(d.sched, ym)) throw new Error('chua-tai-thang');
+    const th = d.sched[ym] || (d.sched[ym] = {}), r = th[sid] || (th[sid] = {});
     const cu = r[day] || '';
     if (code) r[day] = code; else delete r[day];
     return cu === (code || '') ? null : { s: sid, d: day, f: cu, t: code || '' };
@@ -87,7 +158,18 @@
   // ---------- trạng thái màn ----------
   const UI = { tab: 'nay', ngay: homNay(), thang: thangCua(homNay()), doi: '', moTin: {} };
 
-  function html() {
+  function html() { return '<div data-ns-man>' + html2() + '</div>'; }
+  function html2() {
+    if (KET_NOI) {
+      moKho();
+      const t = FS.trangThai, khung = (tieuDe, chu, nut) => '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung ns-dn"><h3>' + tieuDe + '</h3><p>' + chu + '</p>' + (nut || '') + '</div>';
+      if (t === 'chua' || t === 'dang-tai') return khung('Đang tải…', 'Đang mở dữ liệu nhân sự.');
+      if (t === 'loi') return khung('Chưa mở được dữ liệu', esc(FS.loi), '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
+      if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Owner', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc. Đăng nhập Google bằng email Owner một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
+      if (t === 'khong-quyen') return khung('Email này chưa có quyền Owner', 'Bạn đang đăng nhập bằng <b>' + esc(FS.email) + '</b>. Nhờ Admin mở app Lịch làm việc → Nhân sự → Cài đặt → điền đúng email này vào ô "Email của Owner", rồi bấm Thử lại.',
+        '<div class="ns-nut"><button class="nut-phu" data-ns-dn="lai">Thử lại</button><button class="nut-chinh" data-ns-dn="ra">Đổi tài khoản</button></div>');
+      if (FS.d && !FS.d.staff.length) return khung('Chưa có nhân viên', 'App Lịch làm việc chưa có danh sách nhân viên. Admin thêm nhân viên trong app Lịch trước.', '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
+    }
     const d = doc();
     if (!d) {
       return '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung"><h3>Chưa có dữ liệu lịch làm việc trên máy này</h3>' +
@@ -99,7 +181,7 @@
     const seg = [['nay', 'Theo ngày'], ['thang', 'Tháng'], ['yc', 'Yêu cầu' + (cd ? ' (' + cd + ')' : '')], ['tb', 'Thông báo']];
     let h = '<div class="phan-doan ns-seg">' + seg.map((x) => '<button data-ns-tab="' + x[0] + '"' + (UI.tab === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
     h += UI.tab === 'nay' ? veNgay(d) : UI.tab === 'thang' ? veThang(d) : UI.tab === 'yc' ? veYeuCau(d) : veThongBao(d);
-    h += '<p class="phu ns-demo">Bản dùng thử: dữ liệu lấy từ app Lịch làm việc trên máy này' + (tin ? '' : '') + '.</p>';
+    h += KET_NOI ? '<p class="phu ns-demo">Đăng nhập: ' + esc(FS.email) + ' · <button class="nut-lien" data-ns-dn="ra">Đăng xuất</button></p>' : '<p class="phu ns-demo">Bản dùng thử: dữ liệu lấy từ app Lịch làm việc trên máy này' + (tin ? '' : '') + '.</p>';
     return h;
   }
 
@@ -294,7 +376,7 @@
     h.querySelector('#ns-form-tb').onsubmit = (e) => {
       e.preventDefault(); const text = h.querySelector('#ns-tb-chu').value.trim(); if (!text) { h.querySelector('#ns-loi').textContent = 'Hãy viết nội dung.'; return; }
       sua((dd) => {
-        const x = { id: uid('p'), text: text.slice(0, 1000), by: '', byEmail: '', byMgr: false, byOwner: true, teams: [...chon], needAck: h.querySelector('#ns-tb-doc').checked, reads: {}, pinned: h.querySelector('#ns-tb-ghim').checked, createdAt: new Date().toISOString() };
+        const x = { id: uid('p'), text: text.slice(0, 1000), by: '', byEmail: emailToi(), byMgr: false, byOwner: true, teams: [...chon], needAck: h.querySelector('#ns-tb-doc').checked, reads: {}, pinned: h.querySelector('#ns-tb-ghim').checked, createdAt: new Date().toISOString() };
         dd.posts.push(x);
         const m = 'Owner gửi thông báo: ' + clip(text) + (x.needAck ? ' Hãy mở Bảng tin và bấm “Đã đọc”.' : '');
         if (!chon.size) baoTin(dd, 'all', m, 'tin'); else nguoiNhan(dd, x).forEach((p) => baoTin(dd, p.id, m, 'tin'));
@@ -312,7 +394,7 @@
     h.querySelector('#ns-form-bl').onsubmit = (e) => {
       e.preventDefault(); const text = h.querySelector('#ns-bl-chu').value.trim(); if (!text) return;
       sua((dd) => {
-        dd.comments.push({ id: uid('c'), target: 'posts/' + id, by: '', byEmail: '', byMgr: false, byOwner: true, text: text.slice(0, 500), createdAt: new Date().toISOString() });
+        dd.comments.push({ id: uid('c'), target: 'posts/' + id, by: '', byEmail: emailToi(), byMgr: false, byOwner: true, text: text.slice(0, 500), createdAt: new Date().toISOString() });
         [...new Set(ds.map((c) => c.by).filter(Boolean))].forEach((sid) => baoTin(dd, sid, 'Owner trả lời bình luận trên bảng tin: ' + clip(text), 'tin'));
       });
       hopBinhLuan(id); veLai();
@@ -324,6 +406,18 @@
   function gan(nd, ve) {
     veLai = ve;
     const q = (sel, fn) => nd.querySelectorAll(sel).forEach((b) => { b.onclick = () => fn(b); });
+    q('[data-ns-dn]', async (b) => {
+      const k = b.dataset.nsDn, fb = FS.fb;
+      if (k === 'lai') { if (!fb) { FS.trangThai = 'chua'; ve(); return; } vaoVoi(fb.auth.currentUser); return; }
+      if (!fb) return;
+      if (k === 'ra') { await fb.signOut(fb.auth); return; }
+      const p = new fb.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await fb.signInWithPopup(fb.auth, p); }
+      catch (e) {
+        if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await fb.signInWithRedirect(fb.auth, p);
+        else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Đăng nhập không thành công: ' + (e.code || e.message));
+      }
+    });
     q('[data-ns-tab]', (b) => { UI.tab = b.dataset.nsTab; ve(); });
     q('[data-ns-ngay]', (b) => { const k = Number(b.dataset.nsNgay); UI.ngay = k ? congNgay(UI.ngay, k) : homNay(); ve(); });
     q('[data-ns-thang]', (b) => { UI.thang = thangLech(UI.thang, Number(b.dataset.nsThang)); ve(); });
