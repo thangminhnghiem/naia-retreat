@@ -1166,3 +1166,31 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .ns-chon-nguoi .phu { margin: 0 0 8px; }
 .ns-nhom-nguoi { margin-bottom: 10px; }
 .ns-nhom-nguoi > b { display: block; font-size: 13px; color: var(--chu-phu, #6e6e73); margin-bottom: 4px; font-weight: 600; }
+
+/* ---------- Việc giữa Owner và thư ký (09/12, naia-v84, viec_owner.js) ---------- */
+.vc-nhom { margin-bottom: 14px; }
+.vc-dau { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 2px 8px; }
+.vc-dau b { font-size: 17px; }
+.vc-dong { display: block; width: 100%; text-align: left; background: var(--the); border: 1px solid var(--vien); border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; color: inherit; font: inherit; }
+.vc-dong.gap { border-color: color-mix(in srgb, var(--gap) 55%, transparent); background: color-mix(in srgb, var(--gap) 7%, var(--the)); }
+.vc-dong.xong .vc-chu { color: var(--mo); text-decoration: line-through; }
+.vc-chu { font-size: 16px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vc-phu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 13px; color: var(--mo); }
+.vc-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--mo) 14%, transparent); color: var(--mo); }
+.vc-chip.do { background: color-mix(in srgb, var(--gap) 15%, transparent); color: var(--gap); }
+.vc-chip.vang { background: color-mix(in srgb, #d99a20 18%, transparent); color: #a8700c; }
+.vc-chip.ok { background: color-mix(in srgb, #2e9a5a 15%, transparent); color: #2e8a52; }
+.vc-xong { margin: 2px 0 6px; }
+.vc-xong summary { cursor: pointer; color: var(--mo); font-size: 14px; padding: 4px 2px 8px; }
+.vc-trong { margin: 0 2px 8px; }
+.vc-dn p { margin: 0 0 10px; }
+.vc-bao { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; border-color: color-mix(in srgb, var(--gap) 45%, transparent); }
+.vc-bao b { flex: 1; }
+.vc-bao span { color: var(--mo); font-size: 14px; white-space: nowrap; }
+.vc-noi { font-size: 17px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vc-nut { margin: 0 0 12px; }
+.vc-nut .do { color: var(--gap); }
+.vc-bl-dau { margin: 6px 0 8px; font-size: 15px; }
+.vc-2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.vc-tk { margin-top: 10px; }
+@media (prefers-color-scheme: dark) { .vc-chip.vang { color: #f0b84a; } .vc-chip.ok { color: #6fd39a; } }

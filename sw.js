@@ -1,9 +1,9 @@
 // Service worker: lưu sẵn giao diện để app mở được cả khi mất mạng.
 // Dữ liệu lịch KHÔNG lưu ở đây (app tự lưu bản gần nhất trong máy).
 // Mỗi lần sửa app: tăng số PHIEN_BAN để điện thoại tải bản mới.
-const PHIEN_BAN = 'naia-v83';
+const PHIEN_BAN = 'naia-v84';
 const TEP = [
-  'style.css', 'app.js', 'nhan_su.js', 'config.js', 'ket_noi.js', 'lich_thuc_te.js', 'lich_ngay.js',
+  'style.css', 'app.js', 'nhan_su.js', 'viec_owner.js', 'config.js', 'ket_noi.js', 'lich_thuc_te.js', 'lich_ngay.js',
   'quan-ly/', 'quan-ly/index.html', 'quan-ly/lich.html', 'quan-ly/ngay.html', 'quan-ly/manifest.webmanifest',
   'quan-ly/icons/icon-192.png', 'quan-ly/icons/icon-512.png', 'quan-ly/icons/apple-touch-icon.png',
   'quan-ly/itinerary/', 'quan-ly/itinerary/index.html', 'quan-ly/itinerary/retreat.html', 'quan-ly/itinerary/mini.html',
