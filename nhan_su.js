@@ -144,7 +144,7 @@
   }
   function ghiLichSu(d, ym, changes, why) {
     if (!changes.length) return;
-    d.logs.push({ id: uid('h'), at: new Date().toISOString(), by: '', byName: 'Owner', byEmail: emailToi(), ym, why: why || 'sua', n: changes.length, changes: changes.slice(0, 120) });
+    d.logs.push({ id: uid('h'), at: new Date().toISOString(), by: '', byName: 'Hương', byEmail: emailToi(), ym, why: why || 'sua', n: changes.length, changes: changes.slice(0, 120) });
     if (d.logs.length > 200) d.logs.splice(0, d.logs.length - 200);
   }
   function datCa(d, sid, s, code) {
@@ -167,8 +167,8 @@
       const t = FS.trangThai, khung = (tieuDe, chu, nut) => '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung ns-dn"><h3>' + tieuDe + '</h3><p>' + chu + '</p>' + (nut || '') + '</div>';
       if (t === 'chua' || t === 'dang-tai') return khung('Đang tải…', 'Đang mở dữ liệu nhân sự.');
       if (t === 'loi') return khung('Chưa mở được dữ liệu', esc(FS.loi), '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
-      if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Owner', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc và Thông báo. Đăng nhập Google bằng email Owner một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
-      if (t === 'khong-quyen') return khung('Email này chưa có quyền Owner', 'Bạn đang đăng nhập bằng <b>' + esc(FS.email) + '</b>. Nhờ Admin mở app Lịch làm việc và Thông báo → Nhân sự → Cài đặt → điền đúng email này vào ô "Email của Owner", rồi bấm Thử lại.',
+      if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Hương', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc và Thông báo. Đăng nhập Google bằng email Hương một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
+      if (t === 'khong-quyen') return khung('Email này chưa có quyền Hương', 'Bạn đang đăng nhập bằng <b>' + esc(FS.email) + '</b>. Nhờ Admin mở app Lịch làm việc và Thông báo → Nhân sự → Cài đặt → điền đúng email này vào ô "Email của Hương", rồi bấm Thử lại.',
         '<div class="ns-nut"><button class="nut-phu" data-ns-dn="lai">Thử lại</button><button class="nut-chinh" data-ns-dn="ra">Đổi tài khoản</button></div>');
       if (FS.d && !FS.d.staff.length) return khung('Chưa có nhân viên', 'App Lịch làm việc chưa có danh sách nhân viên. Admin thêm nhân viên trong app Lịch trước.', '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
     }
@@ -177,7 +177,7 @@
       return '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung"><h3>Chưa có dữ liệu lịch làm việc trên máy này</h3>' +
         '<p>Đây là bản dùng thử: tab Nhân sự lấy dữ liệu của app Lịch làm việc và Thông báo trên cùng máy và cùng trình duyệt. Hãy mở app Lịch một lần trên máy này rồi quay lại.</p>' +
         '<p><a class="nut-phu" style="display:inline-block;text-decoration:none;line-height:24px" href="' + LINK_LICH + '" target="_blank" rel="noopener">Mở app Lịch làm việc và Thông báo ›</a></p>' +
-        '<p class="phu">Khi app Lịch nối Firebase, Owner xem được lịch thật ở mọi máy.</p></div>';
+        '<p class="phu">Khi app Lịch nối Firebase, Hương xem được lịch thật ở mọi máy.</p></div>';
     }
     const cd = choDuyet(d), tin = (d.posts || []).filter((x) => x.byOwner).length;
     const seg = [['nay', 'Theo ngày'], ['thang', 'Tháng'], ['yc', 'Yêu cầu' + (cd ? ' (' + cd + ')' : '')], ['tb', 'Thông báo']];
@@ -303,8 +303,8 @@
         const ch = datCa(dd, sid, s, code); if (!ch) return;
         ghiLichSu(dd, thangCua(s), [ch], 'sua');
         const txt = THU[thuCua(s)] + ' ' + ngayNgan(s) + ': ' + nhanCa(ch.f) + ' → ' + nhanCa(ch.t);
-        baoTin(dd, sid, 'Owner đã sửa lịch làm của bạn: ' + txt + '.', 'toi');
-        baoTin(dd, 'mgr', 'Owner đã sửa ca của ' + p.name + ': ' + txt + '.', 'lich');
+        baoTin(dd, sid, 'Hương đã sửa lịch làm của bạn: ' + txt + '.', 'toi');
+        baoTin(dd, 'mgr', 'Hương đã sửa ca của ' + p.name + ': ' + txt + '.', 'lich');
       });
       h.close(); veLai();
     };
@@ -333,10 +333,10 @@
       e.preventDefault(); const note = h.querySelector('#ns-ly-do').value.trim(); if (note.length < 3) { h.querySelector('#ns-loi').textContent = 'Hãy ghi lý do từ chối.'; return; }
       sua((dd) => {
         const o = dd[col].find((q) => q.id === id); if (!o || o.status !== 'cho') return;
-        Object.assign(o, { status: 'tuchoi', note, decidedAt: new Date().toISOString(), decidedBy: 'Owner' });
+        Object.assign(o, { status: 'tuchoi', note, decidedAt: new Date().toISOString(), decidedBy: 'Hương' });
         if (col === 'leaves') baoTin(dd, o.staffId, 'Đơn nghỉ ' + ngayNgan(o.from) + (o.to !== o.from ? '–' + ngayNgan(o.to) : '') + ' của bạn bị từ chối. Lý do: ' + note, 'nghi');
         else { const m = 'Yêu cầu đổi ca ' + tenAi(dd, o.a) + ' ⇄ ' + tenAi(dd, o.b) + ' (' + ngayNgan(o.da) + ') bị từ chối. Lý do: ' + note; baoTin(dd, o.a, m, 'doica'); baoTin(dd, o.b, m, 'doica'); }
-        baoTin(dd, 'mgr', 'Owner đã từ chối ' + ve + '.', col === 'leaves' ? 'nghi' : 'doica');
+        baoTin(dd, 'mgr', 'Hương đã từ chối ' + ve + '.', col === 'leaves' ? 'nghi' : 'doica');
       });
       h.close(); veLai();
     };
@@ -345,10 +345,10 @@
     sua((d) => {
       const o = d[col].find((q) => q.id === id); if (!o || o.status !== 'cho') return;
       if (col === 'leaves') {
-        Object.assign(o, { status: 'duyet', decidedAt: new Date().toISOString(), decidedBy: 'Owner' });
+        Object.assign(o, { status: 'duyet', decidedAt: new Date().toISOString(), decidedBy: 'Hương' });
         const r = ngayNgan(o.from) + (o.to !== o.from ? '–' + ngayNgan(o.to) : '');
         baoTin(d, o.staffId, 'Đơn nghỉ ' + r + ' của bạn đã được duyệt.', 'nghi');
-        baoTin(d, 'mgr', 'Owner đã duyệt đơn nghỉ ' + r + ' của ' + tenAi(d, o.staffId) + '.', 'nghi');
+        baoTin(d, 'mgr', 'Hương đã duyệt đơn nghỉ ' + r + ' của ' + tenAi(d, o.staffId) + '.', 'nghi');
       } else {
         // Đổi ca: hoán đổi ô của 2 người; khác team thì người nhận ca làm ở team của chủ ca cũ (giống app Lịch)
         const pa = ai(d, o.a), pb = ai(d, o.b), ch = {};
@@ -358,9 +358,9 @@
           [datCa(d, o.a, s, cb), datCa(d, o.b, s, ca)].filter(Boolean).forEach((c) => (ch[thangCua(s)] || (ch[thangCua(s)] = [])).push(c));
         });
         Object.keys(ch).forEach((ym) => ghiLichSu(d, ym, ch[ym], 'doica'));
-        Object.assign(o, { status: 'duyet', decidedAt: new Date().toISOString(), decidedBy: 'Owner' });
+        Object.assign(o, { status: 'duyet', decidedAt: new Date().toISOString(), decidedBy: 'Hương' });
         const m = 'Đổi ca ' + tenAi(d, o.a) + ' ⇄ ' + tenAi(d, o.b) + ' (' + ngayNgan(o.da) + (o.db && o.db !== o.da ? ', ' + ngayNgan(o.db) : '') + ') đã được xác nhận. Lịch đã cập nhật.';
-        baoTin(d, o.a, m, 'toi'); baoTin(d, o.b, m, 'toi'); baoTin(d, 'mgr', 'Owner đã xác nhận: ' + m, 'doica');
+        baoTin(d, o.a, m, 'toi'); baoTin(d, o.b, m, 'toi'); baoTin(d, 'mgr', 'Hương đã xác nhận: ' + m, 'doica');
       }
     });
     veLai();
@@ -389,7 +389,7 @@
       sua((dd) => {
         const x = { id: uid('p'), text: text.slice(0, 1000), by: '', byEmail: emailToi(), byMgr: false, byOwner: true, teams: rieng ? [] : [...chon], people: rieng ? [...chonNguoi] : [], needAck: h.querySelector('#ns-tb-doc').checked, reads: {}, pinned: h.querySelector('#ns-tb-ghim').checked, createdAt: new Date().toISOString() };
         dd.posts.push(x);
-        const m = 'Owner gửi ' + (rieng ? 'riêng bạn' : 'thông báo') + ': ' + clip(text) + (x.needAck ? ' Hãy mở Bảng tin và bấm “Đã đọc”.' : '');
+        const m = 'Hương gửi ' + (rieng ? 'riêng bạn' : 'thông báo') + ': ' + clip(text) + (x.needAck ? ' Hãy mở Bảng tin và bấm “Đã đọc”.' : '');
         if (!rieng && !chon.size) baoTin(dd, 'all', m, 'tin'); else nguoiNhan(dd, x).forEach((p) => baoTin(dd, p.id, m, 'tin'));
       });
       h.close(); UI.tab = 'tb'; veLai();
@@ -399,14 +399,14 @@
     const d = doc(); if (!d) return; const x = (d.posts || []).find((o) => o.id === id); if (!x) return;
     const ds = (d.comments || []).filter((c) => c.target === 'posts/' + id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     const h = hop('<h3>Bình luận</h3><p class="phu" style="margin:-6px 0 12px">' + esc(clip(x.text, 120)) + '</p>' +
-      (ds.length ? ds.map((c) => '<div class="ns-bl' + (c.byOwner ? ' cua-minh' : '') + '"><b>' + esc(c.byOwner ? 'Owner' : tenAi(d, c.by) === '?' ? 'Admin' : tenAi(d, c.by)) + '</b> <span class="phu">' + esc(gioPhut(c.createdAt)) + '</span><div>' + esc(c.text) + '</div></div>').join('') : '<p class="trong">Chưa có bình luận.</p>') +
+      (ds.length ? ds.map((c) => '<div class="ns-bl' + (c.byOwner ? ' cua-minh' : '') + '"><b>' + esc(c.byOwner ? 'Hương' : tenAi(d, c.by) === '?' ? 'Admin' : tenAi(d, c.by)) + '</b> <span class="phu">' + esc(gioPhut(c.createdAt)) + '</span><div>' + esc(c.text) + '</div></div>').join('') : '<p class="trong">Chưa có bình luận.</p>') +
       '<form id="ns-form-bl"><label class="truong">Trả lời<textarea id="ns-bl-chu" maxlength="500"></textarea></label><div class="ns-nut"><button class="nut-phu" type="submit">Gửi</button><button class="nut-chinh" type="button" data-dong>Đóng</button></div></form>');
     h.querySelector('[data-dong]').onclick = () => h.close();
     h.querySelector('#ns-form-bl').onsubmit = (e) => {
       e.preventDefault(); const text = h.querySelector('#ns-bl-chu').value.trim(); if (!text) return;
       sua((dd) => {
         dd.comments.push({ id: uid('c'), target: 'posts/' + id, by: '', byEmail: emailToi(), byMgr: false, byOwner: true, text: text.slice(0, 500), createdAt: new Date().toISOString() });
-        [...new Set(ds.map((c) => c.by).filter(Boolean))].forEach((sid) => baoTin(dd, sid, 'Owner trả lời bình luận trên bảng tin: ' + clip(text), 'tin'));
+        [...new Set(ds.map((c) => c.by).filter(Boolean))].forEach((sid) => baoTin(dd, sid, 'Hương trả lời bình luận trên bảng tin: ' + clip(text), 'tin'));
       });
       hopBinhLuan(id); veLai();
     };
@@ -444,7 +444,7 @@
     q('[data-ns-nhac]', (b) => {
       sua((d) => {
         const x = d.posts.find((o) => o.id === b.dataset.nsNhac); if (!x || (x.nhacLuc && Date.now() - new Date(x.nhacLuc) < 3600e3)) return;
-        nguoiNhan(d, x).filter((p) => !daDoc(x, p.id)).forEach((p) => baoTin(d, p.id, 'Nhắc: bạn chưa bấm “Đã đọc” thông báo của Owner ' + clip(x.text, 60), 'tin'));
+        nguoiNhan(d, x).filter((p) => !daDoc(x, p.id)).forEach((p) => baoTin(d, p.id, 'Nhắc: bạn chưa bấm “Đã đọc” thông báo của Hương ' + clip(x.text, 60), 'tin'));
         x.nhacLuc = new Date().toISOString();
       });
       ve();
