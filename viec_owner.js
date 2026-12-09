@@ -127,6 +127,58 @@
     if (t === 'chua-quyen-viec') return k('Firestore chưa cho phép mục Việc. Admin cần dán lại quy tắc (firestore.rules) mới nhất rồi bấm Publish.', '<button class="nut-phu" data-vc-dn="lai">Thử lại</button>');
     return '';
   }
+  // ---------- Thông báo điện thoại (khi app đóng) ----------
+  // Đăng ký máy với Apps Script (lệnh dangKyThietBi, team 'owner' | 'thu_ky'); Apps Script đọc Firestore 'viec' mỗi 5 phút rồi gửi.
+  const KHOA_TB = 'naia_tb_viec';
+  const laIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const laApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function trangThaiTb(vai) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return laIphone() && !laApp() ? 'can-cai' : 'khong-ho-tro';
+    if (Notification.permission === 'denied') return 'bi-chan';
+    return Notification.permission === 'granted' && localStorage.getItem(KHOA_TB) === vai ? 'bat' : 'chua';
+  }
+  function oTb(vai) {
+    const tt = trangThaiTb(vai);
+    const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Owner giao việc hoặc trả lời';
+    if (tt === 'bat') return '<p class="phu vc-tb">🔔 Đã bật thông báo trên máy này · <button class="nut-lien" data-vc-tb="tat">Tắt</button></p>';
+    if (tt === 'khong-ho-tro') return '<p class="phu vc-tb">Trình duyệt này không nhận được thông báo.</p>';
+    if (tt === 'can-cai') return '<div class="o-khung vc-tb-o"><p>Muốn điện thoại báo ' + ai + ': bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Quản lý</b> trên màn hình.</p></div>';
+    if (tt === 'bi-chan') return '<div class="o-khung vc-tb-o"><p>Thông báo đang bị chặn. ' + (laIphone() ? 'Mở <b>Cài đặt</b> → <b>Thông báo</b> → <b>Naia Quản lý</b> → bật <b>Cho phép thông báo</b>.' : 'Bấm biểu tượng ổ khoá / ⋮ cạnh địa chỉ web → <b>Thông báo</b> → <b>Cho phép</b>.') + '</p></div>';
+    return '<div class="o-khung vc-tb-o"><p>Bật thông báo để điện thoại báo ' + ai + ', kể cả khi app đang đóng.</p><button class="nut-phu" data-vc-tb="bat">🔔 Bật thông báo</button></div>';
+  }
+  async function batTb(vai) {
+    const K = window.NaiaKetNoi;
+    try {
+      const quyen = await Notification.requestPermission();
+      if (quyen !== 'granted') return;
+      const reg = await navigator.serviceWorker.register('../sw.js');
+      await navigator.serviceWorker.ready;
+      let token = 'demo';
+      if (!KET_NOI || (K && K.DEMO)) {
+        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Thắng nhắc' : '📌 VIỆC OWNER · Owner giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
+      } else {
+        const VAPID = String(window.NAIA_VAPID_KEY || '').trim();
+        if (!VAPID) throw new Error('config.js chưa có khoá VAPID.');
+        const fm = await import('https://www.gstatic.com/firebasejs/' + BAN_FB + '/firebase-messaging.js');
+        if (!(await fm.isSupported())) throw new Error('Trình duyệt này không hỗ trợ thông báo.');
+        const a = await import('https://www.gstatic.com/firebasejs/' + BAN_FB + '/firebase-app.js');
+        const app = a.getApps().find((x) => x.name === 'nhan-su') || a.initializeApp(CFG, 'nhan-su');
+        token = await fm.getToken(fm.getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+        if (!token) throw new Error('Không lấy được mã thiết bị.');
+        const kq = await K.goi({ action: 'dangKyThietBi', token, team: vai === 'owner' ? 'owner' : 'thu_ky', may: laIphone() ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Máy khác' });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không đăng ký được.');
+        localStorage.setItem(KHOA_TB + '_token', token);
+      }
+      localStorage.setItem(KHOA_TB, vai);
+    } catch (e) { alert('Không bật được thông báo: ' + e.message); }
+  }
+  async function tatTb() {
+    if (!confirm('Tắt thông báo việc trên máy này?')) return;
+    const token = localStorage.getItem(KHOA_TB + '_token');
+    try { if (token && KET_NOI) await window.NaiaKetNoi.goi({ action: 'huyThietBi', token }); } catch (e) { /* vẫn tắt trong máy */ }
+    localStorage.removeItem(KHOA_TB); localStorage.removeItem(KHOA_TB + '_token');
+  }
+
   // Owner: khung ở đầu Today
   function khungOwner() {
     const ch = trangThaiKhung(true);
@@ -139,7 +191,7 @@
     let h = '<div data-viec>' + nhom('Thắng nhắc', gan, 'owner', 'Không có việc cần nhớ trong 7 ngày tới.');
     if (xa.length) h += '<details class="vc-xong vc-xa"><summary>Xa hơn 7 ngày (' + xa.length + ')</summary>' + xa.sort(theoHan).map((x) => dong(x, 'owner')).join('') + '</details>';
     h += nhom('Đã giao cho Thắng', giao, 'owner', 'Chưa giao việc nào.', '<button class="nut-lien" data-vc-tao="giao">+ Giao việc</button>');
-    return h + '</div>';
+    return h + oTb('owner') + '</div>';
   }
   // Thư ký: màn Thêm → Việc với Owner
   function manAdmin() {
@@ -150,6 +202,7 @@
     const nhac = S.ds.filter((x) => x.loai === 'nhac'), giao = S.ds.filter((x) => x.loai === 'giao');
     h += nhom('Owner giao', giao, 'admin', 'Owner chưa giao việc nào.');
     h += nhom('Nhắc Owner', nhac, 'admin', 'Chưa có nhắc việc nào.', '<button class="nut-lien" data-vc-tao="nhac">+ Tạo nhắc</button>');
+    h += oTb('admin');
     if (KET_NOI) h += '<p class="phu vc-tk">Đăng nhập: ' + esc(S.email) + ' · <button class="nut-lien" data-vc-dn="ra">Đăng xuất</button></p>';
     return '<div data-viec>' + h + '</div>';
   }
@@ -234,6 +287,11 @@
     veLai = ve;
     nd.querySelectorAll('[data-vc-mo]').forEach((b) => b.onclick = () => hopMo(b.dataset.vcMo));
     nd.querySelectorAll('[data-vc-tao]').forEach((b) => b.onclick = () => hopTao(b.dataset.vcTao));
+    nd.querySelectorAll('[data-vc-tb]').forEach((b) => b.onclick = async () => {
+      if (b.dataset.vcTb === 'tat') await tatTb();
+      else { b.disabled = true; b.textContent = 'Đang bật…'; await batTb(vaiToi()); }
+      ve();
+    });
     nd.querySelectorAll('[data-vc-dn]').forEach((b) => b.onclick = () => {
       const k = b.dataset.vcDn;
       if (k === 'vao') dangNhap();

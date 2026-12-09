@@ -1193,4 +1193,7 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .vc-bl-dau { margin: 6px 0 8px; font-size: 15px; }
 .vc-2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
 .vc-tk { margin-top: 10px; }
+.vc-tb { margin-top: 10px; }
+.vc-tb-o { margin-top: 12px; }
+.vc-tb-o .nut-phu { width: 100%; margin-top: 6px; }
 @media (prefers-color-scheme: dark) { .vc-chip.vang { color: #f0b84a; } .vc-chip.ok { color: #6fd39a; } }

@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);

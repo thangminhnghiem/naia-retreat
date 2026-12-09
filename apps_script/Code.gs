@@ -147,7 +147,7 @@ function doPost(e) {
   // Chốt / sửa lịch thực tế: từ 06/12 Lễ tân làm trên app Vận hành → cả 2 PIN dùng được.
   const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_, guiItin: guiItin_ };
-  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: dangKyThietBi_, huyThietBi: huyThietBi_,
+  const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: function (x) { return dangKyThietBi_(x, v.vaiTro); }, huyThietBi: huyThietBi_,
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,
     docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };   // 06/12: Lễ tân hỏi lịch ngày mai trên app Vận hành
@@ -892,10 +892,13 @@ function docThietBi_() {
 }
 
 // App Vận hành gửi lên sau khi người dùng bấm "Bật thông báo". b = { token, team, may }
-function dangKyThietBi_(b) {
+// App Quản lý (viec_owner.js) đăng ký team 'owner' (chỉ PIN Owner) hoặc 'thu_ky' (PIN Quản lý / Owner).
+function dangKyThietBi_(b, vaiTro) {
   const token = String(b.token || ''), team = String(b.team || '');
   if (!/^[\w:.\-]{20,4096}$/.test(token)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Mã thiết bị không hợp lệ.' };
-  if (!TEAM_HOP_LE[team] || team === 'khach' || TEAM_RIENG[team]) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
+  if (TEAM_VIEC[team]) {
+    if (team === 'owner' ? vaiTro !== 'chu' : vaiTro !== 'ql' && vaiTro !== 'chu') return { ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN này không bật được thông báo việc Owner.' };
+  } else if (!TEAM_HOP_LE[team] || team === 'khach' || TEAM_RIENG[team]) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
   return voiKhoa_(function () {
     const t = tabTb_();
     const so = timToken_(t, token) || t.getLastRow() + 1;
@@ -931,8 +934,11 @@ function moc_(s) {
 
 // Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
 // Tiêu đề thông báo theo bộ phận của máy: nhìn màn hình khoá là biết tin của team nào.
-const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING' };
-const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài' };
+const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING', owner: '⏰ NHẮC VIỆC', thu_ky: '📌 VIỆC OWNER' };
+// Máy của Owner / thư ký chỉ nhận tin việc của đúng mình (máy Lễ tân KHÔNG nhận), mở app Quản lý.
+const TEAM_VIEC = { owner: 1, thu_ky: 1 };
+const URL_VIEC = { owner: 'quan-ly/?man=chu', thu_ky: 'quan-ly/?man=viec' };
+const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài', owner: 'Owner', thu_ky: 'Thư ký Owner' };
 
 const GIO_BAO_DP_MAI = 17;   // giờ báo Housekeeping việc dọn phòng ngày mai (17:00)
 // Việc dọn phòng ngày d (chỉ sau check-out / trước check-in, tính từ tab Retreat). Cùng phòng có khách đi + khách đến → gap.
@@ -1050,6 +1056,8 @@ function guiThongBaoDinhKy() {
         chua.map(function (x) { return (x.phong || '?') + ' (' + x.khach + ')' + (x.gap ? ' GẤP' : ''); }).join(' · ') });
       p.setProperty('TB_DP_TU_NHAC', hom);
     }
+    // Việc Owner ↔ thư ký (Firestore 'viec'): lỗi ở đây không chặn các thông báo khác.
+    try { tin = tin.concat(tinViec_(p)); } catch (e) { console.log('Việc Owner: ' + e.message); }
   } finally {
     khoa.releaseLock();
   }
@@ -1063,18 +1071,20 @@ function guiTin_(tin, tieuDeRieng) {
   docThietBi_().forEach(function (tb) {
     const daCo = {}, mayNay = maMay_(tb.token);
     const cua = tin.filter(function (t) {
-      if (!(t.team === '*' || tb.team === 'le_tan' || t.team === tb.team) || daCo[t.chu]) return false;
+      if (TEAM_VIEC[t.team] || TEAM_VIEC[tb.team] ? t.team !== tb.team : !(t.team === '*' || tb.team === 'le_tan' || t.team === tb.team)) return false;
+      if (daCo[t.chu]) return false;
       if (t.may && t.may === mayNay) return false;   // không báo lại cho chính máy vừa viết bình luận
       daCo[t.chu] = 1;
       return true;
     });
     if (!cua.length) return;
     const nhan = NHAN_TB[tb.team] || 'Naia';
-    const tieuDe = nhan + ' · ' + (cua.length > 1 ? cua.length + ' tin mới' : tieuDeRieng || (cua[0].bl ? 'Bình luận mới' : 'Lịch thay đổi'));
+    const tieuDe = nhan + ' · ' + (cua.length > 1 ? cua.length + ' tin mới' : cua[0].tieu || tieuDeRieng || (cua[0].bl ? 'Bình luận mới' : 'Lịch thay đổi'));
     // Máy Lễ tân nhận tin của mọi team → ghi thêm [Spa] / [Bếp] đầu dòng.
     const dong = cua.map(function (t) { return (tb.team === 'le_tan' && TEN_TEAM_TB[t.team] && t.team !== 'le_tan' && t.team !== 'ngoai' ? '[' + TEN_TEAM_TB[t.team] + '] ' : '') + t.chu; });
     const noiDung = dong.slice(0, 4).join('\n') + (dong.length > 4 ? '\n… xem thêm trong app' : '');
-    if (guiFcm_(tb.token, tieuDe, noiDung) === 'hong') hong.push(tb.token);
+    const viec = TEAM_VIEC[tb.team];
+    if (guiFcm_(tb.token, tieuDe, noiDung, viec ? URL_VIEC[tb.team] : '', viec ? 'naia-viec' : '') === 'hong') hong.push(tb.token);
   });
   xoaToken_(hong);
 }
@@ -1112,15 +1122,123 @@ function tinThayDoi_(moi, tatCa) {
   return tin;
 }
 
+// ---------- Việc Owner ↔ thư ký: đọc Firestore 'viec' (app Quản lý, viec_owner.js) ----------
+// Dùng chung khoá FCM_SA (service account của dự án Firebase naia-van-hanh) để đọc Firestore.
+function tokenFs_(sa) {
+  const cache = CacheService.getScriptCache(), daCo = cache.get('fs_oauth');
+  if (daCo) return daCo;
+  const bay = Math.floor(Date.now() / 1000);
+  const b64 = function (x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); };
+  const dau = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64(JSON.stringify({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore',
+    aud: 'https://oauth2.googleapis.com/token', iat: bay, exp: bay + 3600,
+  }));
+  const ky = b64(Utilities.computeRsaSha256Signature(dau, sa.private_key));
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: dau + '.' + ky } });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Không lấy được quyền Firestore. ' + r.getContentText().slice(0, 200));
+  cache.put('fs_oauth', j.access_token, 3000);
+  return j.access_token;
+}
+function giaTriFs_(v) {
+  if (!v || 'nullValue' in v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(giaTriFs_);
+  if ('mapValue' in v) { const o = {}; const f = v.mapValue.fields || {}; Object.keys(f).forEach(function (k) { o[k] = giaTriFs_(f[k]); }); return o; }
+  return null;
+}
+function docViec_() {
+  const sa = JSON.parse(PropertiesService.getScriptProperties().getProperty('FCM_SA'));
+  const goc = 'https://firestore.googleapis.com/v1/projects/' + sa.project_id + '/databases/(default)/documents/viec?pageSize=300';
+  let kq = [], trang = '';
+  for (let i = 0; i < 20; i++) {
+    const r = UrlFetchApp.fetch(goc + (trang ? '&pageToken=' + encodeURIComponent(trang) : ''), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tokenFs_(sa) } });
+    if (r.getResponseCode() === 404) break;
+    if (r.getResponseCode() !== 200) throw new Error('Firestore báo lỗi ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+    const j = JSON.parse(r.getContentText() || '{}');
+    kq = kq.concat((j.documents || []).map(function (d) {
+      const o = { id: String(d.name || '').split('/').pop() };
+      Object.keys(d.fields || {}).forEach(function (k) { o[k] = giaTriFs_(d.fields[k]); });
+      return o;
+    }));
+    if (!j.nextPageToken) break;
+    trang = j.nextPageToken;
+  }
+  return kq;
+}
+// 'YYYY-MM-DDTHH:MM' → '9/12 14:30'
+function nhanHanViec_(h) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String(h || ''));
+  return m ? Number(m[3]) + '/' + Number(m[2]) + ' ' + m[4] : '';
+}
+// So với lần chạy trước (Script Properties TB_VIEC) → tin cho máy Owner / thư ký:
+//  - nhắc việc tới giờ (hạn hoặc "nhắc lại sau") → Owner
+//  - Owner giao việc mới → thư ký; thư ký bấm Xong → Owner
+//  - lời trao đổi mới → bên kia
+// Mỗi việc nhớ [mốc nhắc đã gửi, đã báo giao, đã báo xong, số lời trao đổi]. Lần chạy đầu chỉ ghi nhớ, không gửi.
+function tinViec_(p) {
+  let cu = null;
+  try { cu = JSON.parse(p.getProperty('TB_VIEC') || 'null'); } catch (e) { cu = null; }
+  const ds = docViec_();
+  const tz = Session.getScriptTimeZone(), bay = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd'T'HH:mm");
+  const homQua = new Date(Date.now() - 864e5).toISOString(), tuan = new Date(Date.now() - 7 * 864e5).toISOString();
+  const tin = [], moi = {};
+  const ngan = function (s) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 120 ? s.slice(0, 117) + '…' : s; };
+  ds.forEach(function (x) {
+    if (x.loai !== 'nhac' && x.loai !== 'giao') return;
+    const bl = Array.isArray(x.bl) ? x.bl : [];
+    const moc = x.hoanDen && x.hoanDen > (x.han || '') ? x.hoanDen : (x.han || '');
+    const xong = x.tt === 'xong';
+    const truoc = cu && cu[x.id];
+    // Lần đầu chạy, hoặc việc cũ hơn 1 ngày mới thấy lần đầu → chỉ ghi nhớ.
+    const ghiNho = !cu || (!truoc && String(x.createdAt || '') < homQua);
+    const t = truoc || ['', 0, 0, 0];
+    const dauVao = ghiNho ? [!xong && moc && moc <= bay ? moc : '', 1, xong ? 1 : 0, bl.length] : t.slice();
+    if (!ghiNho) {
+      if (x.loai === 'nhac' && !xong && moc && moc <= bay && t[0] !== moc) {
+        tin.push({ team: 'owner', tieu: 'Thắng nhắc', chu: '⏰ ' + ngan(x.text) + (moc !== bay ? ' (' + nhanHanViec_(moc) + ')' : '') });
+        dauVao[0] = moc;
+      }
+      if (x.loai === 'nhac' && !t[1]) {   // nhắc không đặt giờ → báo Owner 1 lần ngay khi tạo
+        if (!moc && !xong) tin.push({ team: 'owner', tieu: 'Thắng nhắc', chu: '⏰ ' + ngan(x.text) });
+        dauVao[1] = 1;
+      }
+      if (x.loai === 'giao' && !t[1]) {
+        if (x.tao !== 'admin') tin.push({ team: 'thu_ky', tieu: 'Owner giao việc', chu: '📌 ' + ngan(x.text) + (x.han ? ' · hạn ' + nhanHanViec_(x.han) : '') });
+        dauVao[1] = 1;
+      }
+      if (x.loai === 'giao' && xong && !t[2]) tin.push({ team: 'owner', tieu: 'Thắng đã xong', chu: '✓ Thắng đã xong: ' + ngan(x.text) });
+      dauVao[2] = xong ? 1 : 0;
+      bl.slice(t[3] || 0).forEach(function (c) {
+        if (!c || /^✓ Đã xong lần/.test(String(c.text || ''))) return;
+        tin.push(c.ai === 'owner'
+          ? { team: 'thu_ky', tieu: 'Owner trả lời', chu: '💬 Owner: ' + ngan(c.text) + ' (việc: ' + ngan(x.text).slice(0, 50) + ')' }
+          : { team: 'owner', tieu: 'Thắng trả lời', chu: '💬 Thắng: ' + ngan(c.text) + ' (việc: ' + ngan(x.text).slice(0, 50) + ')' });
+      });
+      dauVao[3] = bl.length;
+    }
+    // Việc đã xong hơn 7 ngày: thôi nhớ (đỡ đầy bộ nhớ). Việc đó cũ hơn 1 ngày nên lần sau chỉ ghi nhớ lại, không gửi.
+    if (xong && String(x.xongLuc || x.createdAt || '') < tuan && dauVao[3] === bl.length) return;
+    moi[x.id] = dauVao;
+  });
+  p.setProperty('TB_VIEC', JSON.stringify(moi));
+  return tin;
+}
+
 // Gửi 1 thông báo. Trả 'ok' | 'hong' (máy đã gỡ app / tắt thông báo → xoá) | 'loi'.
-function guiFcm_(token, tieuDe, noiDung) {
+function guiFcm_(token, tieuDe, noiDung, url, tag) {
   const sa = JSON.parse(PropertiesService.getScriptProperties().getProperty('FCM_SA'));
   const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + tokenGoogle_(sa) },
     payload: JSON.stringify({ message: {
       token: token,
-      data: { title: tieuDe, body: noiDung.slice(0, 900), url: URL_MO_TB, tag: 'naia-thay-doi' },
+      data: { title: tieuDe, body: noiDung.slice(0, 900), url: url || URL_MO_TB, tag: tag || 'naia-thay-doi' },
       webpush: { headers: { Urgency: 'high', TTL: '43200' } },
     } }),
   });
@@ -1177,7 +1295,7 @@ function thuThongBao() {
   const ds = docThietBi_();
   const hong = [];
   ds.forEach(function (tb) {
-    const kq = guiFcm_(tb.token, (NHAN_TB[tb.team] || 'Naia') + ' · Thử thông báo', 'Thông báo hoạt động trên máy này (team ' + (TEN_TEAM_TB[tb.team] || tb.team) + ').');
+    const kq = guiFcm_(tb.token, (NHAN_TB[tb.team] || 'Naia') + ' · Thử thông báo', 'Thông báo hoạt động trên máy này (' + (TEN_TEAM_TB[tb.team] || tb.team) + ').', URL_VIEC[tb.team] || '', TEAM_VIEC[tb.team] ? 'naia-viec' : '');
     Logger.log(tb.team + ': ' + kq);
     if (kq === 'hong') hong.push(tb.token);
   });
