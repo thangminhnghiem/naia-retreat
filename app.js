@@ -1115,7 +1115,7 @@
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       '</div>' +
       '<div class="khung-them" style="margin-top:16px">' +
-      muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác, VD PIN Owner') +
+      muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác, VD PIN Hương') +
       '</div>';
   }
 
@@ -1307,7 +1307,7 @@
     if (them) {
       const id = them.dataset.them;
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
-      if (id === 'doi-pin') { localStorage.removeItem('naia_che_do'); man = 'sap-toi'; thoat('Nhập PIN để vào lại (PIN Owner sẽ mở thêm chế độ Owner).'); return; }
+      if (id === 'doi-pin') { localStorage.removeItem('naia_che_do'); man = 'sap-toi'; thoat('Nhập PIN để vào lại (PIN Hương sẽ mở thêm chế độ Hương).'); return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }
       man = id; ve(); window.scrollTo(0, 0); return;
     }

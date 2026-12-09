@@ -97,7 +97,7 @@
   const theoHan = (a, b) => (a.han || '9999').localeCompare(b.han || '9999') || String(a.createdAt).localeCompare(String(b.createdAt));
   const TT_GIAO = { moi: 'Chưa xem', nhan: 'Đã nhận', xong: 'Xong' };
   const LAP = { '': '', tuan: 'Lặp hằng tuần', thang: 'Lặp hằng tháng' };
-  const ten = (ai) => ai === 'owner' ? 'Owner' : 'Thắng';
+  const ten = (ai) => ai === 'owner' ? 'Hương' : 'Thắng';
 
   // ---------- giao diện ----------
   function dong(x, vai) {
@@ -123,8 +123,8 @@
     const t = S.tt, k = (chu, nut) => '<div class="o-khung vc-dn"><p>' + chu + '</p>' + (nut || '') + '</div>';
     if (t === 'chua' || t === 'dang-tai') return k('Đang tải việc…');
     if (t === 'loi') return k(esc(S.loi), '<button class="nut-phu" data-vc-dn="lai">Thử lại</button>');
-    if (t === 'dang-xuat') return k(laOwner ? 'Đăng nhập Google bằng email Owner (giống tab Nhân sự) để xem nhắc việc và việc đã giao.' : 'Phần này chỉ dành cho thư ký của Owner. Đăng nhập Google bằng email Admin của app Lịch làm việc.', '<button class="nut-phu" data-vc-dn="vao">Đăng nhập bằng Google</button>');
-    if (t === 'khong-quyen') return k('Email <b>' + esc(S.email) + '</b> không phải Admin hay Owner.', '<button class="nut-chinh" data-vc-dn="ra">Đổi tài khoản</button>');
+    if (t === 'dang-xuat') return k(laOwner ? 'Đăng nhập Google bằng email Hương (giống tab Nhân sự) để xem nhắc việc và việc đã giao.' : 'Phần này chỉ dành cho thư ký của Hương. Đăng nhập Google bằng email Admin của app Lịch làm việc.', '<button class="nut-phu" data-vc-dn="vao">Đăng nhập bằng Google</button>');
+    if (t === 'khong-quyen') return k('Email <b>' + esc(S.email) + '</b> không phải Admin hay Hương.', '<button class="nut-chinh" data-vc-dn="ra">Đổi tài khoản</button>');
     if (t === 'chua-quyen-viec') return k('Firestore chưa cho phép mục Việc. Admin cần dán lại quy tắc (firestore.rules) mới nhất rồi bấm Publish.', '<button class="nut-phu" data-vc-dn="lai">Thử lại</button>');
     return '';
   }
@@ -140,7 +140,7 @@
   }
   function oTb(vai) {
     const tt = trangThaiTb(vai);
-    const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Owner giao việc hoặc trả lời';
+    const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Hương giao việc hoặc trả lời';
     if (tt === 'bat') return '<p class="phu vc-tb">🔔 Đã bật thông báo trên máy này · <button class="nut-lien" data-vc-tb="tat">Tắt</button></p>';
     if (tt === 'khong-ho-tro') return '<p class="phu vc-tb">Trình duyệt này không nhận được thông báo.</p>';
     if (tt === 'can-cai') return '<div class="o-khung vc-tb-o"><p>Muốn điện thoại báo ' + ai + ': bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Quản lý</b> trên màn hình.</p></div>';
@@ -156,7 +156,7 @@
       await navigator.serviceWorker.ready;
       let token = 'demo';
       if (!KET_NOI || (K && K.DEMO)) {
-        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Đến giờ' : '📌 VIỆC OWNER · Owner giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
+        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Đến giờ' : '📌 VIỆC HƯƠNG · Hương giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
       } else {
         const VAPID = String(window.NAIA_VAPID_KEY || '').trim();
         if (!VAPID) throw new Error('config.js chưa có khoá VAPID.');
@@ -196,13 +196,13 @@
   }
   // Thư ký: màn Thêm → Việc với Owner
   function manAdmin() {
-    let h = '<h2 class="nhom" style="margin-top:4px">Việc với Owner</h2>';
+    let h = '<h2 class="nhom" style="margin-top:4px">Việc với Hương</h2>';
     const ch = trangThaiKhung(false);
     if (ch) return '<div data-viec>' + h + ch + '</div>';
-    if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<p class="trong">Bạn đang đăng nhập tài khoản Owner. Owner xem việc ở màn Today (chế độ Owner).</p></div>';
+    if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<p class="trong">Bạn đang đăng nhập tài khoản Hương. Hương xem việc ở màn Today (chế độ Hương).</p></div>';
     const nhac = S.ds.filter((x) => x.loai === 'nhac'), giao = S.ds.filter((x) => x.loai === 'giao');
-    h += nhom('Owner giao', giao, 'admin', 'Owner chưa giao việc nào.');
-    h += nhom('Nhắc Owner', nhac, 'admin', 'Chưa có nhắc việc nào.', '<button class="nut-lien" data-vc-tao="nhac">+ Tạo nhắc</button>');
+    h += nhom('Hương giao', giao, 'admin', 'Hương chưa giao việc nào.');
+    h += nhom('Nhắc Hương', nhac, 'admin', 'Chưa có nhắc việc nào.', '<button class="nut-lien" data-vc-tao="nhac">+ Tạo nhắc</button>');
     h += oTb('admin');
     if (KET_NOI) h += '<p class="phu vc-tk">Đăng nhập: ' + esc(S.email) + ' · <button class="nut-lien" data-vc-dn="ra">Đăng xuất</button></p>';
     return '<div data-viec>' + h + '</div>';
@@ -226,7 +226,7 @@
   function daXem() { localStorage.setItem(KHOA_XEM, new Date().toISOString()); }
   function dongBaoAdmin() {
     const n = soCan('admin');
-    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Owner giao ' + n + ' việc cần xem</b><span>Mở Việc với Owner ›</span></button>' : '') + '</div>';
+    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Hương giao ' + n + ' việc cần xem</b><span>Mở Việc với Hương ›</span></button>' : '') + '</div>';
   }
 
   // ---------- hộp (dialog) ----------
@@ -239,7 +239,7 @@
   function hopTao(loai, sua) {
     const x = sua || null, laNhac = loai === 'nhac';
     const [ng, gi] = x && x.han ? x.han.split('T') : ['', ''];
-    const h = hop('<h3>' + (x ? 'Sửa ' : '') + (laNhac ? 'Nhắc việc cho Owner' : 'Giao việc cho Thắng') + '</h3><form id="vc-form">' +
+    const h = hop('<h3>' + (x ? 'Sửa ' : '') + (laNhac ? 'Nhắc việc cho Hương' : 'Giao việc cho Thắng') + '</h3><form id="vc-form">' +
       '<label class="truong">Nội dung<textarea id="vc-chu" maxlength="500" required placeholder="' + (laNhac ? 'Ví dụ: Ký hợp đồng nhà cung cấp rau' : 'Ví dụ: Đặt lại lịch bảo trì máy lạnh phòng 3') + '">' + esc(x ? x.text : '') + '</textarea></label>' +
       '<div class="vc-2"><label class="truong">' + (laNhac ? 'Ngày nhắc' : 'Hạn chót (không bắt buộc)') + '<input type="date" id="vc-ngay" value="' + esc(ng) + '"' + (laNhac ? ' required' : '') + '></label>' +
       '<label class="truong">Giờ<input type="time" id="vc-gio" value="' + esc(gi || '09:00') + '"></label></div>' +
@@ -267,7 +267,7 @@
     if (xong && ((nhac && vai === 'owner') || (!nhac && vai === 'admin'))) nut += '<button class="nut-chinh" data-vc-lam="mo-lai">Mở lại</button>';
     if (laNguoiTao) nut += '<button class="nut-chinh" data-vc-lam="sua">Sửa</button><button class="nut-chinh do" data-vc-lam="xoa">Xoá</button>';
     const bl = (x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === vai ? ' cua-minh' : '') + '"><b>' + ten(c.ai) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + esc(c.text) + '</div></div>').join('');
-    const h = hop('<h3>' + (nhac ? 'Nhắc việc' : 'Owner giao cho Thắng') + '</h3><div class="vc-noi">' + esc(x.text) + '</div>' +
+    const h = hop('<h3>' + (nhac ? 'Nhắc việc' : 'Hương giao cho Thắng') + '</h3><div class="vc-noi">' + esc(x.text) + '</div>' +
       '<p class="phu" style="margin:6px 0 10px">' + [x.han ? (nhac ? 'Nhắc ' : 'Hạn ') + nhanHan(x.han) : 'Không có hạn', LAP[x.lap || ''], nhac ? '' : TT_GIAO[x.tt]].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (nut ? '<div class="ns-nut vc-nut">' + nut + '</div>' : '') +
       '<h4 class="vc-bl-dau">Trao đổi</h4>' + (bl || '<p class="trong">Chưa có trao đổi.</p>') +

@@ -82,10 +82,10 @@ function datPinChu() {
   }
   const p = PropertiesService.getScriptProperties();
   if (MA_PIN_CHU === p.getProperty('PIN') || MA_PIN_CHU === p.getProperty('PIN_VH')) {
-    throw new Error('PIN Owner phải khác PIN Quản lý và PIN Vận hành.');
+    throw new Error('PIN Hương phải khác PIN Quản lý và PIN Vận hành.');
   }
   p.setProperty('PIN_CHU', MA_PIN_CHU);
-  Logger.log('Đã lưu PIN Owner mới.');
+  Logger.log('Đã lưu PIN Hương mới.');
 }
 
 function doGet(e) {
@@ -673,7 +673,7 @@ function xacNhanNgay_(b) {
 // Team (app Vận hành) báo lại: khách đến muộn, hết dầu…; lễ tân / quản lý trả lời ngay dưới. Chỉ chữ, không ảnh.
 const TEN_TAB_BL = 'Bình luận';
 const TIEU_DE_BL = ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'];
-const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', quan_ly: 'Quản lý', chu: 'Owner' };
+const BO_PHAN_BL = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', quan_ly: 'Quản lý', chu: 'Hương' };
 function docTatCaBl_() {
   const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_BL);
   if (!t || t.getLastRow() < 2) return [];
@@ -897,7 +897,7 @@ function dangKyThietBi_(b, vaiTro) {
   const token = String(b.token || ''), team = String(b.team || '');
   if (!/^[\w:.\-]{20,4096}$/.test(token)) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Mã thiết bị không hợp lệ.' };
   if (TEAM_VIEC[team]) {
-    if (team === 'owner' ? vaiTro !== 'chu' : vaiTro !== 'ql' && vaiTro !== 'chu') return { ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN này không bật được thông báo việc Owner.' };
+    if (team === 'owner' ? vaiTro !== 'chu' : vaiTro !== 'ql' && vaiTro !== 'chu') return { ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN này không bật được thông báo việc Hương.' };
   } else if (!TEAM_HOP_LE[team] || team === 'khach' || TEAM_RIENG[team]) return { ok: false, loi: 'sai_du_lieu', thongBao: 'Team không hợp lệ.' };
   return voiKhoa_(function () {
     const t = tabTb_();
@@ -934,11 +934,11 @@ function moc_(s) {
 
 // Trigger gọi mỗi PHUT_TB phút (tạo bằng batThongBao). Không chạy tay cũng được.
 // Tiêu đề thông báo theo bộ phận của máy: nhìn màn hình khoá là biết tin của team nào.
-const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING', owner: '⏰ NHẮC VIỆC', thu_ky: '📌 VIỆC OWNER' };
+const NHAN_TB = { spa: '🧖 SPA', bep: '🍳 BẾP', le_tan: '🛎 LỄ TÂN', hk: '🧹 HOUSEKEEPING', owner: '⏰ NHẮC VIỆC', thu_ky: '📌 VIỆC HƯƠNG' };
 // Máy của Owner / thư ký chỉ nhận tin việc của đúng mình (máy Lễ tân KHÔNG nhận), mở app Quản lý.
 const TEAM_VIEC = { owner: 1, thu_ky: 1 };
 const URL_VIEC = { owner: 'quan-ly/?man=chu', thu_ky: 'quan-ly/?man=viec' };
-const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài', owner: 'Owner', thu_ky: 'Thư ký Owner' };
+const TEN_TEAM_TB = { spa: 'Spa', bep: 'Bếp', le_tan: 'Lễ tân', hk: 'Housekeeping', yoga: 'Yoga', ngoai: 'Khách ra ngoài', owner: 'Hương', thu_ky: 'Thư ký Hương' };
 
 const GIO_BAO_DP_MAI = 17;   // giờ báo Housekeeping việc dọn phòng ngày mai (17:00)
 // Việc dọn phòng ngày d (chỉ sau check-out / trước check-in, tính từ tab Retreat). Cùng phòng có khách đi + khách đến → gap.
@@ -1057,7 +1057,7 @@ function guiThongBaoDinhKy() {
       p.setProperty('TB_DP_TU_NHAC', hom);
     }
     // Việc Owner ↔ thư ký (Firestore 'viec'): lỗi ở đây không chặn các thông báo khác.
-    try { tin = tin.concat(tinViec_(p)); } catch (e) { console.log('Việc Owner: ' + e.message); }
+    try { tin = tin.concat(tinViec_(p)); } catch (e) { console.log('Việc Hương: ' + e.message); }
   } finally {
     khoa.releaseLock();
   }
@@ -1209,7 +1209,7 @@ function tinViec_(p) {
         dauVao[1] = 1;
       }
       if (x.loai === 'giao' && !t[1]) {
-        if (x.tao !== 'admin') tin.push({ team: 'thu_ky', tieu: 'Owner giao việc', chu: '📌 ' + ngan(x.text) + (x.han ? ' · hạn ' + nhanHanViec_(x.han) : '') });
+        if (x.tao !== 'admin') tin.push({ team: 'thu_ky', tieu: 'Hương giao việc', chu: '📌 ' + ngan(x.text) + (x.han ? ' · hạn ' + nhanHanViec_(x.han) : '') });
         dauVao[1] = 1;
       }
       if (x.loai === 'giao' && xong && !t[2]) tin.push({ team: 'owner', tieu: 'Thắng đã xong', chu: '✓ Thắng đã xong: ' + ngan(x.text) });
@@ -1217,7 +1217,7 @@ function tinViec_(p) {
       bl.slice(t[3] || 0).forEach(function (c) {
         if (!c || /^✓ Đã xong lần/.test(String(c.text || ''))) return;
         tin.push(c.ai === 'owner'
-          ? { team: 'thu_ky', tieu: 'Owner trả lời', chu: '💬 Owner: ' + ngan(c.text) + ' (việc: ' + ngan(x.text).slice(0, 50) + ')' }
+          ? { team: 'thu_ky', tieu: 'Hương trả lời', chu: '💬 Hương: ' + ngan(c.text) + ' (việc: ' + ngan(x.text).slice(0, 50) + ')' }
           : { team: 'owner', tieu: 'Thắng trả lời', chu: '💬 Thắng: ' + ngan(c.text) + ' (việc: ' + ngan(x.text).slice(0, 50) + ')' });
       });
       dauVao[3] = bl.length;
