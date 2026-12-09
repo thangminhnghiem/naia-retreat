@@ -16,7 +16,8 @@
   const S = { tt: 'chua', email: '', vai: '', loi: '', ds: [], fb: null, huy: null };
   let veLai = () => {};
   const coKhung = () => !!document.querySelector('[data-viec]');
-  const capNhat = () => { if (coKhung()) veLai(); };
+  // Có dữ liệu mới → vẽ lại khung việc (nếu đang mở) + báo app.js cập nhật số trên menu.
+  const capNhat = () => { if (coKhung()) veLai(); window.dispatchEvent(new Event('naia-viec')); };
 
   // ---------- KHO ----------
   async function mo() {
@@ -155,7 +156,7 @@
       await navigator.serviceWorker.ready;
       let token = 'demo';
       if (!KET_NOI || (K && K.DEMO)) {
-        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Thắng nhắc' : '📌 VIỆC OWNER · Owner giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
+        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Đến giờ' : '📌 VIỆC OWNER · Owner giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
       } else {
         const VAPID = String(window.NAIA_VAPID_KEY || '').trim();
         if (!VAPID) throw new Error('config.js chưa có khoá VAPID.');
@@ -188,7 +189,7 @@
     // Chỉ hiện nhắc đã tới giờ + trong 7 ngày tới; xa hơn gập lại
     const sau7 = giaTri(new Date(Date.now() + 7 * 864e5));
     const gan = nhac.filter((x) => x.tt === 'xong' || !x.han || mocNhac(x) <= sau7), xa = nhac.filter((x) => x.tt !== 'xong' && x.han && mocNhac(x) > sau7);
-    let h = '<div data-viec>' + nhom('Thắng nhắc', gan, 'owner', 'Không có việc cần nhớ trong 7 ngày tới.');
+    let h = '<div data-viec>' + nhom('Nhắc việc', gan, 'owner', 'Không có việc cần nhớ trong 7 ngày tới.');
     if (xa.length) h += '<details class="vc-xong vc-xa"><summary>Xa hơn 7 ngày (' + xa.length + ')</summary>' + xa.sort(theoHan).map((x) => dong(x, 'owner')).join('') + '</details>';
     h += nhom('Đã giao cho Thắng', giao, 'owner', 'Chưa giao việc nào.', '<button class="nut-lien" data-vc-tao="giao">+ Giao việc</button>');
     return h + oTb('owner') + '</div>';
@@ -213,6 +214,16 @@
     return vai === 'owner' ? S.ds.filter((x) => x.loai === 'nhac' && toiGio(x)).length + S.ds.filter((x) => x.loai === 'giao' && x.tt !== 'xong' && quaHan(x)).length
       : S.ds.filter((x) => x.loai === 'giao' && (x.tt === 'moi' || quaHan(x))).length;
   }
+  // Số trên menu "Việc Owner" (thư ký): việc Owner giao chưa bấm Đã nhận + lời Owner trả lời sau lần mở màn gần nhất.
+  const KHOA_XEM = 'naia_viec_xem';
+  function soChuaXem() {
+    mo();
+    if (KET_NOI && (S.tt !== 'ok' || S.vai !== 'admin')) return 0;
+    const moc = localStorage.getItem(KHOA_XEM) || '';
+    return S.ds.filter((x) => (x.loai === 'giao' && x.tt === 'moi') ||
+      (x.bl || []).some((c) => c.ai === 'owner' && String(c.at || '') > moc && !/^✓ Đã xong lần/.test(c.text || ''))).length;
+  }
+  function daXem() { localStorage.setItem(KHOA_XEM, new Date().toISOString()); }
   function dongBaoAdmin() {
     const n = soCan('admin');
     return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Owner giao ' + n + ' việc cần xem</b><span>Mở Việc với Owner ›</span></button>' : '') + '</div>';
@@ -256,7 +267,7 @@
     if (xong && ((nhac && vai === 'owner') || (!nhac && vai === 'admin'))) nut += '<button class="nut-chinh" data-vc-lam="mo-lai">Mở lại</button>';
     if (laNguoiTao) nut += '<button class="nut-chinh" data-vc-lam="sua">Sửa</button><button class="nut-chinh do" data-vc-lam="xoa">Xoá</button>';
     const bl = (x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === vai ? ' cua-minh' : '') + '"><b>' + ten(c.ai) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + esc(c.text) + '</div></div>').join('');
-    const h = hop('<h3>' + (nhac ? 'Thắng nhắc Owner' : 'Owner giao cho Thắng') + '</h3><div class="vc-noi">' + esc(x.text) + '</div>' +
+    const h = hop('<h3>' + (nhac ? 'Nhắc việc' : 'Owner giao cho Thắng') + '</h3><div class="vc-noi">' + esc(x.text) + '</div>' +
       '<p class="phu" style="margin:6px 0 10px">' + [x.han ? (nhac ? 'Nhắc ' : 'Hạn ') + nhanHan(x.han) : 'Không có hạn', LAP[x.lap || ''], nhac ? '' : TT_GIAO[x.tt]].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (nut ? '<div class="ns-nut vc-nut">' + nut + '</div>' : '') +
       '<h4 class="vc-bl-dau">Trao đổi</h4>' + (bl || '<p class="trong">Chưa có trao đổi.</p>') +
@@ -303,5 +314,5 @@
   // Cứ 1 phút vẽ lại nếu đang mở, để "Tới giờ" hiện đúng lúc.
   setInterval(() => { if (coKhung() && !document.querySelector('dialog[open]')) veLai(); }, 60e3);
 
-  window.NaiaViec = { khungOwner, manAdmin, dongBaoAdmin, soCan, gan };
+  window.NaiaViec = { khungOwner, manAdmin, dongBaoAdmin, soCan, soChuaXem, daXem, gan };
 })();

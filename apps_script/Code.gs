@@ -1201,11 +1201,11 @@ function tinViec_(p) {
     const dauVao = ghiNho ? [!xong && moc && moc <= bay ? moc : '', 1, xong ? 1 : 0, bl.length] : t.slice();
     if (!ghiNho) {
       if (x.loai === 'nhac' && !xong && moc && moc <= bay && t[0] !== moc) {
-        tin.push({ team: 'owner', tieu: 'Thắng nhắc', chu: '⏰ ' + ngan(x.text) + (moc !== bay ? ' (' + nhanHanViec_(moc) + ')' : '') });
+        tin.push({ team: 'owner', tieu: 'Đến giờ', chu: '⏰ ' + ngan(x.text) + (moc !== bay ? ' (' + nhanHanViec_(moc) + ')' : '') });
         dauVao[0] = moc;
       }
       if (x.loai === 'nhac' && !t[1]) {   // nhắc không đặt giờ → báo Owner 1 lần ngay khi tạo
-        if (!moc && !xong) tin.push({ team: 'owner', tieu: 'Thắng nhắc', chu: '⏰ ' + ngan(x.text) });
+        if (!moc && !xong) tin.push({ team: 'owner', tieu: 'Nhắc việc', chu: '⏰ ' + ngan(x.text) });
         dauVao[1] = 1;
       }
       if (x.loai === 'giao' && !t[1]) {

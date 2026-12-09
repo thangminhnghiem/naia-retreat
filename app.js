@@ -869,7 +869,7 @@
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
-    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'viec' ? 'them' : man;
+    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
@@ -878,6 +878,7 @@
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
+    soViec();
     const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
@@ -1085,6 +1086,15 @@
     return h;
   }
 
+  // Số đỏ trên menu "Việc Owner": việc Owner giao chưa nhận + lời Owner trả lời chưa xem.
+  function soViec() {
+    const el = $('#so-viec'); if (!el || !window.NaiaViec) return;
+    if (man === 'viec' && !cheDoChu()) window.NaiaViec.daXem();
+    const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem();
+    el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
+  }
+  window.addEventListener('naia-viec', soViec);
+
   // ---------- Thêm ----------
   const ICON_THEM = {
     'dua-don': '<path d="M3.5 15.5v-3l2-5a2 2 0 0 1 1.9-1.3h9.2a2 2 0 0 1 1.9 1.3l2 5v3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M4 12h16"/><path d="M6.5 16.5v2M17.5 16.5v2"/><circle cx="7.5" cy="14.2" r=".9" class="dac"/><circle cx="16.5" cy="14.2" r=".9" class="dac"/>',
@@ -1104,7 +1114,6 @@
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       '</div>' +
-      '<div class="khung-them" style="margin-top:16px">' + muc('viec', 'Việc với Owner', 'Thư ký: nhắc việc cho Owner, nhận việc Owner giao') + '</div>' +
       '<div class="khung-them" style="margin-top:16px">' +
       muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác, VD PIN Owner') +
       '</div>';
