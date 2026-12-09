@@ -1197,3 +1197,9 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .vc-tb-o { margin-top: 12px; }
 .vc-tb-o .nut-phu { width: 100%; margin-top: 6px; }
 @media (prefers-color-scheme: dark) { .vc-chip.vang { color: #f0b84a; } .vc-chip.ok { color: #6fd39a; } }
+/* Menu Bếp: danh sách chọn món trên ô Món ăn / Đồ uống (app Vận hành) */
+.truong select.chon-mon { margin: 4px 0 6px; font-weight: 600; }
+.mon-da-chon { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.mon-da-chon:empty { display: none; }
+.mon-da-chon button { border: 1px solid var(--vien); background: var(--the); color: inherit; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 14px; }
+.mon-da-chon button b { color: var(--gap, #c0392b); margin-left: 2px; }
