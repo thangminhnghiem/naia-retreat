@@ -153,6 +153,8 @@ function doPost(e) {
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };   // 06/12: Lễ tân hỏi lịch ngày mai trên app Vận hành
   if (!LENH_DOC[b.action] && (LENH_VH[b.action] || LENH_QL[b.action])) doiPhienBanNho_();   // lệnh sửa: bỏ bản nhớ cũ (trước + sau)
   if (b.action === 'docVanHanh') return traJson_(nhoTam_('vh', docVanHanh_));
+  // Lịch theo ngày: nhớ 45 giây theo ngày + danh sách booking (bỏ nhớ khi có lệnh sửa, như các lệnh đọc khác).
+  if (b.action === 'docNgay') return traJson_(nhoTam_('ng_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(b.ngay) + '|' + (b.ma || []).join(','))).slice(0, 16), function () { return docNgay_(b); }));
   if (LENH_VH[b.action]) return traJson_(ketThucSua_(b.action, LENH_VH[b.action](b)));   // cả 2 PIN dùng được
   if (LENH_QL[b.action]) {
     if (v.vaiTro !== 'ql' && v.vaiTro !== 'chu') return traJson_({ ok: false, loi: 'sai_quyen', thongBao: 'Mã PIN Vận hành không làm được việc này.' });
