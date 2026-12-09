@@ -124,7 +124,7 @@
     if (t === 'chua' || t === 'dang-tai') return k('Đang tải việc…');
     if (t === 'loi') return k(esc(S.loi), '<button class="nut-phu" data-vc-dn="lai">Thử lại</button>');
     if (t === 'dang-xuat') return k(laOwner ? 'Đăng nhập Google bằng email Hương (giống tab Nhân sự) để xem nhắc việc và việc đã giao.' : 'Phần này chỉ dành cho thư ký của Hương. Đăng nhập Google bằng email Admin của app Lịch làm việc.', '<button class="nut-phu" data-vc-dn="vao">Đăng nhập bằng Google</button>');
-    if (t === 'khong-quyen') return k('Email <b>' + esc(S.email) + '</b> không phải Admin hay Hương.', '<button class="nut-chinh" data-vc-dn="ra">Đổi tài khoản</button>');
+    if (t === 'khong-quyen') return k('Email <b>' + esc(S.email) + '</b> không phải Admin hay Hương.', '<button class="nut-chinh" data-vc-dn="doi">Đăng nhập tài khoản khác</button>');
     if (t === 'chua-quyen-viec') return k('Firestore chưa cho phép mục Việc. Admin cần dán lại quy tắc (firestore.rules) mới nhất rồi bấm Publish.', '<button class="nut-phu" data-vc-dn="lai">Thử lại</button>');
     return '';
   }
@@ -184,7 +184,7 @@
   function khungOwner() {
     const ch = trangThaiKhung(true);
     if (ch) return '<div data-viec><h2 class="nhom" style="margin-top:4px">Nhắc việc</h2>' + ch + '</div>';
-    if (KET_NOI && S.vai !== 'owner') return '<div data-viec></div>';
+    if (KET_NOI && S.vai !== 'owner') return '<div data-viec><h2 class="nhom" style="margin-top:4px">Nhắc việc</h2><div class="o-khung vc-tb-o"><p>Máy này đang đăng nhập tài khoản thư ký (<b>' + esc(S.email) + '</b>). Để xem nhắc việc của Hương, đăng nhập bằng email của Hương.</p><button class="nut-phu" data-vc-dn="doi">Đăng nhập tài khoản khác</button></div></div>';
     const nhac = S.ds.filter((x) => x.loai === 'nhac'), giao = S.ds.filter((x) => x.loai === 'giao');
     // Chỉ hiện nhắc đã tới giờ + trong 7 ngày tới; xa hơn gập lại
     const sau7 = giaTri(new Date(Date.now() + 7 * 864e5));
@@ -199,7 +199,7 @@
     let h = '<h2 class="nhom" style="margin-top:4px">PA</h2>';
     const ch = trangThaiKhung(false);
     if (ch) return '<div data-viec>' + h + ch + '</div>';
-    if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<p class="trong">Bạn đang đăng nhập tài khoản Hương. Hương xem việc ở màn Today (chế độ Hương).</p></div>';
+    if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<div class="o-khung vc-tb-o"><p>Máy này đang đăng nhập tài khoản của Hương (<b>' + esc(S.email) + '</b>). Mục PA cần tài khoản Google của thư ký (Admin app Lịch).</p><button class="nut-phu" data-vc-dn="doi">Đăng nhập tài khoản khác</button></div></div>';
     const nhac = S.ds.filter((x) => x.loai === 'nhac'), giao = S.ds.filter((x) => x.loai === 'giao');
     h += nhom('Hương giao', giao, 'admin', 'Hương chưa giao việc nào.');
     h += nhom('Nhắc Hương', nhac, 'admin', 'Chưa có nhắc việc nào.', '<button class="nut-lien" data-vc-tao="nhac">+ Tạo nhắc</button>');
@@ -305,7 +305,7 @@
     });
     nd.querySelectorAll('[data-vc-dn]').forEach((b) => b.onclick = () => {
       const k = b.dataset.vcDn;
-      if (k === 'vao') dangNhap();
+      if (k === 'vao' || k === 'doi') dangNhap();   // 'doi': chọn tài khoản Google khác (thay tài khoản đang dùng)
       if (k === 'ra' && S.fb && confirm('Đăng xuất tài khoản Google này?')) S.fb.signOut(S.fb.auth);
       if (k === 'lai') { if (S.fb && S.fb.auth.currentUser) vao(S.fb.auth.currentUser); else { S.tt = 'chua'; mo(); } ve(); }
     });
