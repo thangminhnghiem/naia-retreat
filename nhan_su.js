@@ -1,11 +1,11 @@
 /* Naia Retreat — chế độ Owner · tab Nhân sự (09/12/2026).
- * Owner xem / sửa lịch làm của nhân viên, duyệt nghỉ phép + đổi ca, gửi thông báo lên Bảng tin của app Lịch làm việc
+ * Owner xem / sửa lịch làm của nhân viên, duyệt nghỉ phép + đổi ca, gửi thông báo lên Bảng tin của app Lịch làm việc và Thông báo
  * (repo naia-lich-lam-viec) và xem ai đã bấm "Đã đọc".
  * BẢN DÙNG THỬ: đọc / ghi thẳng dữ liệu dùng thử của app Lịch (localStorage `naia-lich-demo-v1`, cùng tên miền
  * github.io nên dùng chung được trên cùng máy + trình duyệt). Khi app Lịch nối Firebase thì đổi phần KHO bên dưới.
  * Dữ liệu (giống app Lịch): teams {id,name,order,minStaff,color}; staff {id,name,teamId,active,order};
  * sched {'YYYY-MM': {staffId: {ngày: "HH:MM-HH:MM" | ca gãy nối "+" | "OFF", làm thay team khác thêm "@teamId"}}};
- * leaves / swaps (status cho | duyet | tuchoi); posts {byOwner, teams[], needAck, reads{staffId: ISO}, pinned};
+ * leaves / swaps (status cho | duyet | tuchoi); posts {byOwner, teams[], people[] (gửi riêng), needAck, reads{staffId: ISO}, pinned};
  * comments {target:'posts/<id>', byOwner}; notifs {to: staffId | 'mgr' | 'all'}; logs {byName, why, ym, n, changes}.
  */
 (function () {
@@ -127,7 +127,9 @@
   const caNgay = (d, sid, s) => (canThang(thangCua(s)), 0) || (((d.sched || {})[thangCua(s)] || {})[sid] || {})[Number(s.slice(8))] || '';
   function phep(d) { const m = {}; (d.leaves || []).forEach((l) => { if (l.status !== 'duyet') return; for (let x = l.from; x <= l.to; x = congNgay(x, 1)) (m[l.staffId] || (m[l.staffId] = {}))[x] = l; }); return m; }
   const doiNguoi = (x) => (Array.isArray(x.teams) ? x.teams : []).filter(Boolean);
-  const nguoiNhan = (d, x) => nguoi(d).filter((p) => !doiNguoi(x).length || doiNguoi(x).includes(p.teamId));
+  // people [] = gửi riêng từng người (có thì bỏ qua teams); app Lịch chỉ cho người nhận + Admin thấy.
+  const riengNguoi = (x) => (Array.isArray(x.people) ? x.people : []).filter(Boolean);
+  const nguoiNhan = (d, x) => riengNguoi(x).length ? nguoi(d).filter((p) => riengNguoi(x).includes(p.id)) : nguoi(d).filter((p) => !doiNguoi(x).length || doiNguoi(x).includes(p.teamId));
   const daDoc = (x, sid) => (x.reads || {})[sid] || '';
   const choDuyet = (d) => (d.leaves || []).filter((l) => l.status === 'cho').length + (d.swaps || []).filter((w) => w.status === 'cho').length;
   function thieuNguoi(d, s) {
@@ -165,23 +167,23 @@
       const t = FS.trangThai, khung = (tieuDe, chu, nut) => '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung ns-dn"><h3>' + tieuDe + '</h3><p>' + chu + '</p>' + (nut || '') + '</div>';
       if (t === 'chua' || t === 'dang-tai') return khung('Đang tải…', 'Đang mở dữ liệu nhân sự.');
       if (t === 'loi') return khung('Chưa mở được dữ liệu', esc(FS.loi), '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
-      if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Owner', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc. Đăng nhập Google bằng email Owner một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
-      if (t === 'khong-quyen') return khung('Email này chưa có quyền Owner', 'Bạn đang đăng nhập bằng <b>' + esc(FS.email) + '</b>. Nhờ Admin mở app Lịch làm việc → Nhân sự → Cài đặt → điền đúng email này vào ô "Email của Owner", rồi bấm Thử lại.',
+      if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Owner', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc và Thông báo. Đăng nhập Google bằng email Owner một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
+      if (t === 'khong-quyen') return khung('Email này chưa có quyền Owner', 'Bạn đang đăng nhập bằng <b>' + esc(FS.email) + '</b>. Nhờ Admin mở app Lịch làm việc và Thông báo → Nhân sự → Cài đặt → điền đúng email này vào ô "Email của Owner", rồi bấm Thử lại.',
         '<div class="ns-nut"><button class="nut-phu" data-ns-dn="lai">Thử lại</button><button class="nut-chinh" data-ns-dn="ra">Đổi tài khoản</button></div>');
       if (FS.d && !FS.d.staff.length) return khung('Chưa có nhân viên', 'App Lịch làm việc chưa có danh sách nhân viên. Admin thêm nhân viên trong app Lịch trước.', '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
     }
     const d = doc();
     if (!d) {
       return '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung"><h3>Chưa có dữ liệu lịch làm việc trên máy này</h3>' +
-        '<p>Đây là bản dùng thử: tab Nhân sự lấy dữ liệu của app Lịch làm việc trên cùng máy và cùng trình duyệt. Hãy mở app Lịch một lần trên máy này rồi quay lại.</p>' +
-        '<p><a class="nut-phu" style="display:inline-block;text-decoration:none;line-height:24px" href="' + LINK_LICH + '" target="_blank" rel="noopener">Mở app Lịch làm việc ›</a></p>' +
+        '<p>Đây là bản dùng thử: tab Nhân sự lấy dữ liệu của app Lịch làm việc và Thông báo trên cùng máy và cùng trình duyệt. Hãy mở app Lịch một lần trên máy này rồi quay lại.</p>' +
+        '<p><a class="nut-phu" style="display:inline-block;text-decoration:none;line-height:24px" href="' + LINK_LICH + '" target="_blank" rel="noopener">Mở app Lịch làm việc và Thông báo ›</a></p>' +
         '<p class="phu">Khi app Lịch nối Firebase, Owner xem được lịch thật ở mọi máy.</p></div>';
     }
     const cd = choDuyet(d), tin = (d.posts || []).filter((x) => x.byOwner).length;
     const seg = [['nay', 'Theo ngày'], ['thang', 'Tháng'], ['yc', 'Yêu cầu' + (cd ? ' (' + cd + ')' : '')], ['tb', 'Thông báo']];
     let h = '<div class="phan-doan ns-seg">' + seg.map((x) => '<button data-ns-tab="' + x[0] + '"' + (UI.tab === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
     h += UI.tab === 'nay' ? veNgay(d) : UI.tab === 'thang' ? veThang(d) : UI.tab === 'yc' ? veYeuCau(d) : veThongBao(d);
-    h += KET_NOI ? '<p class="phu ns-demo">Đăng nhập: ' + esc(FS.email) + ' · <button class="nut-lien" data-ns-dn="ra">Đăng xuất</button></p>' : '<p class="phu ns-demo">Bản dùng thử: dữ liệu lấy từ app Lịch làm việc trên máy này' + (tin ? '' : '') + '.</p>';
+    h += KET_NOI ? '<p class="phu ns-demo">Đăng nhập: ' + esc(FS.email) + ' · <button class="nut-lien" data-ns-dn="ra">Đăng xuất</button></p>' : '<p class="phu ns-demo">Bản dùng thử: dữ liệu lấy từ app Lịch làm việc và Thông báo trên máy này' + (tin ? '' : '') + '.</p>';
     return h;
   }
 
@@ -256,10 +258,10 @@
     const ds = (d.posts || []).filter((x) => x.byOwner).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     let h = '<button class="nut-phu ns-viet" data-ns-viet="1">+ Gửi thông báo</button>';
     h += '<h2 class="nhom">Đã gửi (' + ds.length + ')</h2>';
-    if (!ds.length) return h + '<p class="trong">Chưa gửi thông báo nào. Thông báo hiện trên Bảng tin của app Lịch làm việc.</p>';
+    if (!ds.length) return h + '<p class="trong">Chưa gửi thông báo nào. Thông báo hiện trên Bảng tin của app Lịch làm việc và Thông báo.</p>';
     return h + ds.map((x) => {
       const nn = nguoiNhan(d, x), doc_ = nn.filter((p) => daDoc(x, p.id)), chua = nn.filter((p) => !daDoc(x, p.id));
-      const tg = doiNguoi(x).map((i) => (doiCua(d, i) || {}).name).filter(Boolean);
+      const tg = riengNguoi(x).length ? ['riêng ' + riengNguoi(x).map((i) => tenAi(d, i)).join(', ')] : doiNguoi(x).map((i) => (doiCua(d, i) || {}).name).filter(Boolean);
       const bl = (d.comments || []).filter((c) => c.target === 'posts/' + x.id).length;
       const nhacGan = x.nhacLuc && Date.now() - new Date(x.nhacLuc) < 3600e3;
       let b = '<div class="o-khung ns-tin' + (x.pinned ? ' ghim' : '') + '">' + (x.pinned ? '<div class="ns-ghim">Đã ghim</div>' : '') +
@@ -366,20 +368,29 @@
   function hopViet() {
     const d = doc(); if (!d) return;
     const h = hop('<h3>Gửi thông báo cho nhân viên</h3><form id="ns-form-tb"><label class="truong">Nội dung<textarea id="ns-tb-chu" maxlength="1000" required placeholder="Ví dụ: Thứ Bảy này cả nhà họp lúc 15:00 ở sảnh."></textarea></label>' +
-      '<div class="truong">Gửi cho<div class="loc-bl ns-nhan"><button type="button" data-nhan="" class="chon">Tất cả</button>' + doi(d).map((t) => '<button type="button" data-nhan="' + esc(t.id) + '">' + esc(t.name) + '</button>').join('') + '</div></div>' +
+      '<div class="truong">Gửi cho<div class="phan-doan ns-seg ns-kieu"><button type="button" data-kieu="team" class="chon">Theo team</button><button type="button" data-kieu="nguoi">Chọn người</button></div>' +
+      '<div class="loc-bl ns-nhan" data-o="team"><button type="button" data-nhan="" class="chon">Tất cả</button>' + doi(d).map((t) => '<button type="button" data-nhan="' + esc(t.id) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
+      '<div class="ns-chon-nguoi" data-o="nguoi" hidden><p class="phu">Chỉ người được chọn (và Admin) thấy thông báo này.</p>' + doi(d).map((t) => { const ps = nguoi(d).filter((p) => p.teamId === t.id); return ps.length ? '<div class="ns-nhom-nguoi"><b>' + esc(t.name) + '</b><div class="loc-bl ns-nhan">' + ps.map((p) => '<button type="button" data-nguoi="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div></div>' : ''; }).join('') + '</div></div>' +
       '<label class="ns-chon"><input type="checkbox" id="ns-tb-doc" checked> Nhân viên phải bấm “Đã đọc”</label><label class="ns-chon"><input type="checkbox" id="ns-tb-ghim"> Ghim lên đầu Bảng tin</label>' +
       '<p class="loi-hop" id="ns-loi"></p><div class="ns-nut"><button class="nut-phu" type="submit">Gửi</button><button class="nut-chinh" type="button" data-dong>Huỷ</button></div></form>');
-    const chon = new Set();
+    const chon = new Set(), chonNguoi = new Set(); let kieu = 'team';
     const veChon = () => h.querySelectorAll('[data-nhan]').forEach((b) => b.classList.toggle('chon', b.dataset.nhan ? chon.has(b.dataset.nhan) : !chon.size));
     h.querySelectorAll('[data-nhan]').forEach((b) => b.onclick = () => { const k = b.dataset.nhan; if (!k) chon.clear(); else if (chon.has(k)) chon.delete(k); else chon.add(k); veChon(); });
+    h.querySelectorAll('[data-nguoi]').forEach((b) => b.onclick = () => { const k = b.dataset.nguoi; if (chonNguoi.has(k)) chonNguoi.delete(k); else chonNguoi.add(k); b.classList.toggle('chon', chonNguoi.has(k)); });
+    h.querySelectorAll('[data-kieu]').forEach((b) => b.onclick = () => {
+      kieu = b.dataset.kieu; h.querySelectorAll('[data-kieu]').forEach((x) => x.classList.toggle('chon', x === b));
+      h.querySelectorAll('[data-o]').forEach((o) => { o.hidden = o.dataset.o !== kieu; });
+    });
     h.querySelector('[data-dong]').onclick = () => h.close();
     h.querySelector('#ns-form-tb').onsubmit = (e) => {
       e.preventDefault(); const text = h.querySelector('#ns-tb-chu').value.trim(); if (!text) { h.querySelector('#ns-loi').textContent = 'Hãy viết nội dung.'; return; }
+      const rieng = kieu === 'nguoi';
+      if (rieng && !chonNguoi.size) { h.querySelector('#ns-loi').textContent = 'Hãy chọn ít nhất 1 người.'; return; }
       sua((dd) => {
-        const x = { id: uid('p'), text: text.slice(0, 1000), by: '', byEmail: emailToi(), byMgr: false, byOwner: true, teams: [...chon], needAck: h.querySelector('#ns-tb-doc').checked, reads: {}, pinned: h.querySelector('#ns-tb-ghim').checked, createdAt: new Date().toISOString() };
+        const x = { id: uid('p'), text: text.slice(0, 1000), by: '', byEmail: emailToi(), byMgr: false, byOwner: true, teams: rieng ? [] : [...chon], people: rieng ? [...chonNguoi] : [], needAck: h.querySelector('#ns-tb-doc').checked, reads: {}, pinned: h.querySelector('#ns-tb-ghim').checked, createdAt: new Date().toISOString() };
         dd.posts.push(x);
-        const m = 'Owner gửi thông báo: ' + clip(text) + (x.needAck ? ' Hãy mở Bảng tin và bấm “Đã đọc”.' : '');
-        if (!chon.size) baoTin(dd, 'all', m, 'tin'); else nguoiNhan(dd, x).forEach((p) => baoTin(dd, p.id, m, 'tin'));
+        const m = 'Owner gửi ' + (rieng ? 'riêng bạn' : 'thông báo') + ': ' + clip(text) + (x.needAck ? ' Hãy mở Bảng tin và bấm “Đã đọc”.' : '');
+        if (!rieng && !chon.size) baoTin(dd, 'all', m, 'tin'); else nguoiNhan(dd, x).forEach((p) => baoTin(dd, p.id, m, 'tin'));
       });
       h.close(); UI.tab = 'tb'; veLai();
     };

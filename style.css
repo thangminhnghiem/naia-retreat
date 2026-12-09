@@ -1159,3 +1159,10 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .ns-viet.nut-phu { min-height: 50px; }
 .ns-bang td.lam { background: color-mix(in srgb, var(--vao) 8%, var(--the)) !important; }
 .ns-canh p { margin: 4px 0 0; font-size: 14px; }
+
+/* Owner · gửi thông báo riêng từng người (09/12, naia-v83) */
+.ns-kieu { margin: 6px 0 10px; }
+[data-o][hidden] { display: none !important; }
+.ns-chon-nguoi .phu { margin: 0 0 8px; }
+.ns-nhom-nguoi { margin-bottom: 10px; }
+.ns-nhom-nguoi > b { display: block; font-size: 13px; color: var(--chu-phu, #6e6e73); margin-bottom: 4px; font-weight: 600; }
