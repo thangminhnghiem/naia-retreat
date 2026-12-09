@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -530,7 +530,7 @@
       chi: thieuItin.map((x) => esc(x.k.ten) + ' (' + (x.k.itin ? 'đã tạo, chưa gửi' : 'chưa tạo') + ' · ' + (x.h.tre ? 'trễ ' + x.h.tre + ' ngày' : 'hạn hôm nay') + ')').join(', ') + ' · cần gửi trước ' + HAN_ITIN + ' ngày' });
     if (soChuaXep) viec.push({ muc: 'vua', tieu: soChuaXep + ' booking chưa xếp phòng', chi: 'Chỉ ghi SPA, chưa rõ LÚA hay TRƯỚC', diPhong: true });
     if (loiNgay.length) viec.push({ muc: 'vua', tieu: loiNgay.length + ' dòng có ngày sai trong Sheet', chi: 'Hàng ' + loiNgay.map((k) => k.hang).join(', ') + ' · kiểm tra cột check-in/out' });
-    let html = khungCanXuLy(viec) +
+    let html = (window.NaiaViec ? window.NaiaViec.dongBaoAdmin() : '') + khungCanXuLy(viec) +
       '<p class="tong-gon"><b>' + tongKhach(dangO) + '</b> khách đang ở · <b>' + tongKhach(toi.filter((k) => k.vao === mai)) + '</b> đến mai · <b>' +
       conLai.filter((k) => k.vao <= tuan).length + '</b> booking 7 ngày tới</p>' + khungDonPhong(dp);
 
@@ -874,8 +874,11 @@
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
+    if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
+    nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
+    soViec();
     const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
@@ -981,7 +984,7 @@
   function veChu() {
     const n = soLieuChu(), { hn, dangO, den, di, viecHn, xong, quaGio, blChua, xeChua, chuaChot, chay } = n;
     const o = (so, chu, lop, di) => '<button class="o-chu' + (lop ? ' ' + lop : '') + '"' + (di ? ' data-chu-di="' + di + '"' : '') + '><b>' + so + '</b><span>' + chu + '</span></button>';
-    let h = '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2>' +
+    let h = (window.NaiaViec ? window.NaiaViec.khungOwner() : '') + '<h2 class="nhom" style="margin-top:4px">Hôm nay · ' + ngayDayDu(hn) + '</h2>' +
       '<button class="vong-hero" data-chu-di="chu-rt">' + NaiaUI.vong(xong, viecHn.length, 76) +
       '<span class="vh-chu"><b>' + xong + '<small>/' + viecHn.length + '</small></b><span>việc team đã làm hôm nay</span>' +
       (quaGio ? '<em>' + quaGio + ' việc quá giờ</em>' : '<em class="ok">Không có việc quá giờ</em>') + '</span></button>' +
@@ -1083,6 +1086,15 @@
     return h;
   }
 
+  // Số đỏ trên menu "Việc Owner": việc Owner giao chưa nhận + lời Owner trả lời chưa xem.
+  function soViec() {
+    const el = $('#so-viec'); if (!el || !window.NaiaViec) return;
+    if (man === 'viec' && !cheDoChu()) window.NaiaViec.daXem();
+    const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem();
+    el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
+  }
+  window.addEventListener('naia-viec', soViec);
+
   // ---------- Thêm ----------
   const ICON_THEM = {
     'dua-don': '<path d="M3.5 15.5v-3l2-5a2 2 0 0 1 1.9-1.3h9.2a2 2 0 0 1 1.9 1.3l2 5v3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M4 12h16"/><path d="M6.5 16.5v2M17.5 16.5v2"/><circle cx="7.5" cy="14.2" r=".9" class="dac"/><circle cx="16.5" cy="14.2" r=".9" class="dac"/>',
@@ -1090,6 +1102,7 @@
     'bao-cao': '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="15.5" y="10" width="3" height="8" rx="1"/>',
     tim: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.6-4.6"/>',
     chu: '<path d="M4 17.5 3 8l5 3.5L12 5l4 6.5L21 8l-1 9.5Z"/><path d="M4.5 20.5h15"/>',
+    viec: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="m8.5 12 2 2 4-4"/><path d="M8.5 17.5h7"/>',
     'doi-pin': '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.5" r="1.2" class="dac"/>',
   };
   function veThem() {
