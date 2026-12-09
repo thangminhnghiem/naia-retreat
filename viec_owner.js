@@ -156,7 +156,7 @@
       await navigator.serviceWorker.ready;
       let token = 'demo';
       if (!KET_NOI || (K && K.DEMO)) {
-        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Đến giờ' : '📌 VIỆC HƯƠNG · Hương giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
+        await reg.showNotification(vai === 'owner' ? '⏰ NHẮC VIỆC · Đến giờ' : '📌 VIỆC TỪ HƯƠNG · Hương giao việc', { body: '(Dùng thử) Thông báo sẽ hiện như thế này.', icon: 'icons/icon-192.png', tag: 'naia-viec' });
       } else {
         const VAPID = String(window.NAIA_VAPID_KEY || '').trim();
         if (!VAPID) throw new Error('config.js chưa có khoá VAPID.');
@@ -196,7 +196,7 @@
   }
   // Thư ký: màn Thêm → Việc với Owner
   function manAdmin() {
-    let h = '<h2 class="nhom" style="margin-top:4px">Việc với Hương</h2>';
+    let h = '<h2 class="nhom" style="margin-top:4px">Việc từ Hương</h2>';
     const ch = trangThaiKhung(false);
     if (ch) return '<div data-viec>' + h + ch + '</div>';
     if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<p class="trong">Bạn đang đăng nhập tài khoản Hương. Hương xem việc ở màn Today (chế độ Hương).</p></div>';
@@ -226,7 +226,7 @@
   function daXem() { localStorage.setItem(KHOA_XEM, new Date().toISOString()); }
   function dongBaoAdmin() {
     const n = soCan('admin');
-    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Hương giao ' + n + ' việc cần xem</b><span>Mở Việc với Hương ›</span></button>' : '') + '</div>';
+    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Hương giao ' + n + ' việc cần xem</b><span>Mở Việc từ Hương ›</span></button>' : '') + '</div>';
   }
 
   // ---------- hộp (dialog) ----------
