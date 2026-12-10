@@ -489,7 +489,7 @@
       (lenh.ma || []).forEach((m) => { can[m] = 1; });
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay === d) can[x.ma] = 1; });
       k.dong.forEach((x) => { if (can[x.ma]) chot[x.ma] = (chot[x.ma] || 0) + 1; });
-      return { ok: true, ngay: d, chot, xacNhan: xnDemo(d, d), binhLuan: blDemo(d, d), dong: k.dong.filter((x) => can[x.ma] && (x.team === 'khach' || x.ngay === d)) };
+      return { ok: true, ngay: d, chot, xacNhan: xnDemo(d, d), binhLuan: blDemo(d, d), donPhong: (k.donPhong || []).filter((x) => x.ngay === d), dong: k.dong.filter((x) => can[x.ma] && (x.team === 'khach' || x.ngay === d)) };
     }
     if (a === 'xacNhanNgay') {
       k.xacNhan = (k.xacNhan || []).filter((x) => !(x.ngay === lenh.ngay && x.ma === lenh.ma));

@@ -206,7 +206,7 @@
   }
   // Lịch theo ngày: chuyển danh sách booking (không gồm SĐT / email / tiền) sang ngay.html qua sessionStorage.
   function moNgay(d) {
-    const tu = congNgay(homNay(), -7), den = congNgay(homNay(), 60);
+    const tu = congNgay(homNay(), -120), den = congNgay(homNay(), 60);   // 10/12: lùi xem lại ngày cũ (tới 4 tháng)
     const ds = hopLe().filter((k) => !k.huy && k.ra >= tu && k.vao <= den)
       .map((k) => Object.assign(thongTinBooking(k), { itin: k.itin || null, lich: k.lich || 0 }));
     sessionStorage.setItem('naia-ds-ngay', JSON.stringify({ ngay: d, ds }));
@@ -463,7 +463,8 @@
       (mai.some((x) => x.gap) ? mai.filter((x) => x.gap).length + ' phòng gấp · ' : '') + 'Housekeeping được báo lúc 17:00 hôm nay</span></summary><section class="dp-ds">' + mai.map((x) =>
         '<div class="dp-dong' + (x.gap ? ' gap' : '') + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
         esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp</i>' : '') + '</span></div><em>' + (x.loai === 'ra' ? 'Sau 12:00' : 'Trước 14:00') + '</em></div>').join('') + '</section></details>' : '';
-    if (!dp.length) return khungMai ? '<div class="dau-nhom"><h2 class="nhom">Dọn phòng</h2></div>' + khungMai : '';
+    const xemCu = '<button type="button" class="dp-xem-cu" data-di-ngay="' + congNgay(homNay(), -1) + '">Xem lại hôm qua, ngày trước ›</button>';
+    if (!dp.length) return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng</h2></div>' + khungMai + xemCu;
     // Xong = Housekeeping đã dọn và (phòng check-in / check-out) Lễ tân đã kiểm "Đạt".
     const can = dp.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn'), xong = can.filter((x) => x.xong && (x.loai === 'o' || x.kiem === 'Đạt')).length;
     return '<div class="dau-nhom"><h2 class="nhom">Dọn phòng hôm nay</h2><span class="dp-dem">' + NaiaUI.vong(xong, can.length, 22) + xong + '/' + can.length + ' xong</span></div>' +
@@ -481,7 +482,7 @@
           (nhac ? '<button type="button" class="dp-nhac' + (daNhac ? ' lai' : '') + '" data-nhac-dp="' + esc(x.id) + '" aria-label="Nhắc Housekeeping dọn phòng ' + esc(x.phong || '') + '">' + (daNhac ? 'Nhắc lại' : 'Nhắc HK') + '</button>' : '') +
           '</div></div>';
       }).join('') + '</section>' +
-      (can.length > xong ? '<p class="dp-ghi">Phòng khách đến hôm nay mà chưa dọn: app tự nhắc Housekeeping lúc 12:00.</p>' : '') + khungMai;
+      (can.length > xong ? '<p class="dp-ghi">Phòng khách đến hôm nay mà chưa dọn: app tự nhắc Housekeeping lúc 12:00.</p>' : '') + khungMai + xemCu;
   }
 
   // ---------- Tổng quan (id màn vẫn là sap-toi) ----------
