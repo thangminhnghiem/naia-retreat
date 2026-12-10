@@ -732,15 +732,10 @@
     ['Matcha', ['Coconut Matcha', 'Matcha Latte']],
     ['Tea', ['Green Tea', 'Ginger Tea', 'Brown Rice Tea']],
   ];
-  // Menu Spa (10/12): tiêu đề trong menu spa Naia (body therapy 60/90 phút, scrub/wrap 45, facial 60, foot care 90), không giá.
-  const MASSAGE = ['Aromatherapy Massage', 'Herbal Compress Massage', 'Hot Stone Massage', 'Bamboo Roller Massage', 'Trigger Point Massage'];
+  // Menu Spa (10/12): tiêu đề trong menu spa Naia, không giá, không số phút (người dùng bỏ); Scrub / Wrap / Facial chỉ 1 mục, không tách loại.
   const MENU_SPA = [
-    ['Body therapy · 60 phút', MASSAGE.map((t) => t + ' 60p')],
-    ['Body therapy · 90 phút', MASSAGE.map((t) => t + ' 90p')],
-    ['Body scrub · 45 phút', ['Sea Salt + Citrus', 'Vietnamese Coffee', 'Rose Petals'].map((t) => 'Body Scrub ' + t + ' 45p')],
-    ['Body wrap · 45 phút', ['Aloe Vera', 'Coconut Milk', 'Turmeric + Honey'].map((t) => 'Body Wrap ' + t + ' 45p')],
-    ['Facial care · 60 phút', ['Oily', 'Dry', 'Combination', 'Sensitive'].map((t) => 'Facial ' + t + ' 60p')],
-    ['Foot care · 90 phút', ['Foot Care 90p']],
+    ['Body therapy', ['Aromatherapy Massage', 'Herbal Compress Massage', 'Hot Stone Massage', 'Bamboo Roller Massage', 'Trigger Point Massage']],
+    ['Khác', ['Body Scrub', 'Body Wrap', 'Facial Care', 'Foot Care']],
   ];
   const MENU_DAU = [['Dầu massage', ['Green Scent', 'Spring Garden', 'Love Cuddle', 'Tra Que Herb']]];
   const escM = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
