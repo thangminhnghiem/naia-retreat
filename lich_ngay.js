@@ -23,6 +23,8 @@
   let dangSua = null, themMa = '';
   const theMo = new Set();   // 'ngày|mã' của thẻ khách đang mở (giữ khi vẽ lại)
   let bepMo = false;
+  let dpLuu = null;     // trạng thái dọn phòng đã lưu của ngày này (null = Code.gs cũ chưa gửi)
+  let dpMo = null;      // khung Dọn phòng đang mở? (null = theo mặc định: mở khi xem ngày đã qua)
   let khoaPin = '';   // có = mở từ app Vận hành (PIN Vận hành, Lễ tân làm việc); trống = app Quản lý (chỉ xem + bình luận)
   const laVh = () => !!khoaPin;
   const goi = (lenh) => K.goi(khoaPin ? Object.assign({}, lenh, { khoaPin, boPhan: 'le_tan' }) : lenh);
@@ -75,6 +77,7 @@
       dong = kq.dong || []; chot = kq.chot || {};
       xn = {}; (kq.xacNhan || []).forEach((x) => { xn[x.ma] = x; });
       bl = kq.binhLuan || [];
+      dpLuu = Array.isArray(kq.donPhong) ? kq.donPhong : null;
       ve();
     };
     try { const cu = JSON.parse(localStorage.getItem(khoaNho) || 'null'); if (cu && !dong.length) dung(cu); } catch (e) { /* bỏ qua */ }
@@ -99,13 +102,20 @@
     const soNguoi = kh.reduce((s, k) => s + (parseInt(k.pax, 10) || 1), 0);
 
     let h = '<div class="chon-ngay"><button class="nut-nho" data-dich="-1" aria-label="Ngày trước">‹</button>' +
-      ['Hôm nay', 'Ngày mai'].map((t, i) => { const v = L.congNgay(L.homNay(), i); return '<button class="nut-ngay' + (v === ngay ? ' dang-chon' : '') + '" data-ngay="' + v + '">' + t + '</button>'; }).join('') +
-      '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">›</button></div>';
+      [['Hôm qua', -1], ['Hôm nay', 0], ['Ngày mai', 1]].map(([t, i]) => { const v = L.congNgay(L.homNay(), i); return '<button class="nut-ngay' + (v === ngay ? ' dang-chon' : '') + '" data-ngay="' + v + '">' + t + '</button>'; }).join('') +
+      '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">›</button>' +
+      // Lịch chọn ngày bất kỳ (ô date trong suốt phủ lên nút 📅)
+      '<label class="nut-nho chon-lich" aria-label="Chọn ngày khác"><svg class="ve" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3v4M15.5 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
+      '<input type="date" id="o-chon-ngay" value="' + ngay + '"></label></div>';
+    const qua = ngay < L.homNay();
+    if (qua) h += '<p class="bao-ngay-qua">🕘 Ngày đã qua · xem lại việc đã làm, dọn phòng, bình luận của ngày này</p>';
 
     h += '<p class="tong-gon"><b>' + kh.length + '</b> booking · <b>' + soNguoi + '</b> khách · đã hỏi <b class="' + (daHoi === kh.length ? 'mau-vao' : '') + '">' + daHoi + '/' + kh.length + '</b>' +
       (chuaChot ? ' · <b class="canh-bao-chu">' + chuaChot + '</b> chưa chốt lịch' : '') + '</p>';
 
     if (!kh.length) return void ($('#noi-dung').innerHTML = h + '<p class="trong">Không có khách nào ở ngày này.</p>');
+    const dp = veDonPhong(qua);
+    if (qua) h += dp;   // ngày đã qua: dọn phòng lên đầu (hay xem lại nhất)
 
     h += laVh() ? '<details class="huong-dan-gon"><summary>Cách làm</summary><p class="chu-mo">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…). ' +
       'Bấm tên khách để mở lịch → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. Team Spa, Bếp thấy ngay trong app.</p></details>'
@@ -114,6 +124,7 @@
     blMap = L.blTheoViec(bl);
     kh.forEach((k) => { h += theKhach(k, trung); });
     h += veBep(kh);
+    if (!qua) h += dp;
     $('#noi-dung').innerHTML = h;
   }
 
@@ -208,13 +219,49 @@
     return h + '</details>';
   }
 
+  // Dọn phòng của ngày đang xem (Housekeeping + Lễ tân kiểm). Chỉ xem.
+  function veDonPhong(qua) {
+    const bk = ds.filter((k) => !k.huy).map((k) => ({ ma: k.ma, ten: k.ten, phong: k.noiO, pax: k.pax, vao: k.vao, ra: k.ra }));
+    const viec = L.viecDonPhong(bk, dpLuu || [], ngay, []);
+    if (!viec.length) return '';
+    const mo = dpMo === null ? qua : dpMo;
+    const can = viec.filter((x) => x.loai !== 'o' || x.can === 'Cần dọn');
+    const xong = can.filter((x) => x.xong && (x.loai === 'o' || x.kiem === 'Đạt')).length;
+    const gio = (s) => (/(\d{1,2}:\d{2})\s*$/.exec(s || '') || [])[1] || '';
+    const tt = (x) => {
+      if (!dpLuu) return ['', '…'];
+      if (x.kiem === 'Dọn lại' && !x.xong) return ['gap', 'Lễ tân yêu cầu dọn lại'];
+      if (x.xong) {
+        const don = 'Đã dọn' + (gio(x.xongLuc) ? ' ' + gio(x.xongLuc) : '') + (x.nguoi ? ' · ' + x.nguoi : '');
+        if (x.loai === 'o') return ['ok', don];
+        return x.kiem === 'Đạt' ? ['ok', don + ' · kiểm Đạt'] : ['vua', don + ' · chưa kiểm'];
+      }
+      if (x.loai === 'o') return x.can === 'Không cần' ? ['', 'Khách không cần dọn'] : x.can === 'Cần dọn' ? [qua ? 'gap' : 'vua', 'Khách cần dọn · chưa dọn'] : ['', 'Chưa hỏi khách'];
+      return [qua ? 'gap' : 'vua', 'Chưa dọn'];
+    };
+    let h = '<details class="nhom-gon"' + (mo ? ' open' : '') + ' data-dp><summary><b>Housekeeping · dọn phòng</b><span>' +
+      (dpLuu ? xong + '/' + can.length + ' xong' : viec.length + ' phòng') + '</span></summary>';
+    if (!dpLuu) h += '<p class="chu-mo" style="margin:4px 2px 8px">Chưa đọc được trạng thái dọn phòng: cần dán Code.gs mới vào Sheet Retreat (Deploy → New version).</p>';
+    h += '<section class="dp-ds">' + viec.map((x) => {
+      const [lop, chu] = tt(x);
+      return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +
+        esc(L.LOAI_DON[x.loai]) + (x.gap ? ' · <i>đổi khách</i>' : '') + '</span>' +
+        (x.ghiChu ? '<small class="chu-mo">' + esc(x.ghiChu) + '</small>' : '') + '</div><em>' + esc(chu) + '</em></div>';
+    }).join('') + '</section>';
+    return h + '</details>';
+  }
+
   // ---------- Bấm ----------
-  function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; bl = []; ve(); tai(); }
+  function doiNgay(d) { if (!d || d === ngay) return; ngay = d; sessionStorage.setItem('naia-ngay-chon', d); dong = []; chot = {}; xn = {}; bl = []; dpLuu = null; dpMo = null; ve(); tai(); }
+  $('#noi-dung').addEventListener('change', (e) => {
+    if (e.target.id === 'o-chon-ngay' && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) doiNgay(e.target.value);
+  });
   $('#noi-dung').addEventListener('toggle', (e) => {
     const d = e.target;
     if (!d.matches) return;
     if (d.matches('details[data-khach]')) { const id = ngay + '|' + d.dataset.khach; if (d.open) theMo.add(id); else theMo.delete(id); }
     else if (d.matches('details[data-bep]')) bepMo = d.open;
+    else if (d.matches('details[data-dp]')) dpMo = d.open;
   }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
     const t = e.target;

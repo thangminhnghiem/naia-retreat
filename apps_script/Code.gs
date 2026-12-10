@@ -636,6 +636,7 @@ function docNgay_(b) {
   tatCa.forEach(function (x) { if (can[x.ma]) chot[x.ma] = (chot[x.ma] || 0) + 1; });
   return {
     ok: true, ngay: d, chot: chot, xacNhan: docXacNhan_(d, d), binhLuan: docBinhLuan_(d, d),
+    donPhong: docDonPhong_(d, d),   // 10/12: xem lại dọn phòng của ngày bất kỳ (cả ngày đã qua)
     dong: tatCa.filter(function (x) { return can[x.ma] && (x.team === 'khach' || x.ngay === d); }).map(sachLich_),
   };
 }
