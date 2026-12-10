@@ -712,7 +712,7 @@
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) e.preventDefault(); });
 })();
 
-// ---------- Menu Bếp (09/12): ô Món ăn / Đồ uống ở app Vận hành có danh sách chọn theo menu Naia Cafe (không giá, bỏ Cake) ----------
+// ---------- Menu Bếp (09/12) + Spa (10/12): ô Món ăn / Đồ uống / Liệu trình / Dầu ở app Vận hành có danh sách chọn theo menu Naia Cafe (không giá, bỏ Cake) ----------
 // Chọn 1 món → thêm vào ô chữ (chọn lại món đã có → tăng số lượng "2 Pancakes"). Ô chữ vẫn gõ thêm được (VD: không hành, ít đá).
 (function () {
   'use strict';
@@ -732,6 +732,17 @@
     ['Matcha', ['Coconut Matcha', 'Matcha Latte']],
     ['Tea', ['Green Tea', 'Ginger Tea', 'Brown Rice Tea']],
   ];
+  // Menu Spa (10/12): tiêu đề trong menu spa Naia (body therapy 60/90 phút, scrub/wrap 45, facial 60, foot care 90), không giá.
+  const MASSAGE = ['Aromatherapy Massage', 'Herbal Compress Massage', 'Hot Stone Massage', 'Bamboo Roller Massage', 'Trigger Point Massage'];
+  const MENU_SPA = [
+    ['Body therapy · 60 phút', MASSAGE.map((t) => t + ' 60p')],
+    ['Body therapy · 90 phút', MASSAGE.map((t) => t + ' 90p')],
+    ['Body scrub · 45 phút', ['Sea Salt + Citrus', 'Vietnamese Coffee', 'Rose Petals'].map((t) => 'Body Scrub ' + t + ' 45p')],
+    ['Body wrap · 45 phút', ['Aloe Vera', 'Coconut Milk', 'Turmeric + Honey'].map((t) => 'Body Wrap ' + t + ' 45p')],
+    ['Facial care · 60 phút', ['Oily', 'Dry', 'Combination', 'Sensitive'].map((t) => 'Facial ' + t + ' 60p')],
+    ['Foot care · 90 phút', ['Foot Care 90p']],
+  ];
+  const MENU_DAU = [['Dầu massage', ['Green Scent', 'Spring Garden', 'Love Cuddle', 'Tra Que Herb']]];
   const escM = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function themMon(o, ten) {
     const ds = o.value.split(/\s*,\s*/).filter(Boolean);
@@ -740,11 +751,12 @@
     o.value = ds.join(', ');
     o.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  function gan(id, menu, nhan) {
+  function gan(id, menu, nhan, goiY) {
     const o = document.getElementById(id);
     if (!o || o.dataset.menu) return;
     o.dataset.menu = '1';
-    o.placeholder = 'Chọn ở trên, hoặc gõ thêm ghi chú (VD: không hành)';
+    o.removeAttribute('list');
+    o.placeholder = goiY || 'Chọn ở trên, hoặc gõ thêm ghi chú (VD: không hành)';
     const s = document.createElement('select');
     s.className = 'chon-mon'; s.setAttribute('aria-label', nhan);
     s.innerHTML = '<option value="">＋ ' + nhan + '</option>' + menu.map(([g, ds]) =>
@@ -775,6 +787,8 @@
     if (!/\/van-hanh\//.test(location.pathname)) return;   // chỉ app Vận hành (app Quản lý chỉ xem)
     gan('f-an', MENU_AN, 'Chọn món từ menu');
     gan('f-uong', MENU_UONG, 'Chọn đồ uống từ menu');
+    gan('f-lieu', MENU_SPA, 'Chọn liệu trình từ menu', 'Chọn ở trên, hoặc gõ thêm ghi chú (VD: lực nhẹ)');
+    gan('f-dau', MENU_DAU, 'Chọn dầu massage', 'Chọn ở trên (không bắt buộc)');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
 })();
