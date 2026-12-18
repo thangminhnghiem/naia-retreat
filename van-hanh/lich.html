@@ -9,6 +9,8 @@
   <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>/* Máy để chế độ sáng: giờ / pin chữ đen trên thanh sáng (black-translucent luôn chữ trắng, khó đọc trên nền sáng). */
+  if (!matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default';</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
