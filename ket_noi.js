@@ -795,4 +795,13 @@
   const goc = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = goc + 'apple.css'; document.head.append(l);
   const s = document.createElement('script'); s.src = goc + 'apple.js'; s.defer = true; document.head.append(s);
+  // Bản thử Liquid Glass (18/12): ?glass bật (máy nhớ), ?glass=0 tắt
+  try {
+    const q = new URLSearchParams(location.search), k = 'naia-glass';
+    if (q.has('glass')) { if (q.get('glass') === '0') localStorage.removeItem(k); else localStorage.setItem(k, '1'); }
+    if (localStorage.getItem(k)) {
+      document.documentElement.classList.add('glass');
+      const g = document.createElement('link'); g.rel = 'stylesheet'; g.href = goc + 'glass.css'; document.head.append(g);
+    }
+  } catch (e) { /* bỏ qua */ }
 })();
