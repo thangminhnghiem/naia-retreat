@@ -590,86 +590,105 @@
       }),
     };
   }
-  function soDoi(moi, cu, donVi) {
-    const d = moi - cu;
+  // Viên so sánh với tháng trước: ▲ xanh khi tăng (đỏ nếu tăng là xấu, VD huỷ), ▼ ngược lại.
+  function soDoi(moi, cu, thangTr, tangLaXau) {
     if (!cu && !moi) return '';
-    if (d === 0) return '<small class="bc-doi">= tháng trước</small>';
-    return '<small class="bc-doi">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' ' + donVi + ' so với tháng trước</small>';
+    const d = moi - cu;
+    if (d === 0) return '<span class="bc-doi">= T' + thangTr + '</span>';
+    const tot = (d > 0) !== !!tangLaXau;
+    return '<span class="bc-doi ' + (tot ? 'tot' : 'xau') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' so với T' + thangTr + '</span>';
   }
   function phanTram(x) { return Math.round(x * 100) + '%'; }
+  // Vòng tròn tỉ lệ kiểu Apple (0..1), chữ ở giữa.
+  function vongBC(tyLe, chu) {
+    return '<span class="bc-vong" style="--p:' + Math.round(Math.min(1, tyLe) * 100) + '"><b>' + chu + '</b></span>';
+  }
 
   function veBaoCao() {
-    const s = soLieuThang(thangBC), tr = soLieuThang(thangLech(thangBC, -1));
+    const thTr = thangLech(thangBC, -1), soTr = +thTr.slice(5);
+    const s = soLieuThang(thangBC), tr = soLieuThang(thTr);
     const hn = homNay(), soNgay = soNgayThang(thangBC);
     const congSuat = s.phong.reduce((a, p) => a + p.dem, 0) / (PHONG_DON.length * soNgay);
-    const congSuatTr = tr.phong.reduce((a, p) => a + p.dem, 0) / (PHONG_DON.length * soNgayThang(thangLech(thangBC, -1)));
+    const congSuatTr = tr.phong.reduce((a, p) => a + p.dem, 0) / (PHONG_DON.length * soNgayThang(thTr));
     let h = '<div class="dau-thang"><button class="nut-nho" data-bc="-1" aria-label="Tháng trước">‹</button>' +
       '<h2>Báo cáo ' + tenThang(thangBC).toLowerCase() + '</h2><button class="nut-nho" data-bc="1" aria-label="Tháng sau">›</button></div>';
-    if (thangBC > hn.slice(0, 7)) h += '<p class="bao" style="margin:0 0 12px">Tháng sau: số liệu theo booking đã có tới hôm nay, còn có thể tăng.</p>';
-    else if (thangBC === hn.slice(0, 7)) h += '<p class="phu" style="margin:-4px 2px 10px">Tính tới hôm nay ' + ngayNgan(hn) + ', gồm cả booking sắp đến trong tháng.</p>';
+    if (thangBC > hn.slice(0, 7)) h += '<p class="bc-ghi sau">Tháng sau: theo booking đã có tới hôm nay, còn có thể tăng.</p>';
+    else if (thangBC === hn.slice(0, 7)) h += '<p class="bc-ghi">Tính tới hôm nay ' + ngayNgan(hn) + ', gồm cả booking sắp đến trong tháng.</p>';
 
-    // Ô số chính
-    const o = (so, nhan, phu, lop) => '<div class="o-so bc-o' + (lop ? ' ' + lop : '') + '"><b>' + so + '</b><span>' + nhan + '</span>' + (phu || '') + '</div>';
+    // Số chính: 1 thẻ lớn + 4 ô
+    h += '<section class="bc-khung bc-hero"><div class="bc-nhan">Retreat đến trong tháng</div>' +
+      '<div class="bc-hero-dong"><b class="bc-so-lon">' + s.booking + '</b>' + soDoi(s.booking, tr.booking, soTr) + '</div>' +
+      '<div class="bc-hero-phu"><span><b>' + (s.tbDem ? s.tbDem.toFixed(1).replace('.', ',') : '–') + '</b> đêm / retreat</span>' +
+      (s.tuThangTruoc ? '<span><b>+' + s.tuThangTruoc + '</b> đang ở từ T' + soTr + '</span>' : '') + '</div></section>';
+    const o = (nhan, so, phu, them) => '<div class="bc-khung bc-o"><div class="bc-nhan">' + nhan + '</div>' +
+      '<div class="bc-o-dong"><b class="bc-so">' + so + '</b>' + (them || '') + '</div>' + (phu || '') + '</div>';
     h += '<div class="bc-luoi">' +
-      o(s.booking, 'retreat đến trong tháng', soDoi(s.booking, tr.booking, 'retreat') + (s.tuThangTruoc ? '<small class="bc-doi">+ ' + s.tuThangTruoc + ' đang ở từ tháng trước</small>' : ''), 'chinh') +
-      o(s.khach, 'khách đến', soDoi(s.khach, tr.khach, 'khách')) +
-      o(s.demKhach, 'đêm khách', soDoi(s.demKhach, tr.demKhach, 'đêm')) +
-      o(phanTram(congSuat), 'công suất Spa House', '<small class="bc-doi">' + PHONG_DON.length + ' phòng · tháng trước ' + phanTram(congSuatTr) + '</small>') +
-      o(s.tbDem ? s.tbDem.toFixed(1).replace('.', ',') : '–', 'đêm / retreat (trung bình)', '') +
-      o(s.huy, 'booking huỷ', soDoi(s.huy, tr.huy, 'huỷ')) +
+      o('Khách đến', s.khach, soDoi(s.khach, tr.khach, soTr)) +
+      o('Đêm khách', s.demKhach, soDoi(s.demKhach, tr.demKhach, soTr)) +
+      o('Công suất', phanTram(congSuat), '<span class="bc-doi">' + PHONG_DON.length + ' phòng · T' + soTr + ' ' + phanTram(congSuatTr) + '</span>', vongBC(congSuat, '')) +
+      o('Booking huỷ', s.huy, soDoi(s.huy, tr.huy, soTr, true)) +
       '</div>';
 
     // Biểu đồ: khách ở mỗi đêm trong tháng
     const dem = [];
-    let lon = 1;
+    let lon = 0;
     for (let i = 0; i < soNgay; i++) {
       const d = congNgay(s.tu, i);
       const n = s.co.filter((k) => k.vao <= d && d < k.ra).reduce((a, k) => a + soKhach(k), 0);
       dem.push({ d, n }); if (n > lon) lon = n;
     }
+    const tran = Math.max(1, lon);
     const chon = dem.find((x) => x.d === cotChon) || dem.find((x) => x.d === hn) || null;
-    h += '<h2 class="nhom">Khách ở mỗi đêm</h2><div class="bc-khung">' +
-      '<p class="bc-chu" id="bc-chu">' + (chon ? ngayDayDu(chon.d) + ': <b>' + chon.n + ' khách</b>' : 'Bấm vào cột để xem số khách') + '</p>' +
-      '<div class="bc-cot-ngay" role="img" aria-label="Số khách ở mỗi đêm trong tháng, cao nhất ' + lon + ' khách">' +
-      dem.map((x) => '<button class="bc-cot' + (x.d === hn ? ' hom-nay' : '') + (chon && x.d === chon.d ? ' chon' : '') + '" data-bc-ngay="' + x.d + '" title="' + ngayNgan(x.d) + ': ' + x.n + ' khách" aria-label="' + ngayNgan(x.d) + ': ' + x.n + ' khách">' +
-        '<i style="height:' + (x.n ? Math.max(4, Math.round(x.n / lon * 100)) : 0) + '%"></i></button>').join('') + '</div>' +
-      '<div class="bc-truc"><span>1</span><span>' + Math.ceil(soNgay / 2) + '</span><span>' + soNgay + '</span></div>' +
-      '<p class="phu" style="margin:6px 0 0">Cao nhất ' + lon + ' khách/đêm · cột viền = hôm nay</p></div>';
+    const tb = dem.reduce((a, x) => a + x.n, 0) / soNgay;
+    h += '<h3 class="bc-muc">Khách ở mỗi đêm</h3><section class="bc-khung">' +
+      '<div class="bc-chon" id="bc-chu">' + (chon
+        ? '<b class="bc-so">' + chon.n + '</b><span>khách · ' + ngayDayDu(chon.d) + '</span>'
+        : '<b class="bc-so">' + tb.toFixed(1).replace('.', ',') + '</b><span>khách / đêm trung bình · bấm cột để xem từng ngày</span>') + '</div>' +
+      '<div class="bc-bieu-do"><div class="bc-cot-ngay" role="img" aria-label="Số khách ở mỗi đêm trong tháng, cao nhất ' + lon + ' khách">' +
+      dem.map((x) => '<button class="bc-cot' + (x.d === hn ? ' hom-nay' : '') + (x.d > hn ? ' toi' : '') + (chon && x.d === chon.d ? ' chon' : '') + '" data-bc-ngay="' + x.d + '" data-n="' + x.n + '" aria-label="' + ngayNgan(x.d) + ': ' + x.n + ' khách">' +
+        '<i style="height:' + (x.n ? Math.max(5, Math.round(x.n / tran * 100)) : 0) + '%"></i></button>').join('') + '</div>' +
+      (lon ? '<span class="bc-dinh">' + lon + '</span>' : '') + '</div>' +
+      '<div class="bc-truc">' + [1, 8, 15, 22, 29].map((n) => '<span style="left:' + ((n - 0.5) / soNgay * 100).toFixed(2) + '%">' + n + '</span>').join('') + '</div>' +
+      '<p class="bc-chu-thich"><i class="cham"></i>hôm nay · cột nhạt = đêm sắp tới</p></section>';
 
-    // Biểu đồ: retreat đến theo tháng (6 tháng trước → 2 tháng sau)
+    // Biểu đồ: retreat đến theo tháng (6 tháng trước → 2 tháng sau); bấm cột = xem tháng đó
     const thang = [];
     for (let i = -5; i <= 2; i++) { const ym = thangLech(thangBC, i); thang.push({ ym, n: soLieuThang(ym).booking }); }
     const lonT = Math.max(1, ...thang.map((x) => x.n));
-    h += '<h2 class="nhom">Retreat đến theo tháng</h2><div class="bc-khung"><div class="bc-cot-thang">' +
-      thang.map((x) => '<div class="bc-thang' + (x.ym === thangBC ? ' chon' : '') + (x.ym > hn.slice(0, 7) ? ' sau' : '') + '">' +
-        '<div class="bc-vung"><i style="height:' + (x.n ? Math.max(4, Math.round(x.n / lonT * 100)) : 0) + '%"></i></div>' +
-        '<b>' + x.n + '</b><span>' + (+x.ym.slice(5)) + '/' + x.ym.slice(2, 4) + '</span></div>').join('') +
-      '</div><p class="phu" style="margin:6px 0 0">Cột nhạt = tháng sau (chưa đủ booking)</p></div>';
+    h += '<h3 class="bc-muc">Retreat đến theo tháng</h3><section class="bc-khung"><div class="bc-cot-thang">' +
+      thang.map((x) => '<button class="bc-thang' + (x.ym === thangBC ? ' chon' : '') + (x.ym > hn.slice(0, 7) ? ' sau' : '') + '" data-bc-thang="' + x.ym + '" aria-label="' + tenThang(x.ym) + ': ' + x.n + ' retreat">' +
+        '<b>' + x.n + '</b><span class="bc-vung"><i' + (x.n ? ' style="height:' + Math.max(6, Math.round(x.n / lonT * 100)) + '%"' : ' class="khong"') + '></i></span>' +
+        '<span class="bc-ten-thang">T' + (+x.ym.slice(5)) + '</span></button>').join('') +
+      '</div><p class="bc-chu-thich">Bấm cột để xem báo cáo tháng đó · cột nhạt = tháng sau</p></section>';
 
     // Theo loại retreat
     const loai = {};
     s.den1.forEach((k) => { const t = (k.retreat || '(không ghi)').replace(/\s+/g, ' ').trim().toUpperCase(); loai[t] = (loai[t] || 0) + 1; });
     const dsLoai = Object.entries(loai).sort((a, b) => b[1] - a[1]);
     const lonL = Math.max(1, ...dsLoai.map((x) => x[1]));
-    h += '<h2 class="nhom">Theo loại retreat</h2><div class="bc-khung">' + (dsLoai.length ? dsLoai.map(([t, n]) =>
-      '<div class="bc-ngang"><span class="bc-ten">' + esc(t) + '</span><span class="bc-thanh"><i style="width:' + Math.round(n / lonL * 100) + '%"></i></span><b>' + n + '</b></div>').join('')
-      : '<p class="trong">Chưa có retreat nào đến trong tháng.</p>') + '</div>';
+    h += '<h3 class="bc-muc">Theo loại retreat</h3><section class="bc-khung">' + (dsLoai.length ? dsLoai.map(([t, n]) =>
+      '<div class="bc-ngang"><div class="bc-ngang-dau"><span class="bc-ten">' + esc(t) + '</span><b>' + n + '</b></div>' +
+      '<span class="bc-thanh"><i style="width:' + Math.round(n / lonL * 100) + '%"></i></span></div>').join('')
+      : '<p class="trong">Chưa có retreat nào đến trong tháng.</p>') + '</section>';
 
-    // Phòng Spa House
-    h += '<h2 class="nhom">Phòng Spa House</h2><div class="bc-khung">' + s.phong.map((p) =>
-      '<div class="bc-ngang"><span class="bc-ten">' + esc(p.p) + '</span><span class="bc-thanh"><i style="width:' + Math.round(p.tyLe * 100) + '%"></i></span><b>' + phanTram(p.tyLe) + '</b></div>' +
-      '<p class="phu" style="margin:-2px 0 8px">' + p.dem + '/' + soNgay + ' đêm có khách · trống ' + (soNgay - p.dem) + ' đêm</p>').join('') + '</div>';
+    // Phòng Spa House: mỗi phòng 1 vòng tròn
+    h += '<h3 class="bc-muc">Phòng Spa House</h3><section class="bc-khung bc-phong">' + s.phong.map((p) =>
+      '<div class="bc-phong-o">' + vongBC(p.tyLe, phanTram(p.tyLe)) +
+      '<b>' + esc(p.p.replace(/^SPA\s*-\s*/i, '')) + '</b><span>' + p.dem + '/' + soNgay + ' đêm có khách</span><span>trống ' + (soNgay - p.dem) + ' đêm</span></div>').join('') + '</section>';
 
-    // Chuẩn bị & vận hành
+    // Chuẩn bị: dấu ✓ xanh khi ổn, ! khi còn thiếu
     const toi = s.den1.filter((k) => k.vao >= hn), daDen = s.den1.filter((k) => k.vao <= hn);
     const coItin = toi.filter((k) => k.itin).length, daChot = daDen.filter((k) => k.lich).length;
-    h += '<h2 class="nhom">Chuẩn bị</h2><div class="bc-khung"><table class="bc-bang"><tbody>' +
-      '<tr><td>Retreat sắp đến có itinerary</td><td>' + (toi.length ? coItin + '/' + toi.length : '–') + '</td></tr>' +
-      '<tr><td>Retreat đã đến đã chốt lịch thực tế</td><td>' + (daDen.length ? daChot + '/' + daDen.length : '–') + '</td></tr>' +
-      '<tr><td>Booking chưa xếp phòng (chỉ ghi SPA)</td><td>' + s.den1.filter(chuaXepPhong).length + '</td></tr>' +
-      '<tr><td>Trùng phòng</td><td>' + trungPhong().filter((x) => x.a.vao < s.den && x.b.ra > s.tu).length + '</td></tr>' +
-      '</tbody></table></div>';
-    h += '<p class="phu" style="margin:14px 2px">Doanh thu chưa có: app không lấy cột tiền từ Sheet. Booking huỷ không tính vào retreat, khách, đêm, công suất.</p>';
+    const chuaXep = s.den1.filter(chuaXepPhong).length;
+    const trung = trungPhong().filter((x) => x.a.vao < s.den && x.b.ra > s.tu).length;
+    const dong = (ten, so, tt) => '<div class="bc-dong ' + tt + '"><i aria-hidden="true">' + (tt === 'on' ? '✓' : tt === 'khong' ? '–' : '!') + '</i><span>' + ten + '</span><b>' + so + '</b></div>';
+    h += '<h3 class="bc-muc">Chuẩn bị</h3><section class="bc-khung bc-ds">' +
+      dong('Retreat sắp đến có itinerary', toi.length ? coItin + '/' + toi.length : '–', !toi.length ? 'khong' : coItin === toi.length ? 'on' : 'thieu') +
+      dong('Retreat đã đến đã chốt lịch thực tế', daDen.length ? daChot + '/' + daDen.length : '–', !daDen.length ? 'khong' : daChot === daDen.length ? 'on' : 'thieu') +
+      dong('Booking chưa xếp phòng (chỉ ghi SPA)', chuaXep, chuaXep ? 'thieu' : 'on') +
+      dong('Trùng phòng', trung, trung ? 'gap' : 'on') +
+      '</section>';
+    h += '<p class="bc-ghi cuoi">Doanh thu chưa có: app không lấy cột tiền từ Sheet. Booking huỷ không tính vào retreat, khách, đêm, công suất.</p>';
     return h;
   }
 
@@ -909,7 +928,11 @@
       nd.querySelectorAll('[data-bc-ngay]').forEach((b) => b.onclick = () => {
         cotChon = b.dataset.bcNgay;
         nd.querySelectorAll('.bc-cot').forEach((c) => c.classList.toggle('chon', c === b));
-        $('#bc-chu').innerHTML = ngayDayDu(cotChon) + ': <b>' + esc(b.getAttribute('aria-label').split(': ')[1]) + '</b>';
+        $('#bc-chu').innerHTML = '<b class="bc-so">' + Number(b.dataset.n) + '</b><span>khách · ' + ngayDayDu(cotChon) + '</span>';
+      });
+      nd.querySelectorAll('[data-bc-thang]').forEach((b) => b.onclick = () => {
+        if (b.dataset.bcThang === thangBC) return;
+        thangBC = b.dataset.bcThang; cotChon = ''; ve(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     } else if (man === 'tim') {
       const o = nd.querySelector('#o-tim');
