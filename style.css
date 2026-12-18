@@ -1275,3 +1275,13 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .dp-dong em { max-width: 132px; }
 .dp-xem-cu { display: block; width: 100%; margin: 4px 0 8px; padding: 11px 14px; border: 0; border-radius: 14px; background: var(--the);
   color: var(--chinh-chu, var(--chinh)); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+
+/* ===== Icon kiểu SF Symbols (18/12): bộ Framework7 Icons (MIT) lấy qua better-icons/Iconify, giống app Lịch.
+   Thanh dưới: icon nét khi chưa chọn (.tat), icon đặc khi đang chọn (.bat). Logo Naia giữ nguyên hình, nét đậm hơn. ===== */
+svg.ve.sf { fill: currentColor; stroke: none; }
+.thanh-duoi svg.ve.sf { width: 24px; height: 24px; }
+.thanh-duoi button svg.bat, .thanh-duoi button.dang-chon svg.tat { display: none; }
+.thanh-duoi button.dang-chon svg.bat { display: block; }
+.thanh-duoi svg.ve.logo-naia { width: 24px; height: 24px; stroke-width: 2; }
+.thanh-duoi button.dang-chon svg.ve.logo-naia { stroke-width: 2.3; }
+.icon-them svg.ve.sf { width: 22px; height: 22px; }
