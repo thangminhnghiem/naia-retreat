@@ -788,11 +788,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
 })();
 
-// Bản thử giao diện "kiểu Apple" (18/12): chỉ nạp khi mở link có ?apple (máy nhớ), ?apple=0 để tắt. App thật không đổi.
+// Giao diện "kiểu Apple" (18/12): luôn bật cho cả 2 app (người dùng chọn, không có công tắc tắt).
 (function kieuApple() {
   if (typeof document === 'undefined') return;
-  const q = new URLSearchParams(location.search);
-  try { if (q.has('apple')) localStorage.setItem('naia-apple', q.get('apple') === '0' ? '' : '1'); if (!localStorage.getItem('naia-apple')) return; } catch (e) { return; }
+  try { localStorage.removeItem('naia-apple'); } catch (e) { /* bỏ qua */ }
   const goc = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = goc + 'apple.css'; document.head.append(l);
   const s = document.createElement('script'); s.src = goc + 'apple.js'; s.defer = true; document.head.append(s);

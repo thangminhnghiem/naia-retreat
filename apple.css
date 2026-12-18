@@ -1,6 +1,5 @@
 /* ===================================================================
-   BẢN THỬ "KIỂU APPLE" — app Quản lý + app Vận hành
-   Chỉ có tác dụng khi <html class="apple"> (mở link có ?apple). Tắt: ?apple=0
+   GIAO DIỆN "KIỂU APPLE" — app Quản lý + app Vận hành (luôn bật từ 18/12, naia-v101)
    =================================================================== */
 html.apple {
   /* màu team (dùng chung 2 app) */

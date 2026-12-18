@@ -1,6 +1,6 @@
 // ===================================================================
-//  BẢN THỬ "KIỂU APPLE" cho app Quản lý + app Vận hành
-//  Chỉ bật khi mở link có ?apple (máy nhớ), tắt bằng ?apple=0. Nạp từ cuối ket_noi.js.
+//  GIAO DIỆN "KIỂU APPLE" cho app Quản lý + app Vận hành
+//  Luôn bật (18/12, người dùng chọn). Nạp từ cuối ket_noi.js.
 //  Theo skill apple-design (emilkowalski): lò xo (spring) bắt đầu từ vị trí + vận tốc hiện tại,
 //  kéo 1:1 theo ngón tay, ném theo quán tính, ngắt được giữa chừng, phản hồi ngay khi chạm xuống,
 //  tôn trọng "giảm chuyển động". Không đổi dữ liệu hay logic: chỉ thêm lớp giao diện lên app cũ.
