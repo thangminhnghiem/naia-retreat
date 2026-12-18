@@ -787,3 +787,12 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
 })();
+
+// Giao diện "kiểu Apple" (18/12): luôn bật cho cả 2 app (người dùng chọn, không có công tắc tắt).
+(function kieuApple() {
+  if (typeof document === 'undefined') return;
+  try { localStorage.removeItem('naia-apple'); } catch (e) { /* bỏ qua */ }
+  const goc = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = goc + 'apple.css'; document.head.append(l);
+  const s = document.createElement('script'); s.src = goc + 'apple.js'; s.defer = true; document.head.append(s);
+})();
