@@ -795,4 +795,8 @@
   const goc = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = goc + 'apple.css'; document.head.append(l);
   const s = document.createElement('script'); s.src = goc + 'apple.js'; s.defer = true; document.head.append(s);
+  // Giao diện Liquid Glass (18/12): luôn bật (người dùng chọn, không có công tắc)
+  try { localStorage.removeItem('naia-glass'); } catch (e) { /* bỏ qua */ }
+  document.documentElement.classList.add('glass');
+  const g = document.createElement('link'); g.rel = 'stylesheet'; g.href = goc + 'glass.css'; document.head.append(g);
 })();
