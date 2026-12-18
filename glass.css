@@ -1,6 +1,6 @@
 /* ===================================================================
-   BẢN THỬ "LIQUID GLASS" (kính lỏng) — app Quản lý + app Vận hành
-   Chỉ có tác dụng khi <html class="glass">: mở link có ?glass (máy nhớ), ?glass=0 để tắt.
+   GIAO DIỆN "LIQUID GLASS" (kính lỏng) — app Quản lý + app Vận hành, LUÔN BẬT từ 18/12
+   (ket_noi.js gắn <html class="glass"> và nạp file này).
    Cùng phong cách với app Lịch (repo naia-lich-lam-viec, css/glass.css): nền ánh sáng dịu,
    thẻ và hộp là kính mờ nhiều lớp, viền sáng, bóng mềm. Màu ánh sáng lấy theo màu nhấn của
    từng app (var(--chinh)), nên Quản lý ấm đất nung, Vận hành xanh, chế độ Hương vàng cát.
