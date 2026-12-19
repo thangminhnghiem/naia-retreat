@@ -17,7 +17,16 @@ html.glass {
   --g-mo-day: blur(34px) saturate(190%);
   --g-day: #eceef1;
   --kinh: rgba(255,255,255,.42); --kinh-vien: rgba(255,255,255,.85); --kinh-sang: #fff; --kinh-chon: rgba(255,255,255,.72);
+  /* Soát 19/12: chữ phụ xám Apple .62 chỉ ~3,4:1 trên nền kính sáng → đậm hơn để đạt ≥ 4,5:1 */
+  --mo: rgba(60,60,67,.78);
+  /* Thanh dưới: kính dày hơn để chữ nội dung phía sau không lẫn vào nhãn tab */
+  --g-thanh: rgba(255,255,255,.86);
+  --gap: #b8000f;   /* đỏ cảnh báo: đậm hơn để chữ đỏ trên nền hồng nhạt đạt ≥ 4,5:1 */
 }
+/* Màu nhấn dùng làm chữ: đậm hơn chút ở chế độ sáng để đạt ≥ 4,5:1 trên kính (Vận hành giữ màu xanh riêng) */
+html.glass.ap-ql { --chinh: #a84d28; }
+html.glass body.che-do-chu { --chinh: #80612a; }
+
 @media (prefers-color-scheme: dark) {
   html.glass {
     --g-nen: rgba(255,255,255,.07);
@@ -27,7 +36,14 @@ html.glass {
     --g-bong: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
     --g-day: #0e0f12;
     --kinh: rgba(255,255,255,.08); --kinh-vien: rgba(255,255,255,.16); --kinh-sang: rgba(255,255,255,.26); --kinh-chon: rgba(255,255,255,.16);
+    --mo: rgba(235,235,245,.66);
+    --g-thanh: rgba(28,30,36,.86);
+    --gap: #ff6961;   /* đỏ sáng hơn để chữ đỏ trên nền đỏ sẫm đạt ≥ 4,5:1 */
   }
+  html.glass.ap-ql { --chinh: #ff9f6e; }
+  html.glass body.che-do-chu { --chinh: #e6c27a; }
+  /* Huy hiệu số đỏ: nền đỏ đậm hơn để chữ trắng đọc rõ (≥ 4,5:1) */
+  html.glass :is(.can-xu-ly h2 span, .chip.qua-gio, .chip.moi, .so-ns) { --gap: #d70015; }
 }
 
 /* ---------- Nền ánh sáng dịu (kính cần có gì đó phía sau để làm mờ) ---------- */
@@ -86,8 +102,8 @@ html.glass body.da-cuon .dau {
 
 /* ---------- Thanh dưới: kính dày, phản chiếu ở nửa trên ---------- */
 html.glass .thanh-duoi.icon {
-  background: var(--kinh) !important; border: .5px solid var(--kinh-vien) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05); backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
+  background: var(--g-thanh) !important; border: .5px solid var(--kinh-vien) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(210%) brightness(1.05); backdrop-filter: blur(34px) saturate(210%) brightness(1.05);
   box-shadow: inset 0 1px 0 var(--kinh-sang), inset 0 -1px 0 rgba(255,255,255,.18), 0 18px 40px rgba(20,20,30,.16), 0 3px 10px rgba(20,20,30,.08) !important;
 }
 html.glass .thanh-duoi.icon::after {

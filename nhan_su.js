@@ -64,7 +64,7 @@
     if (KET_NOI) return FS.trangThai === 'ok' && FS.d && FS.d.staff.length ? FS.d : null;
     try { const d = JSON.parse(localStorage.getItem(KHOA) || 'null'); return d && Array.isArray(d.staff) && d.staff.length ? d : null; } catch (e) { return null; }
   }
-  function luu(d) { try { localStorage.setItem(KHOA, JSON.stringify(d)); return true; } catch (e) { alert('Không lưu được trên máy này.'); return false; } }
+  function luu(d) { try { localStorage.setItem(KHOA, JSON.stringify(d)); return true; } catch (e) { NaiaHoi.bao('Không lưu được trên máy này.'); return false; } }
   // Ghi lên Firestore phần đã đổi (so bản cũ với bản mới), hiện ngay trên máy, lỗi thì báo.
   function ghiFs(cu, moi) {
     const fb = FS.fb, viec = [], cat = (o) => { const x = Object.assign({}, o); delete x.id; return x; };
@@ -77,13 +77,13 @@
     Object.keys(moi.sched || {}).forEach((ym) => { if (JSON.stringify((cu.sched || {})[ym] || {}) !== JSON.stringify(moi.sched[ym])) viec.push(fb.setDoc(fb.doc(fb.db, 'sched', ym), { cells: moi.sched[ym] })); });
     moi.notifs = []; moi.logs = [];
     FS.d = moi;
-    Promise.all(viec).catch((e) => { console.warn(e); alert('Chưa lưu được lên máy chủ (' + (e.code || e.message) + '). Kiểm tra mạng rồi thử lại.'); });
+    Promise.all(viec).catch((e) => { console.warn(e); NaiaHoi.bao('Chưa lưu được lên máy chủ (' + (e.code || e.message) + '). Kiểm tra mạng rồi thử lại.'); });
   }
   function sua(fn) {
     const d = doc(); if (!d) return;
     const moi = JSON.parse(JSON.stringify(d));
     ['leaves', 'swaps', 'posts', 'comments', 'notifs', 'logs'].forEach((k) => { if (!Array.isArray(moi[k])) moi[k] = []; }); moi.sched = moi.sched || {};
-    try { fn(moi); } catch (e) { if (e.message === 'chua-tai-thang') { alert('Lịch tháng này chưa tải xong. Chờ vài giây rồi thử lại.'); return; } throw e; }
+    try { fn(moi); } catch (e) { if (e.message === 'chua-tai-thang') { NaiaHoi.bao('Lịch tháng này chưa tải xong. Chờ vài giây rồi thử lại.'); return; } throw e; }
     if (KET_NOI) ghiFs(d, moi); else luu(moi);
   }
 
@@ -426,7 +426,7 @@
       try { await fb.signInWithPopup(fb.auth, p); }
       catch (e) {
         if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await fb.signInWithRedirect(fb.auth, p);
-        else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Đăng nhập không thành công: ' + (e.code || e.message));
+        else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') NaiaHoi.bao('Đăng nhập không thành công: ' + (e.code || e.message));
       }
     });
     q('[data-ns-tab]', (b) => { UI.tab = b.dataset.nsTab; ve(); });
@@ -440,7 +440,7 @@
     q('[data-ns-mo]', (b) => { UI.moTin[b.dataset.nsMo] = !UI.moTin[b.dataset.nsMo]; ve(); });
     q('[data-ns-bl]', (b) => hopBinhLuan(b.dataset.nsBl));
     q('[data-ns-ghim]', (b) => { sua((d) => { const x = d.posts.find((o) => o.id === b.dataset.nsGhim); if (x) x.pinned = !x.pinned; }); ve(); });
-    q('[data-ns-xoa]', (b) => { if (!confirm('Xoá thông báo này? Nhân viên sẽ không thấy nữa.')) return; sua((d) => { d.posts = d.posts.filter((o) => o.id !== b.dataset.nsXoa); d.comments = d.comments.filter((c) => c.target !== 'posts/' + b.dataset.nsXoa); }); ve(); });
+    q('[data-ns-xoa]', async (b) => { if (!(await NaiaHoi.hoi('Xoá thông báo này? Nhân viên sẽ không thấy nữa.', { nut: 'Xoá', nguy: true }))) return; sua((d) => { d.posts = d.posts.filter((o) => o.id !== b.dataset.nsXoa); d.comments = d.comments.filter((c) => c.target !== 'posts/' + b.dataset.nsXoa); }); ve(); });
     q('[data-ns-nhac]', (b) => {
       sua((d) => {
         const x = d.posts.find((o) => o.id === b.dataset.nsNhac); if (!x || (x.nhacLuc && Date.now() - new Date(x.nhacLuc) < 3600e3)) return;

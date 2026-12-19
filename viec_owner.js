@@ -54,12 +54,12 @@
     if (i < 0) S.ds.push(x); else S.ds[i] = x;
     if (!KET_NOI) { localStorage.setItem(KHOA_DEMO, JSON.stringify(S.ds)); return; }
     const o = Object.assign({}, x); delete o.id;
-    S.fb.setDoc(S.fb.doc(S.fb.db, 'viec', x.id), o).catch((e) => { console.warn(e); alert('Chưa lưu được (' + (e.code || e.message) + '). Kiểm tra mạng rồi thử lại.'); });
+    S.fb.setDoc(S.fb.doc(S.fb.db, 'viec', x.id), o).catch((e) => { console.warn(e); NaiaHoi.bao('Chưa lưu được (' + (e.code || e.message) + '). Kiểm tra mạng rồi thử lại.'); });
   }
   function xoa(id) {
     S.ds = S.ds.filter((o) => o.id !== id);
     if (!KET_NOI) { localStorage.setItem(KHOA_DEMO, JSON.stringify(S.ds)); return; }
-    S.fb.deleteDoc(S.fb.doc(S.fb.db, 'viec', id)).catch((e) => alert('Chưa xoá được (' + (e.code || e.message) + ').'));
+    S.fb.deleteDoc(S.fb.doc(S.fb.db, 'viec', id)).catch((e) => NaiaHoi.bao('Chưa xoá được (' + (e.code || e.message) + ').'));
   }
   async function dangNhap() {
     const fb = S.fb; if (!fb) return;
@@ -67,7 +67,7 @@
     try { await fb.signInWithPopup(fb.auth, p); }
     catch (e) {
       if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await fb.signInWithRedirect(fb.auth, p);
-      else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Đăng nhập không thành công (' + (e.code || e.message) + ').');
+      else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') NaiaHoi.bao('Đăng nhập không thành công (' + (e.code || e.message) + ').');
     }
   }
 
@@ -111,9 +111,9 @@
     if (xong) chip = '<span class="vc-chip ok">✓ Xong' + (x.xongLuc ? ' ' + esc(gioLuc(x.xongLuc)) : '') + '</span>';
     else if (nhac) chip = toiGio(x) ? '<span class="vc-chip do">Tới giờ</span>' : x.hoanDen && x.hoanDen > (x.han || '') ? '<span class="vc-chip">Nhắc lại ' + esc(nhanHan(x.hoanDen)) + '</span>' : '';
     else chip = '<span class="vc-chip' + (quaHan(x) ? ' do' : x.tt === 'moi' ? ' vang' : '') + '">' + (quaHan(x) ? 'Quá hạn · ' : '') + TT_GIAO[x.tt] + '</span>';
-    const phu = [x.han ? (nhac ? '⏰ ' : 'Hạn ') + nhanHan(x.han) : '', LAP[x.lap || ''], (x.bl || []).length ? '💬 ' + x.bl.length : ''].filter(Boolean).join(' · ');
+    const phu = [x.han ? (nhac ? '<span class="ic-gio">' : 'Hạn ') + esc(nhanHan(x.han)) + (nhac ? '</span>' : '') : '', esc(LAP[x.lap || ''] || ''), (x.bl || []).length ? '<span class="ic-bl">' + x.bl.length + '</span>' : ''].filter(Boolean).join(' · ');
     return '<button class="vc-dong' + (xong ? ' xong' : '') + (!xong && (nhac ? toiGio(x) : quaHan(x)) ? ' gap' : '') + '" data-vc-mo="' + esc(x.id) + '"><div class="vc-chu">' + gonLink(x.text) + '</div>' +
-      '<div class="vc-phu">' + chip + (phu ? '<span>' + esc(phu) + '</span>' : '') + '</div></button>';
+      '<div class="vc-phu">' + chip + (phu ? '<span>' + phu + '</span>' : '') + '</div></button>';
   }
   function nhom(tieuDe, ds, vai, rong, nut) {
     const con = ds.filter((x) => x.tt !== 'xong').sort(theoHan), xong = ds.filter((x) => x.tt === 'xong').sort((a, b) => String(b.xongLuc).localeCompare(String(a.xongLuc))).slice(0, 15);
@@ -146,11 +146,11 @@
   function oTb(vai) {
     const tt = trangThaiTb(vai);
     const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Hương giao việc hoặc trả lời';
-    if (tt === 'bat') return '<p class="phu vc-tb">🔔 Đã bật thông báo trên máy này · <button class="nut-lien" data-vc-tb="tat">Tắt</button></p>';
+    if (tt === 'bat') return '<p class="phu vc-tb"><span class="ic-chuong"></span>Đã bật thông báo trên máy này · <button class="nut-lien" data-vc-tb="tat">Tắt</button></p>';
     if (tt === 'khong-ho-tro') return '<p class="phu vc-tb">Trình duyệt này không nhận được thông báo.</p>';
     if (tt === 'can-cai') return '<div class="o-khung vc-tb-o"><p>Muốn điện thoại báo ' + ai + ': bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Quản lý</b> trên màn hình.</p></div>';
     if (tt === 'bi-chan') return '<div class="o-khung vc-tb-o"><p>Thông báo đang bị chặn. ' + (laIphone() ? 'Mở <b>Cài đặt</b> → <b>Thông báo</b> → <b>Naia Quản lý</b> → bật <b>Cho phép thông báo</b>.' : 'Bấm biểu tượng ổ khoá / ⋮ cạnh địa chỉ web → <b>Thông báo</b> → <b>Cho phép</b>.') + '</p></div>';
-    return '<div class="o-khung vc-tb-o"><p>Bật thông báo để điện thoại báo ' + ai + ', kể cả khi app đang đóng.</p><button class="nut-phu" data-vc-tb="bat">🔔 Bật thông báo</button></div>';
+    return '<div class="o-khung vc-tb-o"><p>Bật thông báo để điện thoại báo ' + ai + ', kể cả khi app đang đóng.</p><button class="nut-phu ic-chuong" data-vc-tb="bat">Bật thông báo</button></div>';
   }
   async function batTb(vai) {
     const K = window.NaiaKetNoi;
@@ -176,10 +176,10 @@
         localStorage.setItem(KHOA_TB + '_token', token);
       }
       localStorage.setItem(KHOA_TB, vai);
-    } catch (e) { alert('Không bật được thông báo: ' + e.message); }
+    } catch (e) { NaiaHoi.bao('Không bật được thông báo: ' + e.message); }
   }
   async function tatTb() {
-    if (!confirm('Tắt thông báo việc trên máy này?')) return;
+    if (!(await NaiaHoi.hoi('Tắt thông báo việc trên máy này?', { nut: 'Tắt' }))) return;
     const token = localStorage.getItem(KHOA_TB + '_token');
     try { if (token && KET_NOI) await window.NaiaKetNoi.goi({ action: 'huyThietBi', token }); } catch (e) { /* vẫn tắt trong máy */ }
     localStorage.removeItem(KHOA_TB); localStorage.removeItem(KHOA_TB + '_token');
@@ -278,10 +278,10 @@
       '<h4 class="vc-bl-dau">Trao đổi</h4>' + (bl || '<p class="trong">Chưa có trao đổi.</p>') +
       '<form id="vc-bl"><label class="truong">Trả lời<textarea id="vc-bl-chu" maxlength="500"></textarea></label><div class="ns-nut"><button class="nut-phu" type="submit">Gửi</button><button class="nut-chinh" type="button" data-dong>Đóng</button></div></form>');
     h.querySelector('[data-dong]').onclick = () => h.close();
-    h.querySelectorAll('[data-vc-lam]').forEach((b) => b.onclick = () => {
+    h.querySelectorAll('[data-vc-lam]').forEach((b) => b.onclick = async () => {
       const k = b.dataset.vcLam, m = Object.assign({}, x);
       if (k === 'sua') { hopTao(x.loai, x); return; }
-      if (k === 'xoa') { if (!confirm('Xoá việc này?')) return; xoa(x.id); h.close(); veLai(); return; }
+      if (k === 'xoa') { if (!(await NaiaHoi.hoi('Xoá việc này?', { nut: 'Xoá', nguy: true }))) return; xoa(x.id); h.close(); veLai(); return; }
       if (k === 'xong') {
         if (nhac && x.lap) { m.han = lapTiep(x.han, x.lap); m.hoanDen = ''; m.tt = 'moi'; m.bl = (x.bl || []).concat([{ ai: vai, text: '✓ Đã xong lần ' + nhanHan(x.han) + '. Nhắc lần sau: ' + nhanHan(m.han), at: new Date().toISOString() }]); }
         else { m.tt = 'xong'; m.xongLuc = new Date().toISOString(); }
@@ -308,10 +308,10 @@
       else { b.disabled = true; b.textContent = 'Đang bật…'; await batTb(vaiToi()); }
       ve();
     });
-    nd.querySelectorAll('[data-vc-dn]').forEach((b) => b.onclick = () => {
+    nd.querySelectorAll('[data-vc-dn]').forEach((b) => b.onclick = async () => {
       const k = b.dataset.vcDn;
       if (k === 'vao' || k === 'doi') dangNhap();   // 'doi': chọn tài khoản Google khác (thay tài khoản đang dùng)
-      if (k === 'ra' && S.fb && confirm('Đăng xuất tài khoản Google này?')) S.fb.signOut(S.fb.auth);
+      if (k === 'ra' && S.fb && await NaiaHoi.hoi('Đăng xuất tài khoản Google này?', { nut: 'Đăng xuất' })) S.fb.signOut(S.fb.auth);
       if (k === 'lai') { if (S.fb && S.fb.auth.currentUser) vao(S.fb.auth.currentUser); else { S.tt = 'chua'; mo(); } ve(); }
     });
   }
