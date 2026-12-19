@@ -72,13 +72,13 @@
       }
       localStorage.setItem(KHOA_TB, token);
     } catch (e) {
-      alert('Không bật được thông báo: ' + e.message);
+      NaiaHoi.bao('Không bật được thông báo: ' + e.message);
     }
     ve(); veDau();
   }
   async function tatTb() {
     const token = localStorage.getItem(KHOA_TB);
-    if (!confirm('Tắt thông báo trên máy này?')) return;
+    if (!(await NaiaHoi.hoi('Tắt thông báo trên máy này?', { nut: 'Tắt' }))) return;
     try {
       if (token && token !== 'demo') await K.goi({ action: 'huyThietBi', token, khoaPin: KHOA_PIN });
       const reg = await navigator.serviceWorker.getRegistration('../');
@@ -603,14 +603,14 @@
       const x = ((duLieu && duLieu.duaDon) || []).find((d) => d.id === nutXe.dataset.xongXe);
       if (!x) return;
       const xong = x.tt !== 'Xong';
-      if (!xong && !confirm('Bỏ đánh dấu chuyến ' + x.loai + ' ' + x.khach + '?')) return;
+      if (!xong && !(await NaiaHoi.hoi('Bỏ đánh dấu chuyến ' + x.loai + ' ' + x.khach + '?', { nut: 'Bỏ đánh dấu' }))) return;
       nutXe.disabled = true; nutXe.textContent = 'Đang lưu…';
       try {
         const kq = await K.goi({ action: 'xongXe', id: x.id, xong, khoaPin: KHOA_PIN });
         if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
         Object.assign(x, kq.xe);
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
-      } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+      } catch (loi) { NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
       return;
     }
@@ -621,11 +621,11 @@
       let sua;
       if (nd.dataset.kiemDat) sua = { kiem: 'Đạt' };
       else if (nd.dataset.kiemLai) {
-        const lyDo = prompt('Phòng ' + (x.phong || x.khach) + ' cần dọn lại chỗ nào? (Housekeeping sẽ nhận thông báo)', '');
+        const lyDo = await NaiaHoi.nhap('Phòng ' + (x.phong || x.khach) + ' cần dọn lại chỗ nào? (Housekeeping sẽ nhận thông báo)', '', { nut: 'Gửi' });
         if (lyDo === null) return;
         sua = { kiem: 'Dọn lại', ghiChu: lyDo.trim().slice(0, 300) };
       } else if (nd.dataset.donXong) {
-        if (x.xong && !confirm('Bỏ đánh dấu "Đã dọn" phòng ' + (x.phong || x.khach) + '?')) return;
+        if (x.xong && !(await NaiaHoi.hoi('Bỏ đánh dấu "Đã dọn" phòng ' + (x.phong || x.khach) + '?', { nut: 'Bỏ đánh dấu' }))) return;
         sua = { xong: !x.xong };
       } else {
         const muon = nd.dataset.donCan ? 'Cần dọn' : 'Không cần';
@@ -642,7 +642,7 @@
           if (i >= 0) ds[i] = kq.donPhong; else ds.push(kq.donPhong);
         }
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
-      } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+      } catch (loi) { NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
       return;
     }
@@ -673,7 +673,7 @@
     const x = viec().find((d) => d.id === nut.dataset.xong);
     if (!x) return;
     const xong = x.tt !== 'Đã làm';
-    if (!xong && !confirm('Bỏ đánh dấu "Đã làm" của "' + x.hd + '"?')) return;
+    if (!xong && !(await NaiaHoi.hoi('Bỏ đánh dấu "Đã làm" của "' + x.hd + '"?', { nut: 'Bỏ đánh dấu' }))) return;
     nut.disabled = true; nut.classList.add('dang-luu');
     if (xong && navigator.vibrate) navigator.vibrate(12);   // rung nhẹ trên Android khi bấm Đã làm
     try {
@@ -683,7 +683,7 @@
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       ve();
     } catch (loi) {
-      alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'));
+      NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'));
       ve();
     }
   });

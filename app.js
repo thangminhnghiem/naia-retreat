@@ -275,7 +275,7 @@
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
         theMo.add(String(k.hang));
         const y = window.scrollY; ve(); window.scrollTo(0, y);
-      } catch (loi) { nutGui.disabled = false; alert(loi.message); }
+      } catch (loi) { nutGui.disabled = false; NaiaHoi.bao(loi.message); }
       return;
     }
     const nutTao = e.target.closest('[data-itin]'), nutMo = e.target.closest('[data-mo-itin]');
@@ -297,7 +297,7 @@
       sessionStorage.setItem('naia-itin-mo', JSON.stringify({ booking: thongTinBooking(k), duLieu: kq.duLieu, capNhat: kq.capNhat }));
       location.href = 'itinerary/retreat.html';
     } catch (loi) {
-      alert('Không mở được itinerary: ' + loi.message);
+      NaiaHoi.bao('Không mở được itinerary: ' + loi.message);
       nut.disabled = false; nut.textContent = chuCu;
     }
   });
@@ -477,7 +477,7 @@
           ? '<b>Đổi khách <i class="dp-gap">gấp</i></b><span class="dp-doi"><span><small>Đi:</small> ' + esc(g[0].khach) + '</span><span><small>Đến:</small> ' + esc(g[1].khach) + '</span></span>'
           : '<b>' + esc(x.khach) + '</b><span>' + esc(NaiaLich.LOAI_DON[x.loai]) + (x.gap ? ' · <i>gấp</i>' : '') + '</span>';
         return '<div class="dp-dong ' + lop + (g.length > 1 ? ' doi-khach' : '') + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua">' + giua +
-          (daNhac ? '<small class="dp-da-nhac">🔔 Đã nhắc HK ' + esc(daNhac) + '</small>' : '') + '</div>' +
+          (daNhac ? '<small class="dp-da-nhac ic-chuong">Đã nhắc HK ' + esc(daNhac) + '</small>' : '') + '</div>' +
           '<div class="dp-phai"><em>' + esc(chu) + '</em>' +
           (nhac ? '<button type="button" class="dp-nhac' + (daNhac ? ' lai' : '') + '" data-nhac-dp="' + esc(x.id) + '" aria-label="Nhắc Housekeeping dọn phòng ' + esc(x.phong || '') + '">' + (daNhac ? 'Nhắc lại' : 'Nhắc HK') + '</button>' : '') +
           '</div></div>';
@@ -644,7 +644,7 @@
       '<div class="bc-chon" id="bc-chu">' + (chon
         ? '<b class="bc-so">' + chon.n + '</b><span>khách · ' + ngayDayDu(chon.d) + '</span>'
         : '<b class="bc-so">' + tb.toFixed(1).replace('.', ',') + '</b><span>khách / đêm trung bình · bấm cột để xem từng ngày</span>') + '</div>' +
-      '<div class="bc-bieu-do"><div class="bc-cot-ngay" role="img" aria-label="Số khách ở mỗi đêm trong tháng, cao nhất ' + lon + ' khách">' +
+      '<div class="bc-bieu-do"><div class="bc-cot-ngay" role="group" aria-label="Số khách ở mỗi đêm trong tháng, cao nhất ' + lon + ' khách. Rê ngón tay ngang biểu đồ để xem từng ngày">' +
       dem.map((x) => '<button class="bc-cot' + (x.d === hn ? ' hom-nay' : '') + (x.d > hn ? ' toi' : '') + (chon && x.d === chon.d ? ' chon' : '') + '" data-bc-ngay="' + x.d + '" data-n="' + x.n + '" aria-label="' + ngayNgan(x.d) + ': ' + x.n + ' khách">' +
         '<i style="height:' + (x.n ? Math.max(5, Math.round(x.n / tran * 100)) : 0) + '%"></i></button>').join('') + '</div>' +
       (lon ? '<span class="bc-dinh">' + lon + '</span>' : '') + '</div>' +
@@ -928,11 +928,27 @@
       });
     } else if (man === 'bao-cao') {
       nd.querySelectorAll('[data-bc]').forEach((b) => b.onclick = () => { thangBC = thangLech(thangBC, Number(b.dataset.bc)); cotChon = ''; ve(); });
-      nd.querySelectorAll('[data-bc-ngay]').forEach((b) => b.onclick = () => {
+      const chonCot = (b) => {
+        if (!b || b.dataset.bcNgay === cotChon) return;
         cotChon = b.dataset.bcNgay;
         nd.querySelectorAll('.bc-cot').forEach((c) => c.classList.toggle('chon', c === b));
         $('#bc-chu').innerHTML = '<b class="bc-so">' + Number(b.dataset.n) + '</b><span>khách · ' + ngayDayDu(cotChon) + '</span>';
-      });
+      };
+      nd.querySelectorAll('[data-bc-ngay]').forEach((b) => b.onclick = () => chonCot(b));
+      // Cột chỉ rộng ~10px nên khó bấm trúng: rê ngón tay ngang biểu đồ để chọn ngày gần nhất (như app Sức khoẻ).
+      const khung = nd.querySelector('.bc-cot-ngay');
+      if (khung) {
+        const cotTai = (x) => {
+          const cot = [...khung.querySelectorAll('.bc-cot')]; if (!cot.length) return null;
+          const r = khung.getBoundingClientRect();
+          const i = Math.floor((x - r.left) / r.width * cot.length);
+          return cot[Math.max(0, Math.min(cot.length - 1, i))];
+        };
+        let dangRe = false;
+        khung.addEventListener('pointerdown', (e) => { dangRe = true; chonCot(cotTai(e.clientX)); });
+        khung.addEventListener('pointermove', (e) => { if (dangRe) chonCot(cotTai(e.clientX)); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => khung.addEventListener(t, () => { dangRe = false; }));
+      }
       nd.querySelectorAll('[data-bc-thang]').forEach((b) => b.onclick = () => {
         if (b.dataset.bcThang === thangBC) return;
         thangBC = b.dataset.bcThang; cotChon = ''; ve(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1146,7 +1162,7 @@
         const noiDung = $('#tl-noi-dung').value.trim();
         if (!noiDung) { $('#tl-loi').textContent = 'Chưa ghi nội dung.'; return; }
         let nguoi = localStorage.getItem('naia_ten') || '';
-        if (!nguoi) { nguoi = (prompt('Tên của bạn (hiện cho team thấy ai trả lời):') || '').trim().slice(0, 40); if (!nguoi) return; localStorage.setItem('naia_ten', nguoi); }
+        if (!nguoi) { nguoi = ((await NaiaHoi.nhap('Tên của bạn (hiện cho team thấy ai trả lời):', '', { autocomplete: 'name' })) || '').trim().slice(0, 40); if (!nguoi) return; localStorage.setItem('naia_ten', nguoi); }
         const nut = $('#tl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
         try {
           const kq = await NaiaKetNoi.goi({ action: 'binhLuan', idViec: hop.dataset.id, noiDung, nguoi });
@@ -1403,7 +1419,7 @@
         duLieu.nhacDp = Object.assign({}, duLieu.nhacDp, { [x.id]: kq.luc });
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
         const y = window.scrollY; ve(); window.scrollTo(0, y);
-      } catch (loi) { nhacDp.disabled = false; nhacDp.textContent = 'Nhắc HK'; alert(loi.message); }
+      } catch (loi) { nhacDp.disabled = false; nhacDp.textContent = 'Nhắc HK'; NaiaHoi.bao(loi.message); }
       return;
     }
     const cd = e.target.closest('[data-chu-di]');
@@ -1435,7 +1451,7 @@
         await luuXe({ ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), khach: k.ten, loai: 'Tiễn', ngay: k.ra, gio: '', chuyenBay: '', diem: '', soKhach: String(soKhach(k)),
           hanhLy: '', xe: '', taiXe: '', ghiChu: 'Khách tự đi, không cần xe', tt: 'Huỷ' });
         ve();
-      } catch (loi) { alert(loi.message); nTuDi.disabled = false; }
+      } catch (loi) { NaiaHoi.bao(loi.message); nTuDi.disabled = false; }
       return;
     }
     const nXong = e.target.closest('[data-xe-xong]');
@@ -1444,7 +1460,7 @@
       if (!x) return;
       nXong.disabled = true;
       try { const kq = await NaiaKetNoi.goi({ action: 'xongXe', id: x.id, xong: true }); if (!kq.ok) throw new Error(kq.thongBao); Object.assign(x, kq.xe); ve(); }
-      catch (loi) { alert(loi.message || 'Không lưu được.'); nXong.disabled = false; }
+      catch (loi) { NaiaHoi.bao(loi.message || 'Không lưu được.'); nXong.disabled = false; }
       return;
     }
     const nCopy = e.target.closest('[data-xe-copy]');

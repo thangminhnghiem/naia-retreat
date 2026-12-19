@@ -800,3 +800,51 @@
   document.documentElement.classList.add('glass');
   const g = document.createElement('link'); g.rel = 'stylesheet'; g.href = goc + 'glass.css'; document.head.append(g);
 })();
+
+// Hộp hỏi / báo của app (19/12, soát giao diện): thay alert / confirm / prompt của trình duyệt
+// (hộp xám, không hợp giao diện kính, chặn cả trang). Dùng dialog.hop nên có lò xo + vuốt xuống để đóng như các hộp khác.
+//   NaiaHoi.bao('Lỗi …')                       → Promise, chỉ có nút OK
+//   await NaiaHoi.hoi('Xoá …?', { nut: 'Xoá', nguy: true })   → true / false
+//   await NaiaHoi.nhap('Tên của bạn', 'gợi ý')  → chuỗi đã gõ, hoặc null nếu Huỷ
+(function hopHoi() {
+  if (typeof document === 'undefined') return;
+  function mo(chu, tuyChon) {
+    const o = tuyChon || {};
+    return new Promise((xong) => {
+      let kq = false;   // không dựa vào returnValue: apple.js vá close() (lò xo) nên giá trị trả về bị mất
+      const h = document.createElement('dialog');
+      h.className = 'hop hop-hoi';
+      h.setAttribute('aria-label', 'Hộp hỏi');
+      const f = document.createElement('form'); f.method = 'dialog';
+      const p = document.createElement('p'); p.className = 'hoi-chu'; p.textContent = chu; f.append(p);
+      let o_ = null;
+      if (o.nhap) {
+        o_ = document.createElement('input'); o_.className = 'hoi-o'; o_.value = o.macDinh || '';
+        o_.setAttribute('aria-label', chu); o_.autocomplete = o.autocomplete || 'off'; o_.enterKeyHint = 'done';
+        f.append(o_);
+      }
+      const hang = document.createElement('div'); hang.className = 'hang-nut';
+      if (!o.chiOk) {
+        const huy = document.createElement('button'); huy.type = 'button'; huy.className = 'nut-chinh'; huy.textContent = o.huy || 'Huỷ';
+        huy.onclick = () => { kq = false; h.close(); }; hang.append(huy);
+      }
+      const ok = document.createElement('button'); ok.type = 'submit'; ok.value = 'ok';
+      ok.className = o.nguy ? 'nut-chinh hoi-nguy' : 'nut-phu'; ok.textContent = o.nut || 'OK';  // repo này: .nut-phu = nút đậm, .nut-chinh = nút nhạt
+      hang.append(ok); f.append(hang); h.append(f);
+      f.addEventListener('submit', (e) => { e.preventDefault(); kq = true; h.close(); });
+      h.addEventListener('close', () => {
+        const dong = kq;
+        setTimeout(() => h.remove(), 600);
+        if (o.nhap) xong(dong ? o_.value : null); else xong(o.chiOk ? undefined : dong);
+      }, { once: true });
+      document.body.append(h);
+      h.showModal();
+      if (o_) setTimeout(() => o_.focus(), 50);
+    });
+  }
+  window.NaiaHoi = {
+    bao: (chu) => mo(chu, { chiOk: true }),
+    hoi: (chu, tuyChon) => mo(chu, tuyChon),
+    nhap: (chu, macDinh, tuyChon) => mo(chu, Object.assign({ nhap: true, macDinh, nut: 'Xong' }, tuyChon)),
+  };
+})();

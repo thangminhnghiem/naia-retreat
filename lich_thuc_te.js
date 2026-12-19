@@ -37,7 +37,14 @@
   function layTen(batBuoc) {
     let ten = localStorage.getItem(KHOA_TEN) || '';
     if (!ten && batBuoc) {
-      ten = (prompt('Tên của bạn (ghi vào lịch sử sửa, VD: Lan lễ tân):') || '').trim().slice(0, 40);
+      ten = '';   // hỏi tên: dùng layTenBatBuoc() (hộp hỏi của app, chờ được)
+    }
+    return ten;
+  }
+  async function layTenBatBuoc() {
+    let ten = layTen(false);
+    if (!ten) {
+      ten = ((await NaiaHoi.nhap('Tên của bạn (ghi vào lịch sử sửa, VD: Lan lễ tân):', '', { autocomplete: 'name' })) || '').trim().slice(0, 40);
       if (ten) localStorage.setItem(KHOA_TEN, ten);
     }
     return ten;
@@ -160,7 +167,7 @@
       (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
       (!dangNhap() && L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') +
-      (soBl ? '<span class="chip bl-dem">💬 ' + soBl + '</span>' : binhLuan ? '<span class="chip bl-dem nhat">💬 Bình luận</span>' : '') + '</span>' +
+      (soBl ? '<span class="chip bl-dem ic-bl">' + soBl + '</span>' : binhLuan ? '<span class="chip bl-dem nhat ic-bl">Bình luận</span>' : '') + '</span>' +
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +
       (x.lieuTrinh ? '<span class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</span>' : '') +
@@ -177,12 +184,12 @@
     if (chiXem()) { const b = t.closest('[data-bl-hd]'); if (b) moBl(dong.find((x) => x.id === b.dataset.blHd)); return; }
     if (t.id === 'nut-chot' || t.id === 'nut-chot-duoi') return chot(false, t);
     if (t.id === 'nut-chot-lai') {
-      if (!confirm('Xoá lịch thực tế hiện tại của ' + bk.ten + ' (cả trạng thái "Đã làm") và chốt lại từ itinerary?')) return;
+      if (!(await NaiaHoi.hoi('Xoá lịch thực tế hiện tại của ' + bk.ten + ' (cả trạng thái "Đã làm") và chốt lại từ itinerary?', { nut: 'Xoá và chốt lại', nguy: true }))) return;
       t.disabled = true; t.textContent = 'Đang tải itinerary…';
       try { await taoBanNhap(); } catch (x) { /* dùng lịch mẫu */ }
       return chot(true, t);
     }
-    if (t.id === 'doi-ten') { localStorage.removeItem(KHOA_TEN); layTen(true); ve(); return; }
+    if (t.id === 'doi-ten') { localStorage.removeItem(KHOA_TEN); await layTenBatBuoc(); ve(); return; }
     const them = t.closest('[data-them]');
     if (them) return moHop(null, them.dataset.them);
     const sua = t.closest('[data-sua]');
@@ -221,7 +228,7 @@
   async function guiBl() {
     const noiDung = $('#bl-noi-dung').value.trim();
     if (!noiDung) { $('#bl-loi').textContent = 'Chưa ghi nội dung.'; return; }
-    const nguoi = layTen(true);
+    const nguoi = await layTenBatBuoc();
     if (!nguoi) return;
     const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
     try {
@@ -237,17 +244,17 @@
   async function chot(ghiDe, nut) {
     const o = $('#o-ten');
     if (o && o.value.trim()) localStorage.setItem(KHOA_TEN, o.value.trim().slice(0, 40));
-    const nguoi = layTen(true);
-    if (!nguoi) { alert('Hãy ghi tên bạn trước khi chốt lịch.'); return; }
+    const nguoi = await layTenBatBuoc();
+    if (!nguoi) { NaiaHoi.bao('Hãy ghi tên bạn trước khi chốt lịch.'); return; }
     nut.disabled = true; nut.textContent = 'Đang chốt…';
     try {
       const kq = await goi({ action: 'chotLich', ghiDe, nguoi, thongTin: banNhap.thongTin, hoatDong: banNhap.hoatDong,
         booking: { ma: bk.ma, ten: bk.ten, phong: bk.noiO, pax: bk.pax } });
-      if (!kq.ok && kq.loi === 'da_chot') { await tai(); alert('Booking này đã được người khác chốt lịch. Đã tải lịch hiện tại.'); return; }
+      if (!kq.ok && kq.loi === 'da_chot') { await tai(); NaiaHoi.bao('Booking này đã được người khác chốt lịch. Đã tải lịch hiện tại.'); return; }
       if (!kq.ok) throw new Error(kq.thongBao || 'Không chốt được.');
       dong = kq.dong; banNhap = null; ve(); window.scrollTo(0, 0);
     } catch (e) {
-      alert('Lỗi: ' + e.message); nut.disabled = false; nut.textContent = 'Thử lại';
+      NaiaHoi.bao('Lỗi: ' + e.message); nut.disabled = false; nut.textContent = 'Thử lại';
     }
   }
 
@@ -294,7 +301,7 @@
   hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });   // bấm ra ngoài để đóng
 
   async function gui(lenh, nut) {
-    const nguoi = layTen(true);
+    const nguoi = await layTenBatBuoc();
     if (!nguoi) { $('#loi-hop').textContent = 'Hãy ghi tên bạn trước.'; return; }
     const chu = nut.textContent;
     nut.disabled = true; nut.textContent = 'Đang lưu…'; $('#loi-hop').textContent = '';
@@ -310,7 +317,7 @@
     }
   }
 
-  $('#form-hd').addEventListener('submit', (e) => {
+  $('#form-hd').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nut = $('#nut-luu');
     const bep = $('#f-team').value === 'bep', spa = $('#f-team').value === 'spa';
@@ -333,7 +340,7 @@
     const dsTrung = Object.keys(trung).filter((id) => id === '_moi' || trung[id].id === '_moi');
     if (dsTrung.length) {
       const mo = dsTrung.map((id) => { const a = thu.find((x) => x.id === id); return '• ' + a.gio + ' ' + a.hd + ' ↔ ' + trung[id].hd + ' ' + L.khungGio(trung[id]); }).join('\n');
-      if (!confirm('Trùng giờ khách ra ngoài:\n' + mo + '\n\nVẫn lưu?')) return;
+      if (!(await NaiaHoi.hoi('Trùng giờ khách ra ngoài:\n' + mo + '\n\nVẫn lưu?', { nut: 'Vẫn lưu' }))) return;
     }
     if (dangNhap()) {   // bản nháp: sửa trong máy, chưa gửi lên
       if (dangSua) Object.assign(dangSua, moi); else banNhap.hoatDong.push(Object.assign({ id: 'n' + (soNhap++) }, moi));
@@ -346,15 +353,16 @@
     gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
   });
 
-  $('#nut-huy-hd').addEventListener('click', (e) => {
+  $('#nut-huy-hd').addEventListener('click', async (e) => {
+    const nutHuy = e.currentTarget;
     if (!dangSua) return;
     if (dangNhap()) {
-      if (!confirm('Xoá "' + dangSua.hd + '" khỏi bản nháp?')) return;
+      if (!(await NaiaHoi.hoi('Xoá "' + dangSua.hd + '" khỏi bản nháp?', { nut: 'Xoá', nguy: true }))) return;
       banNhap.hoatDong = banNhap.hoatDong.filter((x) => x !== dangSua); hop.close(); ve(); return;
     }
     const huy = dangSua.tt !== 'Huỷ';
-    if (huy && !confirm('Huỷ "' + dangSua.hd + '"? Team sẽ thấy hoạt động này bị gạch.')) return;
-    gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, e.currentTarget);
+    if (huy && !(await NaiaHoi.hoi('Huỷ "' + dangSua.hd + '"? Team sẽ thấy hoạt động này bị gạch.', { nut: 'Huỷ hoạt động', huy: 'Giữ lại', nguy: true }))) return;
+    gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, nutHuy);
   });
 
   $('#nut-tai').addEventListener('click', tai);

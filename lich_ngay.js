@@ -42,7 +42,14 @@
   function layTen(batBuoc) {
     let ten = localStorage.getItem(KHOA_TEN) || '';
     if (!ten && batBuoc) {
-      ten = (prompt('Tên của bạn (ghi vào lịch sử sửa, VD: Lan lễ tân):') || '').trim().slice(0, 40);
+      ten = '';   // hỏi tên: dùng layTenBatBuoc() (hộp hỏi của app, chờ được)
+    }
+    return ten;
+  }
+  async function layTenBatBuoc() {
+    let ten = layTen(false);
+    if (!ten) {
+      ten = ((await NaiaHoi.nhap('Tên của bạn (ghi vào lịch sử sửa, VD: Lan lễ tân):', '', { autocomplete: 'name' })) || '').trim().slice(0, 40);
       if (ten) localStorage.setItem(KHOA_TEN, ten);
     }
     return ten;
@@ -108,7 +115,7 @@
       '<label class="nut-nho chon-lich" aria-label="Chọn ngày khác"><svg class="ve sf" width="18" height="18" fill="currentColor" viewBox="0 0 56 56" aria-hidden="true"><path fill="currentColor" d="M11.992 49.574h32.016c4.899 0 7.36-2.437 7.36-7.265V13.69c0-4.828-2.461-7.265-7.36-7.265H11.992c-4.875 0-7.36 2.414-7.36 7.265v28.62c0 4.851 2.485 7.265 7.36 7.265m-.328-3.773c-2.086 0-3.258-1.102-3.258-3.282V20.419c0-2.156 1.172-3.281 3.258-3.281h32.649c2.085 0 3.28 1.125 3.28 3.281V42.52c0 2.18-1.195 3.28-3.28 3.28Zm11.742-20.25h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.281-1.078-1.102-1.078h-1.383c-.82 0-1.078.258-1.078 1.078v1.383c0 .82.258 1.055 1.078 1.055m7.805 0h1.36c.843 0 1.101-.235 1.101-1.055v-1.383c0-.82-.258-1.078-1.102-1.078h-1.359c-.82 0-1.101.258-1.101 1.078v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.078-1.102-1.078h-1.383c-.82 0-1.101.258-1.101 1.078v1.383c0 .82.281 1.055 1.101 1.055m-23.367 7.664h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.281-1.054-1.102-1.054h-1.383c-.82 0-1.078.234-1.078 1.054v1.383c0 .82.258 1.055 1.078 1.055m7.805 0h1.36c.843 0 1.101-.235 1.101-1.055v-1.383c0-.82-.258-1.054-1.102-1.054h-1.359c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.281 1.055 1.101 1.055m-23.367 7.687h1.383c.82 0 1.102-.258 1.102-1.078v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.078 1.101 1.078m7.781 0h1.383c.82 0 1.102-.258 1.102-1.078v-1.383c0-.82-.281-1.054-1.102-1.054h-1.383c-.82 0-1.078.234-1.078 1.054v1.383c0 .82.258 1.078 1.078 1.078m7.805 0h1.36c.843 0 1.101-.258 1.101-1.078v-1.383c0-.82-.258-1.054-1.102-1.054h-1.359c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.078 1.101 1.078"/></svg>' +
       '<input type="date" id="o-chon-ngay" value="' + ngay + '"></label></div>';
     const qua = ngay < L.homNay();
-    if (qua) h += '<p class="bao-ngay-qua">🕘 Ngày đã qua · xem lại việc đã làm, dọn phòng, bình luận của ngày này</p>';
+    if (qua) h += '<p class="bao-ngay-qua ic-gio">Ngày đã qua · xem lại việc đã làm, dọn phòng, bình luận của ngày này</p>';
 
     h += '<p class="tong-gon"><b>' + kh.length + '</b> booking · <b>' + soNguoi + '</b> khách · đã hỏi <b class="' + (daHoi === kh.length ? 'mau-vao' : '') + '">' + daHoi + '/' + kh.length + '</b>' +
       (chuaChot ? ' · <b class="canh-bao-chu">' + chuaChot + '</b> chưa chốt lịch' : '') + '</p>';
@@ -302,7 +309,7 @@
   $('#bl-gui').addEventListener('click', async () => {
     const noiDung = $('#bl-noi-dung').value.trim();
     if (!noiDung) { $('#bl-loi').textContent = 'Chưa ghi nội dung.'; return; }
-    const nguoi = layTen(true);
+    const nguoi = await layTenBatBuoc();
     if (!nguoi) return;
     const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
     try {
@@ -317,15 +324,15 @@
   async function hoiKhach(nut) {
     const ma = nut.dataset.hoi, k = khachNgay().find((b) => b.ma === ma);
     const xong = !xn[ma];
-    if (!xong && !confirm('Bỏ đánh dấu "Đã hỏi khách" của ' + (k ? k.ten : '') + '?')) return;
-    const nguoi = layTen(true);
+    if (!xong && !(await NaiaHoi.hoi('Bỏ đánh dấu "Đã hỏi khách" của ' + (k ? k.ten : '') + '?', { nut: 'Bỏ đánh dấu' }))) return;
+    const nguoi = await layTenBatBuoc();
     if (!nguoi) return;
     nut.disabled = true; nut.textContent = 'Đang lưu…';
     try {
       const kq = await goi({ action: 'xacNhanNgay', ma, ngay, xong, khach: k ? k.ten : '', nguoi });
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
       if (kq.xacNhan) { xn[ma] = kq.xacNhan; theMo.delete(ngay + '|' + ma); } else delete xn[ma];
-    } catch (loi) { alert('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
+    } catch (loi) { NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
     ve();
   }
 
@@ -385,7 +392,7 @@
   hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });
 
   async function gui(lenh, nut) {
-    const nguoi = layTen(true);
+    const nguoi = await layTenBatBuoc();
     if (!nguoi) { $('#loi-hop').textContent = 'Hãy ghi tên bạn trước.'; return; }
     const chu = nut.textContent;
     nut.disabled = true; nut.textContent = 'Đang lưu…'; $('#loi-hop').textContent = '';
@@ -421,11 +428,12 @@
     gui({ action: 'suaLich', id: dangSua.id, sua }, nut);
   });
 
-  $('#nut-huy-hd').addEventListener('click', (e) => {
+  $('#nut-huy-hd').addEventListener('click', async (e) => {
+    const nutHuy = e.currentTarget;
     if (!dangSua) return;
     const huy = dangSua.tt !== 'Huỷ';
-    if (huy && !confirm('Huỷ "' + dangSua.hd + '" của ' + dangSua.khach + '? Team sẽ thấy hoạt động này bị gạch.')) return;
-    gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, e.currentTarget);
+    if (huy && !(await NaiaHoi.hoi('Huỷ "' + dangSua.hd + '" của ' + dangSua.khach + '? Team sẽ thấy hoạt động này bị gạch.', { nut: 'Huỷ hoạt động', huy: 'Giữ lại', nguy: true }))) return;
+    gui({ action: 'suaLich', id: dangSua.id, sua: { tt: huy ? 'Huỷ' : 'Chưa làm' } }, nutHuy);
   });
   $('#nut-tai').addEventListener('click', tai);
   // Thanh dưới: giống app Quản lý; các màn khác nằm ở trang chính.
