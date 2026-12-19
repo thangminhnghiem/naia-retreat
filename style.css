@@ -386,7 +386,7 @@ dialog.hop h3 { font-size: 17px; margin-bottom: 12px; }
 .bc-chon { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-height: 34px; margin-bottom: 12px; }
 .bc-chon span { font-size: 13px; color: var(--mo); }
 .bc-bieu-do { position: relative; }
-.bc-cot-ngay { display: flex; align-items: flex-end; gap: 0; height: 130px; touch-action: pan-y; -webkit-user-select: none; user-select: none; border-bottom: 1px solid var(--vien);
+.bc-cot-ngay { display: flex; align-items: flex-end; gap: 0; height: 130px; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; border-bottom: 1px solid var(--vien);
   background-image: linear-gradient(var(--vien) 1px, transparent 1px); background-size: 100% 50%; }
 .bc-cot { flex: 1; height: 100%; border: 0; padding: 0 1px; background: none; display: flex; align-items: flex-end; min-width: 0; position: relative; cursor: pointer; }
 .bc-cot i { display: block; width: 100%; background: var(--chinh); border-radius: 99px 99px 2px 2px; opacity: .78; transition: opacity .2s, transform .2s; transform-origin: bottom; }
