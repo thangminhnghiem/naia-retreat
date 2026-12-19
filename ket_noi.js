@@ -799,4 +799,18 @@
   try { localStorage.removeItem('naia-glass'); } catch (e) { /* bỏ qua */ }
   document.documentElement.classList.add('glass');
   const g = document.createElement('link'); g.rel = 'stylesheet'; g.href = goc + 'glass.css'; document.head.append(g);
+  // BẢN THỬ giao diện "Native" (19/12): chỉ app Quản lý, chỉ khi mở link có ?native (nhớ trên máy, ?native=0 tắt).
+  // Màu / cỡ chữ ở native-tokens.css, quy định ở DESIGN.md.
+  if (!/\/quan-ly\//.test(location.pathname)) return;
+  let bat = false;
+  try {
+    const m = /[?&]native(?:=([^&]*))?/.exec(location.search);
+    if (m) localStorage.setItem('naia-native', m[1] === '0' ? '0' : '1');
+    bat = localStorage.getItem('naia-native') === '1';
+  } catch (e) { bat = /[?&]native(?!=0)/.test(location.search); }
+  if (!bat) return;
+  document.documentElement.classList.add('native');
+  for (const f of ['native-tokens.css', 'native.css']) {
+    const n = document.createElement('link'); n.rel = 'stylesheet'; n.href = goc + f; document.head.append(n);
+  }
 })();

@@ -1,0 +1,201 @@
+/* ===================================================================
+   GIAO DIỆN "NATIVE" — BẢN THỬ cho app Quản lý (19/12)
+   Chỉ bật khi mở link có ?native (nhớ trên máy; ?native=0 để tắt). Nhân viên không thấy.
+   Theo DESIGN.md (spec "Native" của stringers.io): nền trắng ấm có sương + ánh hổ phách ở đỉnh,
+   nội dung trên tấm kính bo lớn, 1 màu nhấn hổ phách dùng ít, chữ hệ thống, số chữ đậm vừa.
+   Mọi màu / cỡ / bo góc lấy từ native-tokens.css. Không đụng dữ liệu, không đổi chức năng.
+   Nạp SAU apple.css + glass.css nên thắng 2 lớp đó.
+   =================================================================== */
+
+/* ---------- Nền: canvas + sương xanh xám + ánh hổ phách góc phải trên ---------- */
+html.native { background-color: var(--n-canvas) !important; }
+html.native body { font-family: var(--n-font); color: var(--n-ink); letter-spacing: 0; }
+html.native body::before {
+  inset: 0 !important;
+  background:
+    radial-gradient(250px 250px at 92% 85px, color-mix(in srgb, var(--n-glow) var(--n-glow-alpha), transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--n-mist) 90%, transparent) 0, transparent 330px),
+    var(--n-canvas) !important;
+}
+
+/* ---------- Đầu trang: tiêu đề lớn 34/700, dòng ngày = eyebrow, không viết hoa ---------- */
+html.native .dau { padding-left: var(--n-page-hero) !important; padding-right: var(--n-page-hero) !important; }
+html.native .dau h1, html.native body.da-cuon .dau h1 { font: var(--n-large-title) !important; letter-spacing: 0 !important; color: var(--n-ink); }
+html.native .ngay-tren, html.native body.da-cuon .dau .ngay-tren { text-transform: none !important; letter-spacing: 0 !important; font: var(--n-label) !important; color: var(--n-ink-2) !important; }
+html.native #cap-nhat { font: var(--n-stamp); color: var(--n-ink-2); }
+
+/* Nút tròn trên thanh công cụ: 44px, kính, glyph mực */
+html.native .dau .nut-tron {
+  width: var(--n-toolbar) !important; height: var(--n-toolbar) !important; color: var(--n-ink) !important;
+  background: var(--n-glass) !important; border: .5px solid var(--n-rim-top) !important;
+  box-shadow: var(--n-shadow) !important;
+}
+
+/* ---------- Nhãn nhóm: 15/600 ink-2, chữ thường, cách lề 18 ---------- */
+html.native :is(h2.nhom, h3.nhom-nho, .gap-lai summary, .xe-gio span, .ns-ghim, .mon i) {
+  text-transform: none !important; letter-spacing: 0 !important;
+}
+html.native h2.nhom { font: var(--n-statement) !important; color: var(--n-ink) !important; margin: 30px 4px 10px !important; }
+html.native h3.nhom-nho, html.native .gap-lai summary { font: var(--n-label) !important; color: var(--n-ink-2) !important; }
+html.native .the .khoang { text-transform: none !important; letter-spacing: 0 !important; font: var(--n-label) !important; color: var(--n-ink-2) !important; }
+html.native .the .ten { font-weight: 600 !important; letter-spacing: -.2px !important; }
+
+/* ---------- Tấm kính: mọi thẻ / khối ---------- */
+html.native :is(.the, .viec, .o-tb, .can-xu-ly, .bua, .khach-the, .thay-doi, .chi-tiet-ngay, .gon-chu, .dp-ds, .o-so,
+  .o-khung, .khung-them, .kt-the, .the-xe, .bc-khung, .chot-ds, .vc-dong, .vong-hero, .ns-bang-boc, .dp-xem-cu, .vung-bl .bl-mot, .o-chu, .bao-demo) {
+  background: var(--n-glass) !important;
+  -webkit-backdrop-filter: var(--n-blur) !important; backdrop-filter: var(--n-blur) !important;
+  border: 0 !important;
+  box-shadow: inset 0 .5px 0 var(--n-rim-top), inset 0 -.5px 0 var(--n-rim-bottom), var(--n-shadow) !important;
+  border-radius: var(--n-r-panel) !important;
+}
+/* Ô số nhỏ (thống kê) = tile 24px, khối lớn có vòng tiến độ = hero 28px */
+html.native :is(.o-so, .o-chu, .kt-the, .the-xe, .bao-demo, .dp-xem-cu) { border-radius: var(--n-r-tile) !important; }
+html.native :is(.vong-hero, .bc-khung) { border-radius: var(--n-r-hero) !important; }
+/* Kính lồng trong kính: không làm mờ lần nữa, chỉ ngăn bằng đường kẻ mảnh */
+html.native :is(.the, .viec, .chi-tiet-ngay, .gon-chu, .can-xu-ly, .dp-ds, .khung-them, dialog.hop) :is(.the, .viec, .o-so, .o-khung, .vc-dong, .the-xe, .bl-mot) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+}
+html.native .bao-demo { color: var(--n-ink-2) !important; font: var(--n-stamp) !important; padding: 12px 16px !important; }
+html.native .bao-demo b { background: var(--n-well) !important; color: var(--n-ink) !important; letter-spacing: 0 !important; font: var(--n-chip) !important; padding: 5px 10px !important; }
+
+/* Đường kẻ trong danh sách: 0.5px hairline */
+html.native :is(.can-xu-ly, .dp-ds, .khung-them, .the) :is(li, .dong, .dp-dong, a, button.dong-them) + :is(li, .dong, .dp-dong, a, button.dong-them) { border-top-color: var(--n-hairline) !important; border-top-width: .5px !important; }
+
+/* Cột tên dính: màu đặc */
+html.native :is(.bp-ten, .ns-bang .ns-ten, .ns-bang thead th) { background: var(--n-canvas) !important; }
+
+/* ---------- Số: chữ hệ thống, đậm vừa 500, căn số đều ---------- */
+html.native :is(.o-so b, .o-so strong, .o-so .so, .bc-so, .bc-so-lon, .vong-hero b, .so-lon) {
+  font-family: var(--n-font) !important; font-weight: 500 !important; font-variant-numeric: tabular-nums;
+  letter-spacing: var(--n-fig-track-tile) !important; color: var(--n-ink) !important;
+}
+html.native .o-so :is(span, small, p) { font: var(--n-label); color: var(--n-ink-2) !important; text-transform: none !important; }
+
+/* ---------- Nút ---------- */
+/* Nút chính duy nhất: viên nhộng màu ánh sáng, chữ mực */
+html.native .nut-chinh, html.native .nut-phu {
+  min-height: 44px; border-radius: var(--n-r-full) !important; border: 0 !important; box-shadow: none !important;
+  font: 600 17px/1.2 var(--n-font) !important;
+}
+html.native .nut-phu { background: var(--n-glow) !important; color: #111113 !important; }
+html.native .nut-chinh { background: var(--n-well) !important; color: var(--n-ink) !important; }
+/* Nút nhỏ trong danh sách (Nhắc HK, Trả lời…): viên nhộng nền well, chữ mực — không phải màu nhấn */
+html.native :is(.dp-nhac, .nut-nho, .hoi-don button, .nut-bl-tron, .chon-ngay .nut-ngay) {
+  background: var(--n-well) !important; color: var(--n-ink) !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--n-r-full) !important; font: 600 13px/1 var(--n-font) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.native .dp-nhac { min-height: var(--n-btn-small); padding: 0 14px !important; }
+html.native .dp-nhac.lai { color: var(--n-ink-2) !important; }
+/* Nhấn: mờ 0.7 + co 0.97 */
+html.native :is(button, a, summary).ap-nhan { opacity: var(--n-press-opacity); transform: scale(var(--n-press-scale)); filter: none !important; }
+html.native button:disabled { color: var(--n-ink-3) !important; background: var(--n-well) !important; }
+
+/* ---------- Chip / nhãn trạng thái: cao 28, nền well, 13/500 ---------- */
+html.native .chip, html.native [class*="nhan-"]:not(svg) {
+  background: var(--n-well) !important; color: var(--n-ink) !important; border: 0 !important;
+  font: var(--n-chip) !important; border-radius: var(--n-r-full) !important;
+}
+html.native .chip { padding: 5px 10px !important; }
+/* Trạng thái cần chú ý: chữ cam lỗi trên nền well (không tô cả ô) */
+html.native :is(.chip.gap, .chip.huy, .chip.tre, .canh-bao-khach) { color: var(--n-error) !important; background: color-mix(in srgb, var(--n-error) 10%, transparent) !important; }
+
+/* Số trên tab / đầu mục (huy hiệu): cam lỗi, chữ trắng — chỉ khi có việc cần làm */
+html.native .so-ns { background: var(--n-error) !important; color: #fff !important; font: 600 11px/17px var(--n-font) !important; }
+
+/* ---------- Nút chia đoạn (Tháng | Phòng, Hương | Quản lý): cao 32, nền well, viên trắng nổi ---------- */
+html.native :is(.phan-doan, #doi-che-do) {
+  background: var(--n-well) !important; border-radius: var(--n-r-full) !important; padding: 2px !important; border: 0 !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.native :is(.phan-doan, #doi-che-do) button { min-height: 28px; border-radius: var(--n-r-full) !important; font: 500 13px/1 var(--n-font) !important; color: var(--n-ink) !important; background: transparent !important; box-shadow: none !important; }
+html.native :is(.phan-doan, #doi-che-do) button.chon { background: var(--seg-chon) !important; font-weight: 600 !important; box-shadow: var(--n-shadow-raised) !important; }
+
+/* ---------- Thanh dưới: viên kính nổi 62px, cách 2 bên 20, đáy 20; mục chọn = viên well, glyph + chữ hổ phách ---------- */
+html.native .thanh-duoi.icon {
+  left: var(--n-tab-side) !important; right: var(--n-tab-side) !important;
+  bottom: calc(var(--n-tab-bottom) + env(safe-area-inset-bottom, 0px) * .4) !important;
+  height: var(--n-tab-h); min-height: var(--n-tab-h); padding: 4px !important;
+  border-radius: var(--n-r-full) !important;
+  /* thanh nổi trên nội dung đang cuộn: kính đặc hơn để chữ phía sau không lẫn vào nhãn */
+  background: color-mix(in srgb, var(--n-canvas) 86%, transparent) !important; border: 0 !important;
+  -webkit-backdrop-filter: var(--n-blur) !important; backdrop-filter: var(--n-blur) !important;
+  box-shadow: inset 0 .5px 0 var(--n-rim-top), inset 0 -.5px 0 var(--n-rim-bottom), var(--n-shadow) !important;
+}
+html.native .thanh-duoi.icon::after { display: none !important; }
+html.native .thanh-duoi.icon button { color: var(--n-ink) !important; border-radius: var(--n-r-full) !important; padding: 6px 0 !important; }
+html.native .thanh-duoi.icon button span { font: var(--n-tab) !important; letter-spacing: 0 !important; }
+html.native .thanh-duoi.icon button svg.ve { width: 24px; height: 24px; }
+html.native .thanh-duoi.icon button.dang-chon, html.native .thanh-duoi button.ap-duoi { color: var(--n-tint) !important; }
+html.native .ap-kinh, html.native .thanh-duoi.ap-re .ap-kinh {
+  background: var(--n-well) !important; box-shadow: none !important; border-radius: var(--n-r-full) !important;
+}
+html.native .thanh-duoi.ap-re button.dang-chon:not(.ap-duoi) { color: var(--n-ink) !important; }
+/* Chừa chỗ dưới cho thanh nổi */
+html.native body:has(.thanh-duoi.icon:not([hidden])) main, html.native body:has(.thanh-duoi.icon:not([hidden])) .man { scroll-padding-bottom: var(--n-under-tab); }
+
+/* ---------- Lịch tháng: hôm nay = chấm hổ phách viền trắng ("now marker") ---------- */
+html.native .luoi .ngay.hom-nay .so-ngay, html.native .luoi .ngay.hom-nay.dang-chon .so-ngay {
+  background: var(--n-tint) !important; color: #fff !important;
+  box-shadow: 0 0 0 3px #fff, 0 0 26px color-mix(in srgb, var(--n-glow) 70%, transparent) !important;
+}
+@media (prefers-color-scheme: dark) {
+  html.native .luoi .ngay.hom-nay .so-ngay, html.native .luoi .ngay.hom-nay.dang-chon .so-ngay { color: #111113 !important; box-shadow: 0 0 0 3px #2c2c30, 0 0 26px color-mix(in srgb, var(--n-glow) 35%, transparent) !important; }
+}
+html.native .luoi .ngay.dang-chon .so-ngay { background: var(--n-ink); color: var(--n-canvas); }
+html.native .dau-thang .nut-nho, html.native .dau-thang button {
+  background: var(--n-glass) !important; color: var(--n-ink) !important; border: 0 !important;
+  box-shadow: inset 0 .5px 0 var(--n-rim-top), var(--n-shadow) !important;
+}
+html.native .dau-thang h2 { font: var(--n-key) !important; letter-spacing: -.4px !important; }
+
+/* ---------- Hộp trượt: kính, đỉnh bo 28, thanh kéo 36×5 ink-3 ---------- */
+html.native dialog.hop {
+  background: var(--n-glass) !important; border: 0 !important;
+  -webkit-backdrop-filter: var(--n-blur) !important; backdrop-filter: var(--n-blur) !important;
+  border-radius: var(--n-r-hero) var(--n-r-hero) 0 0 !important;
+  box-shadow: inset 0 .5px 0 var(--n-rim-top), 0 -10px 30px rgba(17,17,19,.07) !important;
+}
+html.native dialog.hop::before { width: 36px !important; margin-left: -18px !important; background: var(--n-ink-3) !important; }
+html.native dialog.hop::backdrop { background: var(--n-scrim) !important; }
+html.native dialog.hop :is(input, select, textarea), html.native :is(input, select, textarea) {
+  background: var(--n-well) !important; border: 0 !important; border-radius: 14px; color: var(--n-ink);
+  font: var(--n-row-title);
+}
+html.native ::placeholder { color: var(--n-ink-3); }
+
+/* ---------- Màn PIN ---------- */
+html.native .man-pin input { background: var(--n-glass) !important; border-radius: var(--n-r-tile) !important; box-shadow: var(--n-shadow); }
+
+/* ---------- Trợ năng ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  html.native * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.native { --n-glass: #FFFFFF; }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) { html.native { --n-glass: #1C1C1F; } }
+@media (prefers-contrast: more) {
+  html.native :is(.the, .can-xu-ly, .o-so, .thanh-duoi.icon, dialog.hop) { box-shadow: 0 0 0 1px var(--n-ink) !important; }
+  html.native { --n-ink-2: #3A3A3E; }
+}
+
+/* ---------- Bớt màu: chỉ 1 màu nhấn, không thêm màu thứ hai ---------- */
+/* Trạng thái dọn phòng: chip nền well chữ mực; "gấp" chữ cam lỗi */
+html.native .dp-dong em, html.native .dp-dong.vua em { background: var(--n-well) !important; color: var(--n-ink) !important; font: var(--n-chip) !important; font-style: normal; padding: 6px 10px; border-radius: var(--n-r-full); }
+html.native .dp-dong.gap em, html.native .dp-gap, html.native .dp-dong i { color: var(--n-error) !important; background: transparent !important; font-style: normal; }
+html.native .dp-phong { font: 400 13px/1.3 var(--n-font) !important; color: var(--n-ink-2) !important; }
+html.native :is(.gon-chu em.vua, .tuan-dong.vua > b, .o-chu.vua b, .o-chu.vua span) { color: var(--n-ink) !important; }
+html.native :is(.cg.vua) { background: var(--n-well) !important; color: var(--n-ink) !important; }
+/* Chữ viết tắt tên khách: vòng well, chữ mực (không tô màu từng người) */
+html.native .avt { background: var(--n-well) !important; color: var(--n-ink) !important; }
+/* Icon ở danh sách Thêm: không đặt trong ô màu — glyph ink-2 trong cột 30px */
+html.native .dong-them { min-height: var(--n-row-2); padding: 10px var(--n-panel-pad) !important; column-gap: 12px !important; }
+html.native .dong-them .icon-them { width: 30px !important; height: 30px !important; background: transparent !important; color: var(--n-ink-2) !important; }
+html.native .dong-them b { font: var(--n-row-title) !important; color: var(--n-ink); }
+html.native .dong-them span { font: var(--n-sub) !important; color: var(--n-ink-2) !important; }
+html.native .dong-them em { color: var(--n-ink-3) !important; font-weight: 600; }
+/* Lịch tháng: dải khách ở = well (xám ấm), "+N" khách đến = chip mực */
+html.native .luoi .den:not(.rong) { background: var(--n-ink) !important; color: var(--n-canvas) !important; box-shadow: none !important; }
+html.native .chu-thich .mau-ngay { background: var(--n-well) !important; }
+html.native :is(.chu-thich, .dp-ghi, .phu) { color: var(--n-ink-2); }
