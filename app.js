@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec|bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -117,7 +117,7 @@
       if (DEMO) {
         kq = { ok: true, capNhat: new Date().toISOString(), dong: NaiaKetNoi.ganItinDemo(duLieuDemo()),
           duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)),
-          binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -30), congNgay(homNay(), 2)), vaiTro: 'chu' };
+          binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -30), congNgay(homNay(), 2)), blTu: 30, vaiTro: 'chu' };
         kq.donPhong = (await NaiaKetNoi.goi({ action: 'docVanHanh', khoaPin: 'naia_pin_vh' })).donPhong || [];
         kq.nhacDp = NaiaKetNoi.nhacDemo();
       } else {
@@ -128,7 +128,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], donPhong: kq.donPhong || [], nhacDp: kq.nhacDp || {}, vaiTro: kq.vaiTro || 'ql' };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], blTu: kq.blTu || (kq.vaiTro === 'chu' ? 30 : 0), donPhong: kq.donPhong || [], nhacDp: kq.nhacDp || {}, vaiTro: kq.vaiTro || 'ql' };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -525,7 +525,7 @@
     // Bình luận của team (Spa / Bếp) chưa ai trả lời.
     const blChua = blMoi((duLieu.binhLuan || []).filter((x) => x.ngay >= congNgay(hn, -1)), mocXem()).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id.localeCompare(b.id));
     if (blChua.length) viec.unshift({ muc: 'vua', tieu: blChua.length + ' bình luận mới của team (chưa xem)', xemBl: blChua.reduce((m, x) => Math.max(m, soBl(x)), 0),
-      chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), diNgay: blChua[0].ngay });
+      chi: blChua.map((x) => esc(NaiaLich.BO_PHAN_BL[x.boPhan] + ' · ' + x.khach + ': ' + x.noiDung)).join(' / '), di: 'bl' });
     if (chuaHoi.length && new Date().getHours() >= 12) viec.push({ muc: 'vua', tieu: chuaHoi.length + ' khách chưa hỏi lịch ngày mai', chi: ten(chuaHoi) + ' · nhắc Lễ tân hỏi trên app Vận hành', diNgay: mai });
     if (thieuItin.length) viec.push({ muc: 'gap', tieu: thieuItin.length + ' booking đến hạn gửi itinerary cho khách',
       chi: thieuItin.map((x) => esc(x.k.ten) + ' (' + (x.k.itin ? 'đã tạo, chưa gửi' : 'chưa tạo') + ' · ' + (x.h.tre ? 'trễ ' + x.h.tre + ' ngày' : 'hạn hôm nay') + ')').join(', ') + ' · cần gửi trước ' + HAN_ITIN + ' ngày' });
@@ -881,11 +881,14 @@
     document.body.classList.remove('co-sheet');
     const chuMode = cheDoChu();
     if (man === 'chu-rt') man = 'chu';   // màn Retreat đã gộp vào Today (06/12)
+    if (chuMode && man === 'bl') man = 'chu-bl';   // màn Bình luận: Owner 'chu-bl', Quản lý 'bl' (19/12)
+    if (!chuMode && man === 'chu-bl') man = 'bl';
     if (chuMode && !MAN_CHU.includes(man) && man !== 'tim') man = 'chu';
     if (!chuMode && /^chu/.test(man)) man = 'sap-toi';
     document.body.classList.toggle('che-do-chu', chuMode);
-    if (man === 'chu-bl' && !blDangXem) { vaoTabBl(); blDangXem = true; }
-    if (man !== 'chu-bl') blDangXem = false;
+    const laTabBl = man === 'chu-bl' || man === 'bl';
+    if (laTabBl && !blDangXem) { vaoTabBl(); blDangXem = true; }
+    if (!laTabBl) blDangXem = false;
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
@@ -894,11 +897,11 @@
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
-    soViec();
+    soViec(); soBlNav();
     const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
@@ -951,7 +954,14 @@
   const soBl = (x) => Number(String(x.id || '').replace(/\D/g, '')) || 0;
   const mocXem = () => Number(localStorage.getItem(KHOA_BL_XEM) || 0);
   let blMocCu = 0, blDangXem = false;
-  function blMoi(ds, moc) { return ds.filter((x) => x.boPhan !== 'chu' && soBl(x) > moc); }
+  const blCuaMinh = () => (cheDoChu() ? 'chu' : 'quan_ly');
+  function blMoi(ds, moc) { const minh = blCuaMinh(); return ds.filter((x) => x.boPhan !== minh && soBl(x) > moc); }
+  // Số đỏ trên tab Bình luận (chế độ Quản lý): bình luận chưa xem.
+  function soBlNav() {
+    const el = $('#so-bl'); if (!el || !duLieu) return;
+    const k = man === 'bl' ? 0 : new Set(blMoi(duLieu.binhLuan || [], mocXem()).map((x) => x.idViec)).size;   // đếm theo hoạt động, khớp ô "chưa xem"
+    el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
+  }
   function vaoTabBl() {
     const bl = (duLieu && duLieu.binhLuan) || [];
     blMocCu = mocXem();
@@ -1076,38 +1086,85 @@
     return '<h2 class="nhom" style="margin-top:4px">Retreat đang chạy (' + n.chay.length + ')</h2>' +
       (n.chay.length ? n.chay.map((k) => theRtChu(k, n).h).join('') : '<p class="trong">Hôm nay không có khách.</p>');
   }
-  // Chế độ Owner · Bình luận nhân viên 30 ngày + vấn đề lặp lại
+  // Màn Bình luận (Owner 'chu-bl' + Quản lý 'bl', 19/12): mọi bình luận của team 30 ngày, gom theo hoạt động,
+  // lọc Chưa xem / Chưa trả lời / theo team, trả lời ngay tại chỗ (lệnh binhLuan), Hay gặp = vấn đề lặp lại.
+  const TEAM_NV = { spa: 1, bep: 1, le_tan: 1, hk: 1 };
   function veChuBl() {
     const { hn, L, bl } = soLieuChu();
+    const chuMode = cheDoChu();
     const blChua = blMoi(bl, blMocCu), moiId = {}; blChua.forEach((x) => { moiId[x.id] = 1; });
     let h = '';
-    // Bình luận nhân viên (30 ngày)
     const tu = congNgay(hn, -30), ds30 = bl.filter((x) => x.ngay >= tu);
     const theoViec = L.blTheoViec(ds30), chuaId = {}; blChua.forEach((x) => { chuaId[x.idViec] = 1; });
-    let chuoi = Object.keys(theoViec).map((id) => theoViec[id]);
-    if (blLoc === 'moi') chuoi = chuoi.filter((c) => chuaId[c[0].idViec]);
-    else if (blLoc !== 'tat-ca') chuoi = chuoi.filter((c) => c.some((b) => b.boPhan === blLoc));
-    chuoi.sort((a, b) => b[b.length - 1].id.localeCompare(a[a.length - 1].id));
-    const nv = ds30.filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep' || x.boPhan === 'le_tan');
+    const tatCa = Object.keys(theoViec).map((id) => theoViec[id]);
+    const chuaTL = (c) => !!TEAM_NV[c[c.length - 1].boPhan];   // lời cuối do team viết = chưa ai trả lời
+    const LOC = [['moi', 'Chưa xem', (c) => chuaId[c[0].idViec]], ['chua-tl', 'Chưa trả lời', chuaTL], ['tat-ca', 'Tất cả', () => true]]
+      .concat([['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân'], ['hk', 'Housekeeping']].map((t) => [t[0], t[1], (c) => c.some((b) => b.boPhan === t[0]) || c[0].team === t[0]]));
+    const loc = LOC.find((l) => l[0] === blLoc) || LOC[2];
+    const chuoi = tatCa.filter(loc[2]).sort((a, b) => b[b.length - 1].id.localeCompare(a[a.length - 1].id));
+    const nv = ds30.filter((x) => TEAM_NV[x.boPhan]);
     const lap = VAN_DE.map((v) => [v, nv.filter((x) => x.noiDung.toLowerCase().includes(v.toLowerCase())).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
-    h += '<h2 class="nhom" style="margin-top:4px">Bình luận nhân viên · 30 ngày (' + nv.length + ')</h2>' +
+    const soTL = tatCa.filter(chuaTL).length, soMoi = tatCa.filter(LOC[0][2]).length;   // đếm theo hoạt động (1 chuỗi = 1)
+    h += '<h2 class="nhom" style="margin-top:4px">Bình luận của team · 30 ngày</h2><p class="chu-mo" style="margin:-4px 2px 10px">Gom theo hoạt động · bấm Trả lời để nhắn lại team ngay</p>' +
+      '<div class="luoi-chu bl-tong"><button class="o-chu ' + (soMoi ? 'vua' : 'ok') + '" data-bl-loc="moi"><b>' + soMoi + '</b><span>chưa xem</span></button>' +
+      '<button class="o-chu ' + (soTL ? 'vua' : 'ok') + '" data-bl-loc="chua-tl"><b>' + soTL + '</b><span>chưa ai trả lời</span></button>' +
+      '<button class="o-chu" data-bl-loc="tat-ca"><b>' + tatCa.length + '</b><span>tất cả</span></button></div>' +
+      (!duLieu.blTu ? '<p class="bao" style="margin:0 0 12px">Đang chỉ thấy bình luận từ hôm qua. Dán Code.gs mới vào Sheet (Deploy → New version) để xem đủ 30 ngày.</p>' : '') +
       (lap.length ? '<div class="o-khung lap-lai"><b>Hay gặp</b><div class="chip-gon">' + lap.map((x) => '<span class="cg' + (/khen/i.test(x[0]) ? ' ok' : x[1] >= 2 ? ' vua' : '') + '">' + esc(x[0]) + ' ×' + x[1] + '</span>').join('') + '</div></div>' : '') +
-      '<div class="loc-bl">' + [['moi', 'Chưa xem (' + blChua.length + ')'], ['tat-ca', 'Tất cả'], ['spa', 'Spa'], ['bep', 'Bếp'], ['le_tan', 'Lễ tân']]
-        .map((x) => '<button data-bl-loc="' + x[0] + '"' + (blLoc === x[0] ? ' class="chon"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
-    if (!chuoi.length) h += '<p class="trong">' + (blLoc === 'moi' ? '✓ Đã xem hết bình luận.' : 'Chưa có bình luận.') + '</p>';
+      '<div class="loc-bl">' + LOC.map((l) => '<button data-bl-loc="' + l[0] + '"' + (l === loc ? ' class="chon"' : '') + '>' + l[1] + ' (' + tatCa.filter(l[2]).length + ')</button>').join('') + '</div>';
+    if (!chuoi.length) h += '<p class="trong">' + (loc[0] === 'moi' ? '✓ Đã xem hết bình luận.' : loc[0] === 'chua-tl' ? '✓ Bình luận nào cũng đã có người trả lời.' : 'Chưa có bình luận.') + '</p>';
     // Chuỗi bình luận của việc quá 7 ngày (đã xem hết) gập lại; chưa xem thì luôn hiện.
     const moc7 = congNgay(hn, -7);
     const theChuoi = (c) => {
-      const d = c[0], chua = chuaId[d.idViec];
+      const d = c[0], chua = chuaId[d.idViec], cuoi = c[c.length - 1];
       return '<div class="o-khung chuoi-bl' + (chua ? ' chua' : '') + '"><div class="dau-chuoi"><b>' + esc(d.khach) + '</b> · ' + esc(ngayNgan(d.ngay)) + ' ' + esc(d.viec) +
-        ' <span class="chip team-' + esc(d.team) + '">' + esc(L.thongTinTeam(d.team).ten) + '</span></div>' +
+        ' <span class="chip team-' + esc(d.team) + '">' + esc(L.thongTinTeam(d.team).ten) + '</span>' + (chuaTL(c) ? ' <span class="cg vua">Chưa trả lời</span>' : '') + '</div>' +
         c.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai">' + (moiId[b.id] ? '<span class="nhan-moi">Mới</span> ' : '') + '<b>' + esc(b.nguoi) + '</b>' + (L.BO_PHAN_BL[b.boPhan] && L.BO_PHAN_BL[b.boPhan] !== b.nguoi ? ' · ' + esc(L.BO_PHAN_BL[b.boPhan]) : '') + ' · ' + esc(b.luc) + '</div>' + esc(b.noiDung) + '</div>').join('') +
-        (d.ngay >= congNgay(hn, -7) && !/^CU/.test(d.ma) ? '<button class="nut-lien" data-chu-ngay="' + d.ngay + '">' + 'Mở ngày này ›' + '</button>' : '') + '</div>';
+        '<div class="bl-hang-nut"><button class="nut-lien" data-bl-tl="' + esc(cuoi.idViec) + '">Trả lời</button>' +
+        (d.ngay >= moc7 && !/^CU/.test(d.ma) ? '<button class="nut-lien" data-chu-ngay="' + d.ngay + '">Mở ngày này ›</button>' : '') + '</div></div>';
     };
     const ganDay = chuoi.filter((c) => chuaId[c[0].idViec] || c[c.length - 1].ngay >= moc7), cuHon = chuoi.filter((c) => !ganDay.includes(c));
     h += ganDay.slice(0, 40).map(theChuoi).join('');
     if (cuHon.length) h += '<details class="gap-lai"><summary>Cũ hơn 7 ngày (' + cuHon.length + ')</summary>' + cuHon.slice(0, 40).map(theChuoi).join('') + '</details>';
     return h;
+  }
+  // Trả lời 1 chuỗi bình luận ngay ở màn Bình luận (team của việc + Lễ tân nhận thông báo như khi bình luận ở Theo ngày).
+  function moTraLoiBl(idViec) {
+    const ds = (duLieu.binhLuan || []).filter((x) => x.idViec === idViec).sort((a, b) => a.id.localeCompare(b.id));
+    if (!ds.length) return;
+    const d = ds[0];
+    let hop = $('#hop-tl-bl');
+    if (!hop) {
+      document.body.insertAdjacentHTML('beforeend', '<dialog id="hop-tl-bl" class="hop"><form method="dialog"><h3 id="tl-tieu"></h3><p id="tl-phu" class="chu-mo"></p>' +
+        '<div id="tl-ds" class="bl-ds"></div><label class="truong">Trả lời team<textarea id="tl-noi-dung" maxlength="500" placeholder="VD: OK, em báo Lễ tân dời sang 16:30 nhé."></textarea></label>' +
+        '<p id="tl-loi" class="loi-hop" role="alert"></p><button type="button" class="nut-phu" id="tl-gui" style="width:100%">Gửi trả lời</button>' +
+        '<div class="hang-nut"><button type="button" class="nut-chinh" id="tl-dong">Đóng</button></div></form></dialog>');
+      hop = $('#hop-tl-bl');
+      $('#tl-dong').addEventListener('click', () => hop.close());
+      hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });
+      $('#tl-gui').addEventListener('click', async () => {
+        const noiDung = $('#tl-noi-dung').value.trim();
+        if (!noiDung) { $('#tl-loi').textContent = 'Chưa ghi nội dung.'; return; }
+        let nguoi = localStorage.getItem('naia_ten') || '';
+        if (!nguoi) { nguoi = (prompt('Tên của bạn (hiện cho team thấy ai trả lời):') || '').trim().slice(0, 40); if (!nguoi) return; localStorage.setItem('naia_ten', nguoi); }
+        const nut = $('#tl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
+        try {
+          const kq = await NaiaKetNoi.goi({ action: 'binhLuan', idViec: hop.dataset.id, noiDung, nguoi });
+          if (!kq.ok) throw new Error(kq.thongBao || 'Không gửi được.');
+          duLieu.binhLuan.push(kq.binhLuan);
+          if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+          hop.close(); const y = window.scrollY; ve(); window.scrollTo(0, y);
+        } catch (loi) { $('#tl-loi').textContent = 'Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)'); }
+        nut.disabled = false; nut.textContent = 'Gửi trả lời';
+      });
+    }
+    hop.dataset.id = idViec;
+    $('#tl-tieu').textContent = d.khach + ' · ' + d.viec;
+    $('#tl-phu').textContent = ngayNgan(d.ngay) + ' · team ' + NaiaLich.thongTinTeam(d.team).ten + ' nhận thông báo (Lễ tân cũng thấy)';
+    $('#tl-ds').innerHTML = ds.map((b) => '<div class="bl-mot ' + (b.boPhan === 'quan_ly' || b.boPhan === 'chu' ? 'cua-minh' : '') + '"><div class="bl-ai"><b>' + esc(b.nguoi) + '</b> · ' +
+      esc(NaiaLich.BO_PHAN_BL[b.boPhan] || '') + ' · ' + esc(b.luc) + '</div>' + esc(b.noiDung) + '</div>').join('');
+    $('#tl-noi-dung').value = ''; $('#tl-loi').textContent = '';
+    hop.showModal();
   }
 
   // Số đỏ trên menu "Việc Owner": việc Owner giao chưa nhận + lời Owner trả lời chưa xem.
@@ -1358,6 +1415,8 @@
     if (cn) { moNgay(cn.dataset.chuNgay); return; }
     const cl = e.target.closest('[data-chu-loc]');
     if (cl) { chuLoc = cl.dataset.chuLoc; const y = window.scrollY; ve(); window.scrollTo(0, y); return; }
+    const btl = e.target.closest('[data-bl-tl]');
+    if (btl) { moTraLoiBl(btl.dataset.blTl); return; }
     const bloc = e.target.closest('[data-bl-loc]');
     if (bloc) { blLoc = bloc.dataset.blLoc; const y = window.scrollY; ve(); window.scrollTo(0, y); return; }
     const nThem = e.target.closest('[data-xe-them]');
