@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v108`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v109`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -101,3 +101,5 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 **Giao diện Liquid Glass (18/12, naia-v102–v103, PR 38, LUÔN BẬT — người dùng chọn):** `glass.css` ở gốc, ket_noi.js gắn `<html class="glass">` + nạp (cạnh apple.css). Cùng kiểu với app Lịch (naia-lich-lam-viec css/glass.css). Nền ánh sáng dịu `body::before` theo `--chinh` của từng app; thẻ/khối/thanh dưới/nút tròn/`dialog.hop` là kính mờ; kính lồng trong kính không mờ lần nữa; cột tên dính (`.bp-ten`, `.ns-bang`) giữ màu đặc `--g-day`. Thêm loại thẻ mới thì thêm class vào danh sách đầu glass.css.
 
 **Báo cáo tháng kiểu Apple (18/12, naia-v105):** `veBaoCao` (app.js) + khối "Báo cáo kiểu Apple" trong style.css: thẻ lớn Retreat đến + 4 ô (Khách đến, Đêm khách, Công suất có vòng `vongBC`, Huỷ), viên so sánh `soDoi` (xanh = tốt, đỏ = xấu; huỷ tăng là xấu), cột khách mỗi đêm bo tròn (đêm sắp tới nhạt, chấm = hôm nay), bấm cột tháng (`data-bc-thang`) = mở báo cáo tháng đó, phòng Spa House = vòng tròn, Chuẩn bị có dấu ✓ / ! . Số liệu không đổi.
+
+**Màn Bình luận cho Quản lý (19/12, naia-v109, Code.gs đổi):** người dùng thấy chế độ Quản lý khó kiểm tra bình luận của team. Thanh dưới Quản lý thêm nút thứ 6 "Bình luận" (`data-man="bl"`, cả quan-ly/ngay.html; số đỏ `#so-bl` = số hoạt động có bình luận chưa xem). Dùng chung `veChuBl` với Owner (`chu-bl`; 'bl' ↔ 'chu-bl' tự đổi theo chế độ): 3 ô Chưa xem / Chưa ai trả lời (lời cuối do team spa/bep/le_tan/hk) / Tất cả, Hay gặp, lọc Chưa xem · Chưa trả lời · Tất cả · Spa · Bếp · Lễ tân · Housekeeping, mỗi chuỗi có nút Trả lời (`moTraLoiBl`, hộp `#hop-tl-bl`, lệnh `binhLuan`) + Mở ngày này. "Chưa xem" bỏ bình luận của chính chế độ (`blCuaMinh`: Owner 'chu', Quản lý 'quan_ly'). Cần xử lý: dòng bình luận mới mở màn Bình luận. Code.gs `xuLyDoc_` gửi bình luận 30 ngày cho cả PIN QL + `blTu: 30`; thiếu `blTu` (Code.gs cũ) thì màn báo cần dán Code.gs.
