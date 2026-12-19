@@ -49,7 +49,7 @@ html.apple .dau-thang { margin: 4px 0 12px; }
 html.apple .dau-thang h2 { font-size: 24px; font-weight: 750; }
 html.apple .dau-thang .nut-nho { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--kinh-vien); background: var(--kinh); color: var(--chinh); font-size: 20px;
   -webkit-backdrop-filter: blur(14px) saturate(200%); backdrop-filter: blur(14px) saturate(200%); box-shadow: inset 0 1px 0 var(--kinh-sang), 0 2px 8px rgba(0,0,0,.06); }
-html.apple .luoi { column-gap: 0; row-gap: 6px; touch-action: pan-y; will-change: transform; }
+html.apple .luoi { column-gap: 0; row-gap: 6px; touch-action: pan-y pinch-zoom; will-change: transform; }
 html.apple .luoi .thu { font-size: 11px; letter-spacing: .02em; padding-bottom: 6px; }
 html.apple .luoi .ngay {
   position: relative; min-height: 58px; border: 0 !important; border-radius: 0; background: transparent !important; outline: 0 !important;

@@ -702,15 +702,7 @@
   }, { passive: true });
 })();
 
-// Giống app thật (06/12): không cho zoom trang (chụm 2 ngón trên iPhone, Ctrl/⌘ + lăn chuột / bàn di chụm, Ctrl/⌘ + - 0 trên máy tính).
-(function khongZoom() {
-  if (typeof document === 'undefined') return;
-  const chan = (e) => e.preventDefault();
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, chan, { passive: false }));
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
-  window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
-  window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) e.preventDefault(); });
-})();
+// 19/12: đã bỏ đoạn chặn phóng to (khongZoom: chặn chụm 2 ngón, Ctrl/⌘ + lăn chuột, Ctrl/⌘ + - 0) theo yêu cầu cho phóng to.
 
 // ---------- Menu Bếp (09/12) + Spa (10/12): ô Món ăn / Đồ uống / Liệu trình / Dầu ở app Vận hành có danh sách chọn theo menu Naia Cafe (không giá, bỏ Cake) ----------
 // Chọn 1 món → thêm vào ô chữ (chọn lại món đã có → tăng số lượng "2 Pancakes"). Ô chữ vẫn gõ thêm được (VD: không hành, ít đá).
