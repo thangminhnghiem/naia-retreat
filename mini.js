@@ -77,8 +77,8 @@
     };
     them(h, 0, 'Sophie Martin', 1, 'Website', { rmSpa: 'Lực nhẹ, tránh vùng vai trái' });
     them(h, 0, 'Hiro Tanaka', 1, 'OTA');
-    const nhom = them(h, 4, 'Nhóm Yoga Đà Nẵng', 5, 'Walk-in', { rmBep: '2 khách ăn chay thuần' });
-    them(c(1), 5, 'Emily Brown', 1, 'Website');
+    const nhom = them(h, 4, 'Nhóm Yoga Đà Nẵng', 5, 'Walk-in', { anUong: '2 khách ăn chay thuần', sucKhoe: '1 khách đau lưng dưới' });
+    them(c(1), 5, 'Emily Brown', 1, 'Website', { sucKhoe: 'Mang thai 5 tháng', anUong: 'Dị ứng đậu phộng' });
     them(c(2), 0, 'Mai Nguyễn', 2, 'Walk-in', { rmBep: '1 khách ăn chay' });
     k.booking[1].thanhToan = TRA_SAU;   // Hiro (OTA) trả khi đến, để thấy nút Đã thu
     them(c(2), 0, 'Lukas Weber', 2, 'OTA');
@@ -105,7 +105,7 @@
       const cu = v.ma ? k.booking.find((b) => b.ma === v.ma) : null;
       const ma = cu ? cu.ma : 'MR-' + v.ngay.slice(2).replace(/-/g, '') + '-' + String(k.booking.filter((b) => b.ngay === v.ngay).length + 1).padStart(2, '0');
       const x = Object.assign({}, cu || { nguoi: lenh.nguoi || '', luc: bayGio() }, { ma, ngay: v.ngay, goi: goi.id, nhom: goi.nhom, tenGoi: goi.ten, bd: goi.bd, kt: goi.kt,
-        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', tt: cu && cu.tt !== 'Huỷ' && cu.ngay === v.ngay ? cu.tt : 'Sắp tới',
+        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', anUong: v.anUong || '', sucKhoe: v.sucKhoe || '', tt: cu && cu.tt !== 'Huỷ' && cu.ngay === v.ngay ? cu.tt : 'Sắp tới',
         thanhToan: v.thanhToan, ghiThu: v.thanhToan !== DA_THU ? '' : cu && cu.thanhToan === DA_THU ? cu.ghiThu : bayGio() + ' · ' + (lenh.nguoi || '') });
       if (![TRA_TRUOC, TRA_SAU, DA_THU].includes(v.thanhToan)) return { ok: false, thongBao: 'Chọn thanh toán: Đã trả trước hoặc Trả khi đến.' };
       if (cu) Object.assign(cu, x); else k.booking.push(x);
@@ -243,7 +243,8 @@
       (vuot ? '<span class="cg gap">Vượt chỗ ' + vuot.da + '/' + vuot.g.toiDa + '</span>' : '') +
       (!huy && td.quaGio.length ? '<span class="cg gap">' + td.quaGio.length + ' việc quá giờ</span>' : '') +
       (!huy && b.ngay <= hn() && td.tong ? '<span class="cg ok">Team làm ' + td.xong + '/' + td.tong + '</span>' : '') +
-      (chuaThu(b) ? '<span class="cg gap">Chưa thu tiền</span>' : b.ngay >= L.congNgay(hn(), -1) ? chipTt(b) : '');
+      (chuaThu(b) ? '<span class="cg gap">Chưa thu tiền</span>' : b.ngay >= L.congNgay(hn(), -1) ? chipTt(b) : '') +
+      (!huy && (b.anUong || b.sucKhoe) ? '<span class="cg vua">Lưu ý ' + [b.anUong && 'ăn uống', b.sucKhoe && 'sức khoẻ'].filter(Boolean).join(' · ') + '</span>' : '');
     return '<button type="button" class="the gon mr-the' + (huy ? ' huy' : '') + '" data-mr-mo="' + esc(b.ma) + '"><div class="hang1">' + NaiaUI.avt(b.ten) +
       '<span class="ten">' + esc(b.ten) + '</span><span class="pax">' + (+b.pax || 1) + ' khách</span></div>' +
       '<div class="mr-phu">' + (hienGoi ? '<b>' + esc(b.bd + '–' + b.kt) + '</b> ' + esc(b.tenGoi) + ' · ' : '') + esc(b.nguon || '') + '</div>' + (chip ? '<div class="chip-gon">' + chip + '</div>' : '') + '</button>';
@@ -330,6 +331,7 @@
     if (!b) return;
     const viec = viecCua(dl, ma), td = L.tienDo(viec), huy = b.tt === 'Huỷ', kd = b.tt === KD;
     const bls = L.blTheoViec((dl.binhLuan || []).filter((x) => x.ma === ma));
+    const sk = [['Ăn uống (Bếp)', b.anUong], ['Sức khoẻ (Spa, Yoga)', b.sucKhoe]].filter((r) => r[1]);
     const rm = [['Remark Spa', b.rmSpa], ['Remark Bếp', b.rmBep], ['Remark Lễ tân', b.rmLt], ['Ghi chú', b.ghiChu]].filter((r) => r[1]);
     // Bình luận mới của booking này = đã xem.
     const lon = (dl.binhLuan || []).filter((x) => x.ma === ma).map((x) => x.id).sort().pop();
@@ -353,6 +355,7 @@
           '<span class="mr-cot">' + tt + (huy ? '' : '<button type="button" class="nut-bl-tron mr-bl-nut" data-mr-bl="' + esc(x.id) + '" aria-label="Bình luận cho ' + esc(x.hd) + '">' +
           '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg></button>') + '</span></li>';
       }).join('') + '</ul>' +
+      sk.map((r) => '<p class="mr-sk"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       rm.map((r) => '<p class="mr-rm"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       '<p class="mr-ghi">Nhập bởi ' + esc(b.nguoi || '?') + (b.luc ? ' · ' + esc(b.luc) : '') + '</p>' +
       (huy ? '' : '<div class="hang-nut"><button type="button" class="nut-chinh" data-mr-huy>Huỷ booking</button><button type="button" class="nut-phu" data-mr-sua>Sửa booking</button></div>') +
@@ -409,7 +412,8 @@
   function moBk(b) {
     if (!dl) return;
     dangSua = b || null;
-    const v = b || { ngay: L.congNgay(hn(), 1), pax: 1, nguon: 'Website', ten: '', rmSpa: '', rmBep: '', rmLt: '', ghiChu: '', goi: '', thanhToan: '' };
+    const v = b || { ngay: L.congNgay(hn(), 1), pax: 1, nguon: 'Website', ten: '', rmSpa: '', rmBep: '', rmLt: '', ghiChu: '', goi: '', thanhToan: '', anUong: '', sucKhoe: '' };
+    const goiY = (id, ds) => '<div class="mr-goi-y" data-cho="' + id + '">' + ds.map((t) => '<button type="button" data-them="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
     const dsTt = v.thanhToan === DA_THU ? [TRA_TRUOC, TRA_SAU, DA_THU] : [TRA_TRUOC, TRA_SAU];
     const h = hop('hop-mr-bk', '<form id="f-mr-bk" novalidate><h3>' + (b ? 'Sửa booking ' + esc(b.ma) : 'Thêm booking Mini-retreat') + '</h3>' +
       '<label class="truong">Tên khách<input id="mr-ten" autocomplete="off" value="' + esc(v.ten) + '" required></label>' +
@@ -421,8 +425,12 @@
       NGUON.map((n) => '<button type="button" role="radio" aria-checked="' + (n === v.nguon) + '" data-nguon="' + n + '" class="' + (n === v.nguon ? 'chon' : '') + '">' + n + '</button>').join('') + '</div>' +
       '<div class="truong" id="mr-nhan-tt">Thanh toán</div><div class="phan-doan" id="mr-tt" role="radiogroup" aria-labelledby="mr-nhan-tt">' +
       dsTt.map((n) => '<button type="button" role="radio" aria-checked="' + (n === v.thanhToan) + '" data-tt="' + n + '" class="' + (n === v.thanhToan ? 'chon' : '') + '">' + (n === DA_THU ? 'Đã thu' : n) + '</button>').join('') + '</div>' +
-      '<label class="truong">Remark Spa<input id="mr-rm-spa" value="' + esc(v.rmSpa) + '" placeholder="VD: lực nhẹ, đang mang bầu…"></label>' +
-      '<label class="truong">Remark Bếp<input id="mr-rm-bep" value="' + esc(v.rmBep) + '" placeholder="VD: ăn chay, dị ứng đậu phộng…"></label>' +
+      '<label class="truong">Ăn uống · Bếp thấy<input id="mr-an-uong" value="' + esc(v.anUong || '') + '" placeholder="VD: ăn chay, dị ứng đậu phộng…" autocomplete="off"></label>' +
+      goiY('mr-an-uong', ['Ăn chay', 'Thuần chay', 'Không gluten', 'Dị ứng hải sản', 'Dị ứng đậu phộng', 'Không sữa']) +
+      '<label class="truong">Sức khoẻ · Spa, Yoga thấy<input id="mr-suc-khoe" value="' + esc(v.sucKhoe || '') + '" placeholder="VD: mang thai, đau lưng…" autocomplete="off"></label>' +
+      goiY('mr-suc-khoe', ['Mang thai', 'Đau lưng', 'Chấn thương', 'Huyết áp cao', 'Dị ứng tinh dầu', 'Mới phẫu thuật']) +
+      '<label class="truong">Remark Spa<input id="mr-rm-spa" value="' + esc(v.rmSpa) + '" placeholder="VD: lực nhẹ, thích dầu không mùi…"></label>' +
+      '<label class="truong">Remark Bếp<input id="mr-rm-bep" value="' + esc(v.rmBep) + '" placeholder="VD: thêm trà gừng sau bữa…"></label>' +
       '<label class="truong">Remark Lễ tân<input id="mr-rm-lt" value="' + esc(v.rmLt) + '" placeholder="VD: đến sớm 15 phút…"></label>' +
       '<label class="truong">Ghi chú<textarea id="mr-ghi" rows="2">' + esc(v.ghiChu) + '</textarea></label>' +
       '<p class="loi-hop" id="mr-loi" role="alert"></p>' +
@@ -455,6 +463,11 @@
       nguon = n.dataset.nguon;
       h.querySelectorAll('[data-nguon]').forEach((x) => { x.classList.toggle('chon', x === n); x.setAttribute('aria-checked', x === n); });
     });
+    h.querySelectorAll('.mr-goi-y').forEach((k) => k.addEventListener('click', (e) => {
+      const n = e.target.closest('[data-them]'); if (!n) return;
+      const o = $('#' + k.dataset.cho, h), cu = o.value.trim();
+      if (!cu.toLowerCase().includes(n.dataset.them.toLowerCase())) o.value = cu ? cu + ', ' + n.dataset.them : n.dataset.them;
+    }));
     $('#mr-tt', h).addEventListener('click', (e) => {
       const n = e.target.closest('[data-tt]'); if (!n) return;
       thanhToan = n.dataset.tt;
@@ -465,6 +478,7 @@
       e.preventDefault();
       const loiO = $('#mr-loi', h);
       const bk = { ma: b ? b.ma : '', ten: $('#mr-ten', h).value.trim(), ngay: $('#mr-ngay', h).value, pax: parseInt($('#mr-pax', h).value, 10) || 0, goi: goiChon, nguon, thanhToan,
+        anUong: $('#mr-an-uong', h).value.trim(), sucKhoe: $('#mr-suc-khoe', h).value.trim(),
         rmSpa: $('#mr-rm-spa', h).value.trim(), rmBep: $('#mr-rm-bep', h).value.trim(), rmLt: $('#mr-rm-lt', h).value.trim(), ghiChu: $('#mr-ghi', h).value.trim() };
       if (!bk.ten) { loiO.textContent = 'Ghi tên khách.'; $('#mr-ten', h).focus(); return; }
       if (!bk.ngay) { loiO.textContent = 'Chọn ngày.'; return; }
@@ -512,7 +526,8 @@
     const bk = {}; d.booking.forEach((b) => { bk[b.ma] = b; });
     const dong = [];
     d.booking.forEach((b) => {
-      const tt = [b.rmSpa && 'Remark Spa: ' + b.rmSpa, b.rmBep && 'Remark Bếp: ' + b.rmBep, b.rmLt && 'Remark Lễ tân: ' + b.rmLt, b.ghiChu && 'Ghi chú: ' + b.ghiChu].filter(Boolean).join('\n');
+      // "Ăn uống:" → Bếp, "Sức khoẻ:" → Spa + lớp Yoga (NaiaLich.luuYTeam / canhBaoKhach), Lễ tân thấy hết.
+      const tt = [b.anUong && 'Ăn uống: ' + b.anUong, b.sucKhoe && 'Sức khoẻ: ' + b.sucKhoe, b.rmSpa && 'Remark Spa: ' + b.rmSpa, b.rmBep && 'Remark Bếp: ' + b.rmBep, b.rmLt && 'Remark Lễ tân: ' + b.rmLt, b.ghiChu && 'Ghi chú: ' + b.ghiChu].filter(Boolean).join('\n');
       dong.push({ id: b.ma + '-k', ma: b.ma, khach: b.ten, pax: b.pax, phong: 'Mini-retreat', ngay: b.ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: tt, mini: true });
     });
     // (xem dongViec) Dòng thanh toán (chỉ Lễ tân thấy) gắn vào việc đầu tiên của booking, ưu tiên việc của Lễ tân (Welcome).

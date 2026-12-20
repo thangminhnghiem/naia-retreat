@@ -46,12 +46,12 @@ function miniSuaHuongDan_(ss) {
   const t = ss.getSheetByName('Hướng dẫn');
   if (!t) return;
   const doi = [
-    ['Tab Booking: app ghi khi bấm Lưu booking.', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia).'],
-    ['Tab Booking: nhập ở app HOẶC gõ thẳng ở đây', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia).'],   // bản 20/12 chưa có dòng Thanh toán
+    ['Tab Booking: app ghi khi bấm Lưu booking.', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia). Cột Ăn uống (Bếp thấy) và Sức khoẻ (Spa, lớp Yoga thấy): ghi ăn chay, dị ứng, mang thai, đau lưng…'],
+    ['Tab Booking: nhập ở app HOẶC gõ thẳng ở đây', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia). Cột Ăn uống (Bếp thấy) và Sức khoẻ (Spa, lớp Yoga thấy): ghi ăn chay, dị ứng, mang thai, đau lưng…'],   // bản 20/12 chưa có dòng Thanh toán
     ['Tab Lịch thực tế: app tạo từ tab Gói khi lưu booking', 'Tab Lịch thực tế: tự tạo từ tab Gói cho mỗi booking (gõ trên Sheet: trong vòng 5 phút, hoặc ngay khi có người mở app). Đổi ngày / gói thì lịch tự tạo lại nếu chưa việc nào Đã làm. Team bấm Đã làm trên app Vận hành. Không sửa tay tab này.'],
   ];
   const vung = t.getRange(1, 1, Math.max(1, t.getLastRow()), 1), gt = vung.getValues();
-  gt.forEach(function (r, i) { doi.forEach(function (x) { if (String(r[0]).indexOf(x[0]) === 0) t.getRange(i + 1, 1).setValue(x[1]); }); });
+  gt.forEach(function (r, i) { doi.forEach(function (x) { if (String(r[0]).indexOf(x[0]) === 0 && String(r[0]) !== x[1]) t.getRange(i + 1, 1).setValue(x[1]); }); });
 }
 // Trigger 5 phút (datFileMini tạo).
 function miniTuDong() { try { miniCaiBooking_(miniSs_(), false); miniDongBo_(); } catch (e) { console.log('Mini tự động: ' + e); } }
@@ -74,9 +74,17 @@ function miniThanhToan_(s) {
   if (/^(tra khi den|tra sau|chua|thu khi den|tai quay|pay at)/.test(k)) return 'Trả khi đến';
   return '';
 }
-// Bảo đảm tab Booking có cột 18–19 + tiêu đề + danh sách chọn (file cũ chưa có). Trả true nếu vừa thêm.
+// Bảo đảm tab Booking có cột 18–21 + tiêu đề + danh sách chọn (file cũ chưa có). Trả true nếu vừa thêm cột Thanh toán.
+// Cột 20 "Ăn uống" (Bếp thấy), 21 "Sức khoẻ" (Spa + lớp Yoga thấy) — Thang 20/12: ghi chú sức khoẻ / ăn uống của khách.
+const MINI_COT_SK = 20;
 function miniCotThanhToan_(t) {
-  if (t.getMaxColumns() < MINI_COT_TT + 1) t.insertColumnsAfter(t.getMaxColumns(), MINI_COT_TT + 1 - t.getMaxColumns());
+  if (t.getMaxColumns() < MINI_COT_SK + 1) t.insertColumnsAfter(t.getMaxColumns(), MINI_COT_SK + 1 - t.getMaxColumns());
+  const sk = t.getRange(1, MINI_COT_SK, 1, 2);
+  if (!String(sk.getValues()[0][0]).trim()) {
+    sk.setValues([['Ăn uống', 'Sức khoẻ']]).setFontWeight('bold');
+    t.getRange(1, MINI_COT_SK).setNote('Ăn chay, thuần chay, dị ứng, kiêng… Bếp thấy trên app Vận hành (nhãn đỏ).');
+    t.getRange(1, MINI_COT_SK + 1).setNote('Mang thai, đau lưng, chấn thương, huyết áp, dị ứng tinh dầu… Spa và lớp Yoga (Lễ tân) thấy trên app Vận hành (nhãn đỏ).');
+  }
   const dau = t.getRange(1, MINI_COT_TT, 1, 2);
   if (String(dau.getValues()[0][0]).trim()) return false;
   dau.setValues([['Thanh toán', 'Thu tiền lúc']]).setFontWeight('bold');
@@ -94,7 +102,7 @@ function miniCotViec_(t) {
   o.setValue('Sửa giờ').setFontWeight('bold').setNote('x = Lễ tân đã đổi giờ việc này (khách đến muộn). Script không tạo lại việc theo giờ trong tab Gói.');
 }
 function miniGhiThanhToan_(t, so, tt, ghi) {
-  if (t.getMaxColumns() < MINI_COT_TT + 1) miniCotThanhToan_(t);
+  if (t.getMaxColumns() < MINI_COT_SK + 1) miniCotThanhToan_(t);
   t.getRange(so, MINI_COT_TT, 1, 2).setNumberFormat('@').setValues([[tt || '', ghi || '']]);
 }
 const MINI_TEAM = { 'lễ tân': 'le_tan', 'le tan': 'le_tan', 'bếp': 'bep', 'bep': 'bep', 'spa': 'spa', 'yoga': 'yoga' };
@@ -123,10 +131,11 @@ function miniDocTab_(k) {
     const n = MINI_TAB[k].cot.length, dong = t.getLastRow() - 1, coCot = Math.min(n, t.getMaxColumns());
     const ds = t.getRange(2, 1, dong, coCot).getDisplayValues();
     ds.forEach(function (d) { while (d.length < n) d.push(''); });   // tab cũ ít cột hơn (vd Lịch thực tế chưa có cột Sửa giờ)
-    // Booking: thêm cột 18–19 (Thanh toán, Thu tiền lúc) vào d[16], d[17]. KHÔNG đọc cột 17 Thành tiền.
+    // Booking: thêm cột 18–21 (Thanh toán, Thu tiền lúc, Ăn uống, Sức khoẻ) vào d[16..19]. KHÔNG đọc cột 17 Thành tiền.
     if (k === 'bk') {
-      const tt = t.getMaxColumns() >= MINI_COT_TT + 1 ? t.getRange(2, MINI_COT_TT, dong, 2).getDisplayValues() : [];
-      ds.forEach(function (d, i) { d.push(tt[i] ? tt[i][0] : '', tt[i] ? tt[i][1] : ''); });
+      const coThem = Math.max(0, Math.min(4, t.getMaxColumns() - MINI_COT_TT + 1));
+      const them = coThem ? t.getRange(2, MINI_COT_TT, dong, coThem).getDisplayValues() : [];
+      ds.forEach(function (d, i) { for (let j = 0; j < 4; j++) d.push(them[i] && j < coThem ? them[i][j] : ''); });
     }
     return ds.map(function (d, i) { return { so: i + 2, d: d }; });
   });
@@ -184,7 +193,8 @@ function miniDocBk_() {
     const d = h.d;
     return { so: h.so, ma: d[0], ngay: miniNgay_(d[1]), goi: d[2] + '|' + d[3] + '|' + miniGio_(d[4]), nhom: d[2], tenGoi: d[3], bd: miniGio_(d[4]), kt: miniGio_(d[5]),
       ten: chu_(d[6], 80), pax: Math.max(1, parseInt(d[7], 10) || 1), nguon: d[8], rmSpa: chu_(d[9], 300), rmBep: chu_(d[10], 300), rmLt: chu_(d[11], 300),
-      ghiChu: chu_(d[12], 300), tt: miniTt_(d[13]), nguoi: d[14], luc: d[15], thanhToan: miniThanhToan_(d[16]), ghiThu: chu_(d[17], 80) };
+      ghiChu: chu_(d[12], 300), tt: miniTt_(d[13]), nguoi: d[14], luc: d[15], thanhToan: miniThanhToan_(d[16]), ghiThu: chu_(d[17], 80),
+      anUong: chu_(d[18], 300), sucKhoe: chu_(d[19], 300) };
   });
 }
 function miniDocViec_() {
@@ -307,6 +317,12 @@ function miniLuu_(b) {
     const soBk = cu ? cu.so : tBk.getLastRow() + 1;
     miniGhiBk_(tBk, soBk, x);
     miniGhiThanhToan_(tBk, soBk, x.thanhToan, x.ghiThu);
+    // Ăn uống / Sức khoẻ: app cũ không gửi → giữ nguyên ô trên Sheet.
+    if ('anUong' in v || 'sucKhoe' in v) {
+      x.anUong = 'anUong' in v ? chu_(v.anUong, 300) : cu ? cu.anUong : '';
+      x.sucKhoe = 'sucKhoe' in v ? chu_(v.sucKhoe, 300) : cu ? cu.sucKhoe : '';
+      tBk.getRange(soBk, MINI_COT_SK, 1, 2).setNumberFormat('@').setValues([[x.anUong, x.sucKhoe]]);
+    } else if (cu) { x.anUong = cu.anUong; x.sucKhoe = cu.sucKhoe; }
     const dsViec = miniDocViec_().filter(function (d) { return d.ma === x.ma; });
     const doiLich = !cu || cu.ngay !== ngay || cu.goi !== goi.id || cu.tt === 'Huỷ' || !dsViec.length;
     if (doiLich) {

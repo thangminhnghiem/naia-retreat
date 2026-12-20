@@ -213,12 +213,15 @@
     bep: /dị ứng|allerg|chay|vegan|vegetarian|gluten|lactose|không ăn|kiêng|tiểu đường|diabet|hải sản|seafood|đậu phộng|peanut|halal/i,
     spa: /dị ứng|allerg|bầu|mang thai|pregnan|huyết áp|tim mạch|bệnh tim|tiểu đường|diabet|đau|chấn thương|phẫu thuật|injur|surgery|nhạy cảm|sensitive|thoát vị|tĩnh mạch/i,
   };
+  NGUY_CO.yoga = NGUY_CO.spa;   // lớp Yoga (Lễ tân bấm) cũng cần biết khách mang thai, đau lưng… (20/12)
+  // Dòng ghi riêng "Ăn uống: …" (Bếp) / "Sức khoẻ: …" (Spa, Yoga) luôn lên nhãn đỏ, kể cả khi không khớp từ khoá.
+  const DONG_RIENG = { bep: /^(ăn uống|diet)\s*:/i, spa: /^(sức khoẻ|sức khỏe|health)\s*:/i, yoga: /^(sức khoẻ|sức khỏe|health)\s*:/i };
   function canhBaoKhach(tt, team) {
     const re = NGUY_CO[team];
     if (!re || !tt) return [];
     return String(tt).split('\n').map((d) => d.trim()).filter((d) => {
       const m = MAU_REMARK.exec(d);
-      return (!m || !m[1] || teamRemark(m[1]) === team) && re.test(d);
+      return (!m || !m[1] || teamRemark(m[1]) === team) && (re.test(d) || DONG_RIENG[team].test(d));
     }).map((d) => d.replace(MAU_REMARK, '').replace(/^(ăn uống|ăn|diet|sức khoẻ|sức khỏe|health|yêu cầu)\s*:\s*/i, '')).slice(0, 3);
   }
 
