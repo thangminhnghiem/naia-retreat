@@ -1367,3 +1367,22 @@ dialog.mr-hop { overscroll-behavior: contain; }
 .mr-phu { margin-top: 3px; font-size: 14px; color: var(--mo); line-height: 1.4; overflow-wrap: anywhere; }
 .mr-phu b { color: var(--chu); font-weight: 600; font-variant-numeric: tabular-nums; }
 .mr-bc-phu { display: block; font-size: 12.5px; font-weight: 500; color: var(--mo); font-variant-numeric: tabular-nums; }
+
+/* Mini-retreat: nút phụ dạng viên (ghi món, Đã thu) — dùng ở cả 2 app */
+.mr-ghi-mon { margin-top: 8px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--vien); background: var(--the); color: var(--chu);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.mr-ghi-mon:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+@media (hover: hover) { .mr-ghi-mon:hover { background: var(--xam-nhat, rgba(120,120,128,.12)); } }
+/* Thanh toán Mini-retreat (20/12): chỉ trạng thái, không số tiền */
+.mr-tt { display: block; margin-top: 8px; padding: 6px 12px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 650; text-align: left; border: 0; width: fit-content; max-width: 100%; }
+:root { --mr-ok: #1d7a46; --mr-vang: #8a5a0c; }   /* --vao / --ra bị đổi thành màu chữ ở khối kiểu iOS nên dùng màu riêng */
+@media (prefers-color-scheme: dark) { :root { --mr-ok: #5fd48a; --mr-vang: #f3b35a; } }
+.mr-tt.ok { background: color-mix(in srgb, var(--mr-ok) 13%, var(--the)); color: var(--mr-ok); }
+.mr-tt.can-thu { background: color-mix(in srgb, var(--gap) 10%, var(--the)); color: var(--gap); }
+.mr-tt.chua { background: color-mix(in srgb, var(--mr-vang) 13%, var(--the)); color: var(--mr-vang); font-weight: 600; }
+button.mr-tt { cursor: pointer; touch-action: manipulation; }
+button.mr-tt:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+.mr-nut-thu { border-color: color-mix(in srgb, var(--gap) 40%, var(--vien)); color: var(--gap); }
+.mr-thu-dong { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14.5px; }
+.mr-thu-dong > span { min-width: 0; overflow-wrap: anywhere; }
+.mr-thu-dong .mr-ghi-mon { margin-top: 0; flex: none; }

@@ -14,7 +14,8 @@
  *   Gói           (người dùng nhập) 1 dòng = 1 dịch vụ con.
  *   Booking       Nhập ở app HOẶC gõ thẳng trên Sheet (Ngày, Gói, Tên khách là đủ; script tự điền Mã, Nhóm,
  *                 Bắt đầu/Kết thúc và tạo Lịch thực tế, xem miniDongBo_). Cột 17 "Thành tiền" người dùng TỰ NHẬP:
- *                 script không đọc, không ghi đè.
+ *                 script không đọc, không ghi đè. Cột 18 "Thanh toán" (Đã trả trước / Trả khi đến / Đã thu tại Naia, Thang 20/12:
+ *                 Lễ tân cần biết khách đã trả trước chưa) + cột 19 "Thu tiền lúc" (app ghi khi Lễ tân bấm Đã thu). Không có số tiền.
  *   Lịch thực tế  (tạo từ Gói cho mỗi booking; team bấm Đã làm)
  *   Bình luận     (app ghi)
  *   Tổng          (công thức)
@@ -45,7 +46,8 @@ function miniSuaHuongDan_(ss) {
   const t = ss.getSheetByName('Hướng dẫn');
   if (!t) return;
   const doi = [
-    ['Tab Booking: app ghi khi bấm Lưu booking.', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền (cuối cùng) BẠN TỰ NHẬP, app không đọc và không ghi đè.'],
+    ['Tab Booking: app ghi khi bấm Lưu booking.', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia).'],
+    ['Tab Booking: nhập ở app HOẶC gõ thẳng ở đây', 'Tab Booking: nhập ở app HOẶC gõ thẳng ở đây: chỉ cần Ngày, Gói (chọn trong danh sách), Tên khách; Số khách để trống = 1. Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền. Gói có nhiều khung giờ thì chọn thêm Bắt đầu. Trạng thái: Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay cũng được); huỷ thì chọn Huỷ. Cột Thành tiền BẠN TỰ NHẬP, app không đọc và không ghi đè. Cột Thanh toán: Đã trả trước / Trả khi đến (Lễ tân bấm Đã thu trên app → Đã thu tại Naia).'],   // bản 20/12 chưa có dòng Thanh toán
     ['Tab Lịch thực tế: app tạo từ tab Gói khi lưu booking', 'Tab Lịch thực tế: tự tạo từ tab Gói cho mỗi booking (gõ trên Sheet: trong vòng 5 phút, hoặc ngay khi có người mở app). Đổi ngày / gói thì lịch tự tạo lại nếu chưa việc nào Đã làm. Team bấm Đã làm trên app Vận hành. Không sửa tay tab này.'],
   ];
   const vung = t.getRange(1, 1, Math.max(1, t.getLastRow()), 1), gt = vung.getValues();
@@ -61,6 +63,33 @@ const MINI_TAB = {
   bl: { ten: 'Bình luận', cot: ['ID', 'Lúc', 'Ngày việc', 'Mã booking', 'Khách', 'ID việc', 'Việc', 'Team việc', 'Bộ phận viết', 'Người viết', 'Nội dung', 'Máy (mã ẩn, đừng sửa)'] },
 };
 const MINI_NGUON = { 'Website': 1, 'OTA': 1, 'Walk-in': 1 };
+// Thanh toán (Thang 20/12): khách trả online trước, hoặc trả khi đến (Lễ tân thu rồi bấm Đã thu). Chỉ trạng thái, không số tiền.
+const MINI_COT_TT = 18;   // cột 18 Thanh toán, cột 19 Thu tiền lúc (cột 17 Thành tiền ở giữa: người dùng tự nhập)
+const MINI_THANH_TOAN = ['Đã trả trước', 'Trả khi đến', 'Đã thu tại Naia'];
+function miniThanhToan_(s) {
+  const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').trim().toLowerCase();
+  if (!k) return '';
+  if (/^da thu/.test(k)) return 'Đã thu tại Naia';
+  if (/^(da tra|da thanh toan|tra truoc|online|prepaid|paid)/.test(k)) return 'Đã trả trước';
+  if (/^(tra khi den|tra sau|chua|thu khi den|tai quay|pay at)/.test(k)) return 'Trả khi đến';
+  return '';
+}
+// Bảo đảm tab Booking có cột 18–19 + tiêu đề + danh sách chọn (file cũ chưa có). Trả true nếu vừa thêm.
+function miniCotThanhToan_(t) {
+  if (t.getMaxColumns() < MINI_COT_TT + 1) t.insertColumnsAfter(t.getMaxColumns(), MINI_COT_TT + 1 - t.getMaxColumns());
+  const dau = t.getRange(1, MINI_COT_TT, 1, 2);
+  if (String(dau.getValues()[0][0]).trim()) return false;
+  dau.setValues([['Thanh toán', 'Thu tiền lúc']]).setFontWeight('bold');
+  t.getRange(1, MINI_COT_TT).setNote('Khách đã trả trước (online / OTA) hay trả khi đến. Lễ tân thấy trên app Vận hành; khách trả khi đến thì Lễ tân bấm "Đã thu". Không ghi số tiền ở đây.');
+  t.getRange(1, MINI_COT_TT + 1).setNote('App tự ghi giờ + tên Lễ tân khi bấm Đã thu.');
+  t.getRange(2, MINI_COT_TT, Math.max(1, t.getMaxRows() - 1)).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(MINI_THANH_TOAN, true).setAllowInvalid(false).setHelpText('Đã trả trước / Trả khi đến / Đã thu tại Naia.').build());
+  return true;
+}
+function miniGhiThanhToan_(t, so, tt, ghi) {
+  if (t.getMaxColumns() < MINI_COT_TT + 1) miniCotThanhToan_(t);
+  t.getRange(so, MINI_COT_TT, 1, 2).setNumberFormat('@').setValues([[tt || '', ghi || '']]);
+}
 const MINI_TEAM = { 'lễ tân': 'le_tan', 'le tan': 'le_tan', 'bếp': 'bep', 'bep': 'bep', 'spa': 'spa', 'yoga': 'yoga' };
 
 function miniSs_() {
@@ -84,8 +113,14 @@ function miniDocTab_(k) {
   return nhoTrong_('mini_' + k, function () {
     const t = miniSs_().getSheetByName(MINI_TAB[k].ten);
     if (!t || t.getLastRow() < 2) return [];
-    const n = MINI_TAB[k].cot.length;
-    return t.getRange(2, 1, t.getLastRow() - 1, n).getDisplayValues().map(function (d, i) { return { so: i + 2, d: d }; });
+    const n = MINI_TAB[k].cot.length, dong = t.getLastRow() - 1;
+    const ds = t.getRange(2, 1, dong, n).getDisplayValues();
+    // Booking: thêm cột 18–19 (Thanh toán, Thu tiền lúc) vào d[16], d[17]. KHÔNG đọc cột 17 Thành tiền.
+    if (k === 'bk') {
+      const tt = t.getMaxColumns() >= MINI_COT_TT + 1 ? t.getRange(2, MINI_COT_TT, dong, 2).getDisplayValues() : [];
+      ds.forEach(function (d, i) { d.push(tt[i] ? tt[i][0] : '', tt[i] ? tt[i][1] : ''); });
+    }
+    return ds.map(function (d, i) { return { so: i + 2, d: d }; });
   });
 }
 // "8:00" / "08:00" / "8h30" → "08:00"; khác → ''.
@@ -141,7 +176,7 @@ function miniDocBk_() {
     const d = h.d;
     return { so: h.so, ma: d[0], ngay: miniNgay_(d[1]), goi: d[2] + '|' + d[3] + '|' + miniGio_(d[4]), nhom: d[2], tenGoi: d[3], bd: miniGio_(d[4]), kt: miniGio_(d[5]),
       ten: chu_(d[6], 80), pax: Math.max(1, parseInt(d[7], 10) || 1), nguon: d[8], rmSpa: chu_(d[9], 300), rmBep: chu_(d[10], 300), rmLt: chu_(d[11], 300),
-      ghiChu: chu_(d[12], 300), tt: miniTt_(d[13]), nguoi: d[14], luc: d[15] };
+      ghiChu: chu_(d[12], 300), tt: miniTt_(d[13]), nguoi: d[14], luc: d[15], thanhToan: miniThanhToan_(d[16]), ghiThu: chu_(d[17], 80) };
   });
 }
 function miniDocViec_() {
@@ -163,7 +198,8 @@ function miniLaHuy_(s) { return /^huy/.test(String(s || '').normalize('NFD').rep
 const MINI_TT = ['Sắp tới', 'Đang diễn ra', 'Done', 'Huỷ'];
 function miniTt_(s) {
   if (miniLaHuy_(s)) return 'Huỷ';
-  const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  // 'Đ' không tách dấu khi normalize → đổi tay, không thì "Đang diễn ra" bị đọc thành Sắp tới.
+  const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').trim().toLowerCase();
   if (/^(done|xong|da xong|hoan thanh|finish)/.test(k)) return 'Done';
   if (/^(dang)/.test(k)) return 'Đang diễn ra';
   return 'Sắp tới';
@@ -239,6 +275,9 @@ function miniLuu_(b) {
   if (!ten) return { ok: false, thongBao: 'Chưa ghi tên khách.' };
   if (!(pax >= 1 && pax <= 99)) return { ok: false, thongBao: 'Số khách không hợp lệ.' };
   if (!MINI_NGUON[v.nguon]) return { ok: false, thongBao: 'Chọn nguồn Website, OTA hoặc Walk-in.' };
+  // App cũ (trước naia-v114) không gửi thanhToan → giữ giá trị cũ, không báo lỗi.
+  const coTt = v.thanhToan != null && v.thanhToan !== '';
+  if (coTt && !miniThanhToan_(v.thanhToan)) return { ok: false, thongBao: 'Chọn thanh toán: Đã trả trước hoặc Trả khi đến.' };
   return voiKhoa_(function () {
     const ss = miniSs_();
     const goi = miniDocGoi_().filter(function (g) { return g.id === String(v.goi || ''); })[0];
@@ -248,10 +287,14 @@ function miniLuu_(b) {
     const dsBk = miniDocBk_();
     const cu = v.ma ? dsBk.filter(function (x) { return x.ma === String(v.ma); })[0] : null;
     if (v.ma && !cu) return { ok: false, thongBao: 'Không tìm thấy booking ' + v.ma + '.' };
+    const thanhToan = coTt ? miniThanhToan_(v.thanhToan) : cu ? cu.thanhToan : '';
     const x = { ma: cu ? cu.ma : miniMaMoi_(ngay, dsBk), ngay: ngay, nhom: goi.nhom, tenGoi: goi.ten, bd: goi.bd, kt: goi.kt, ten: ten, pax: pax, nguon: v.nguon,
       rmSpa: chu_(v.rmSpa, 300), rmBep: chu_(v.rmBep, 300), rmLt: chu_(v.rmLt, 300), ghiChu: chu_(v.ghiChu, 300), tt: cu && cu.tt !== 'Huỷ' && cu.ngay === ngay ? cu.tt : 'Sắp tới',
-      nguoi: cu ? cu.nguoi : chu_(b.nguoi, 40), luc: cu ? cu.luc : bayGio_() };
-    miniGhiBk_(tBk, cu ? cu.so : tBk.getLastRow() + 1, x);
+      nguoi: cu ? cu.nguoi : chu_(b.nguoi, 40), luc: cu ? cu.luc : bayGio_(), thanhToan: thanhToan,
+      ghiThu: thanhToan !== 'Đã thu tại Naia' ? '' : cu && cu.thanhToan === thanhToan ? cu.ghiThu : bayGio_() + ' · ' + chu_(b.nguoi, 40) };
+    const soBk = cu ? cu.so : tBk.getLastRow() + 1;
+    miniGhiBk_(tBk, soBk, x);
+    miniGhiThanhToan_(tBk, soBk, x.thanhToan, x.ghiThu);
     const dsViec = miniDocViec_().filter(function (d) { return d.ma === x.ma; });
     const doiLich = !cu || cu.ngay !== ngay || cu.goi !== goi.id || cu.tt === 'Huỷ' || !dsViec.length;
     if (doiLich) {
@@ -296,6 +339,20 @@ function miniXong_(b) {
     x.nguoiXong = b.xong ? chu_(b.nguoi, 40) : '';
     miniGhiViec_(miniTab_(miniSs_(), 'viec'), x.so, x);
     return { ok: true, viec: bo_(x) };
+  });
+}
+
+// Lễ tân bấm "Đã thu" / bỏ (cả 2 PIN, Thang 20/12). b = { ma, thu, nguoi }. Chỉ đổi trạng thái, không có số tiền.
+function miniThu_(b) {
+  return voiKhoa_(function () {
+    const x = miniDocBk_().filter(function (d) { return d.ma === String(b.ma || ''); })[0];
+    if (!x) return { ok: false, thongBao: 'Không tìm thấy booking.' };
+    if (x.tt === 'Huỷ') return { ok: false, thongBao: 'Booking này đã huỷ.' };
+    if (x.thanhToan === 'Đã trả trước') return { ok: false, thongBao: 'Khách đã trả trước, không cần thu.' };
+    x.thanhToan = b.thu ? 'Đã thu tại Naia' : 'Trả khi đến';
+    x.ghiThu = b.thu ? bayGio_() + ' · ' + (chu_(b.nguoi, 40) || 'Lễ tân') : '';
+    miniGhiThanhToan_(miniTab_(miniSs_(), 'bk'), x.so, x.thanhToan, x.ghiThu);
+    return { ok: true, booking: bo_(x) };
   });
 }
 
@@ -497,8 +554,10 @@ function miniCaiBooking_(ss, luon) {
   const ten = duy(goi.filter(function (g) { return g.ban; }).map(function (g) { return g.ten; }));
   const bd = duy(goi.map(function (g) { return g.bd; })).sort();
   const p = PropertiesService.getScriptProperties(), khoa = ten.join('|') + '#' + bd.join('|');
+  const t = miniTab_(ss, 'bk');
+  miniCotThanhToan_(t);   // file cũ chưa có cột Thanh toán → thêm (chỉ 1 lần)
   if (!luon && p.getProperty('MINI_DS_GOI') === khoa) return;
-  const t = miniTab_(ss, 'bk'), n = Math.max(1, t.getMaxRows() - 1);
+  const n = Math.max(1, t.getMaxRows() - 1);
   const ds = function (mang, sai, chu) { return SpreadsheetApp.newDataValidation().requireValueInList(mang, true).setAllowInvalid(sai).setHelpText(chu).build(); };
   if (ten.length) t.getRange(2, 4, n).setDataValidation(ds(ten, false, 'Chọn gói (lấy từ tab Gói, chỉ gói Đang bán).'));
   if (bd.length) t.getRange(2, 5, n).setDataValidation(ds(bd, true, 'Để trống thì tự điền. Gói có nhiều khung giờ thì chọn giờ bắt đầu.'));
@@ -510,7 +569,8 @@ function miniCaiBooking_(ss, luon) {
     t.getRange(2, 9, n).setDataValidation(ds(['Website', 'OTA', 'Walk-in'], false, 'Nguồn booking.'));
     t.getRange(2, 14, n).setDataValidation(ds(MINI_TT, false, 'Tự đổi theo giờ: Sắp tới → Đang diễn ra → Done. Chọn Huỷ để huỷ booking (team thấy ngay).'));
     const tu = 'Để trống: script tự điền khi bạn gõ booking trên Sheet.';
-    [1, 3, 5, 6, 15, 16].forEach(function (c) { t.getRange(1, c).setNote(tu); });
+    [1, 3, 5, 6, 15, 16, MINI_COT_TT + 1].forEach(function (c) { t.getRange(1, c).setNote(tu); });
+    t.getRange(2, MINI_COT_TT, n).setDataValidation(ds(MINI_THANH_TOAN, false, 'Đã trả trước (online / OTA) / Trả khi đến / Đã thu tại Naia. Lễ tân thấy trên app Vận hành.'));
     t.getRange(1, 4).setNote('Chọn gói. Đủ Ngày + Gói + Tên khách thì trong vòng 5 phút app tự tạo lịch cho team (mở app thì tạo ngay).');
   }
   p.setProperty('MINI_DS_GOI', khoa);
@@ -531,7 +591,7 @@ function miniBaoCao_(b) {
   });
   return { ok: true, thang: thang, homNay: hom, goi: miniDocGoi_(),
     booking: miniDocBk_().filter(function (x) { return x.ngay >= tu && x.ngay < den; }).map(function (x) {
-      return { ma: x.ma, ngay: x.ngay, goi: x.goi, nhom: x.nhom, tenGoi: x.tenGoi, bd: x.bd, kt: x.kt, pax: x.pax, nguon: x.nguon, tt: x.tt };
+      return { ma: x.ma, ngay: x.ngay, goi: x.goi, nhom: x.nhom, tenGoi: x.tenGoi, bd: x.bd, kt: x.kt, pax: x.pax, nguon: x.nguon, tt: x.tt, thanhToan: x.thanhToan };
     }),
     viec: tk };
 }

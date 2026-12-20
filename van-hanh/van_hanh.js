@@ -260,6 +260,7 @@
       (doi && !huy ? '<span class="chip moi-doi" title="' + esc(x.thayDoi) + '">↻ Mới đổi</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
 
+      (x.mini && x.ttoan && !huy && team === 'le_tan' ? NaiaMini.htmlThuVh(x.ttoan) : '') +
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
       (mon ? '<div class="mon"><i>Món</i>' + esc(mon) + '</div>' : '') +
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
@@ -674,6 +675,17 @@
     if (e.target.closest('[data-sang-mai]')) { const b = document.querySelector('.thanh-duoi [data-man="ngay-mai"]'); if (b) b.click(); return; }
     const nbl = e.target.closest('[data-bl]');
     if (nbl) return moBinhLuan(nbl.dataset.bl);
+    const nthu = e.target.closest('[data-mr-thu], [data-mr-thu-bo]');
+    if (nthu) {
+      const ma = nthu.dataset.mrThu || nthu.dataset.mrThuBo, thu = !!nthu.dataset.mrThu;
+      nthu.disabled = true;
+      await NaiaMini.thuVh(ma, thu, KHOA_PIN, localStorage.getItem('naia_ten') || L.thongTinTeam(team).ten, (b) => {
+        duLieu.dong.forEach((d) => { if (d.mini && d.ttoan && d.ttoan.ma === ma) d.ttoan = { ma, tt: b.thanhToan || '', ghi: b.ghiThu || '' }; });
+        if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+      });
+      ve();
+      return;
+    }
     const nmr = e.target.closest('[data-mr-sua]');
     if (nmr) {
       const x = viec().find((d) => d.id === nmr.dataset.mrSua);
