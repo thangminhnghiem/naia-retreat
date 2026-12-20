@@ -515,3 +515,23 @@ function miniCaiBooking_(ss, luon) {
   }
   p.setProperty('MINI_DS_GOI', khoa);
 }
+
+// Báo cáo tháng Mini-retreat (PIN Quản lý / Hương, Thang 20/12: "có báo cáo riêng"). b = { thang: 'yyyy-MM' }
+// Gửi booking từ 5 tháng trước → 2 tháng sau (biểu đồ theo tháng) + thống kê việc team trong tháng. KHÔNG gửi tiền.
+function miniBaoCao_(b) {
+  try { miniSs_(); } catch (e) { return { ok: false, loi: 'chua_noi', thongBao: 'Chưa nối file Mini-retreat.' }; }
+  const thang = /^\d{4}-\d{2}$/.test(String(b.thang || '')) ? String(b.thang) : homNayIso_().slice(0, 7);
+  const lech = function (n) { const p = thang.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
+  const tu = lech(-5) + '-01', den = lech(3) + '-01', hom = homNayIso_();
+  const tk = {};
+  miniDocViec_().forEach(function (v) {
+    if (v.ngay.slice(0, 7) !== thang || v.ngay > hom || v.tt === 'Huỷ') return;
+    const t = tk[v.team] = tk[v.team] || { tong: 0, xong: 0 };
+    t.tong++; if (v.tt === 'Đã làm') t.xong++;
+  });
+  return { ok: true, thang: thang, homNay: hom, goi: miniDocGoi_(),
+    booking: miniDocBk_().filter(function (x) { return x.ngay >= tu && x.ngay < den; }).map(function (x) {
+      return { ma: x.ma, ngay: x.ngay, goi: x.goi, nhom: x.nhom, tenGoi: x.tenGoi, bd: x.bd, kt: x.kt, pax: x.pax, nguon: x.nguon, tt: x.tt };
+    }),
+    viec: tk };
+}

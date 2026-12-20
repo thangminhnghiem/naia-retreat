@@ -103,6 +103,13 @@
         boPhan: lenh.boPhan || 'quan_ly', nguoi: lenh.nguoi, noiDung: lenh.noiDung };
       k.binhLuan.push(x); luuDemo(k); return { ok: true, binhLuan: x };
     }
+    if (lenh.action === 'miniBaoCao') {
+      const tk = {};
+      k.viec.filter((x) => x.ngay.slice(0, 7) === lenh.thang && x.ngay <= hn() && x.tt !== 'Huỷ').forEach((x) => {
+        const t = tk[x.team] = tk[x.team] || { tong: 0, xong: 0 }; t.tong++; if (x.tt === 'Đã làm') t.xong++;
+      });
+      return { ok: true, thang: lenh.thang, homNay: hn(), goi: k.goi, booking: k.booking.map((b) => Object.assign({}, b)), viec: tk };
+    }
     return { ok: false, thongBao: 'Lệnh không hợp lệ.' };
   }
   async function goi(lenh) {
@@ -433,7 +440,22 @@
     setTimeout(() => { const i = h.querySelector('input'); if (i) i.focus(); }, 60);
   }
 
+  // ---------- Báo cáo tháng (app.js vẽ, veBaoCaoMini) ----------
+  const bc = {};   // thang → { dl } | { loi } | { dang: true }
+  // Trả bản đang có ({ dl } | { loi } | { dang }); tải lại khi chưa có hoặc cũ hơn 2 phút, xong thì gọi xong() để vẽ lại.
+  function baoCao(thang, xong) {
+    const c = bc[thang];
+    if (c && (c.dang || Date.now() - c.luc < 120000)) return c;
+    bc[thang] = Object.assign({}, c, { dang: true });
+    goi({ action: 'miniBaoCao', thang }).then((kq) => {
+      if (kq && kq.ok && kq.booking) bc[thang] = { dl: kq, luc: Date.now() };
+      else bc[thang] = { loi: kq && kq.loi === 'chua_noi' ? 'chua_noi' : kq && kq.loi === 'sai_lenh' ? 'cu' : (kq && kq.thongBao) || 'Không tải được báo cáo.', luc: Date.now() };
+    }).catch((e) => { bc[thang] = { loi: 'Không tải được báo cáo: ' + e.message, luc: Date.now() }; }).then(() => { if (xong) xong(); });
+    return bc[thang];
+  }
+
   window.NaiaMini = {
+    baoCao,
     goi, taiQl, htmlQl, htmlGoi, ganQl, moBk, soCanXuLy, coDuLieu: () => !!dl, dangTai: () => dangTai,
     taiVh, dongVh, moSuaViec,
   };

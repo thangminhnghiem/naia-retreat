@@ -245,6 +245,8 @@ Dữ liệu Mini-retreat nằm ở file Google Sheet RIÊNG "Naia Mini-retreat" 
 
 ### Dùng
 - **App Quản lý:** Tổng quan có nút chọn **Retreat | Mini-retreat**. Ở Mini-retreat: Cần xử lý (vượt chỗ, việc quá giờ, bình luận mới), Hôm nay theo khung giờ (x/tối đa khách), Sắp tới. Nút **+** ở trên = thêm booking (chọn gói, thấy còn bao nhiêu chỗ). Bấm 1 booking = xem dịch vụ con, team đã làm chưa, bình luận, Sửa / Huỷ. **Thêm → Gói Mini-retreat** = xem gói (chỉ xem; sửa trong tab Gói).
+- **Chế độ Hương:** Today cũng có nút chọn **Retreat | Mini-retreat** (giống Quản lý, có nút + thêm booking).
+- **Báo cáo riêng:** màn Báo cáo (Hương: thanh dưới; Quản lý: Thêm → Báo cáo tháng) có nút chọn **Retreat | Mini-retreat**. Báo cáo Mini: số booking, khách, huỷ (so với tháng trước), khung hết chỗ, % việc team làm xong, khách mỗi ngày, booking theo tháng, theo gói, theo nguồn. Không có tiền (doanh thu xem tab Tổng trong Sheet).
 - **Nhập booking thẳng trên Sheet:** tab Booking, chỉ cần **Ngày, Gói, Tên khách** (Số khách trống = 1). Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền; Lịch thực tế cho team tự tạo trong vòng 5 phút (có người mở app thì có ngay). Gói có 2 khung giờ cùng tên → chọn thêm Bắt đầu. Dòng thiếu / gói không rõ → ô Gói có ghi chú (tam giác đen ở góc ô) nói thiếu gì.
 - **Trạng thái:** Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay được). Chọn **Huỷ** = team thấy việc bị huỷ. Xoá hẳn dòng booking cũng huỷ các việc chưa tới.
 - **Đổi ngày / đổi gói** trên Sheet: lịch tự tạo lại nếu chưa việc nào "Đã làm" (món / liệu trình đã ghi được giữ lại).

@@ -98,7 +98,7 @@ function doGet(e) {
 // 2) Giữa các lần gọi: nhớ tạm kết quả đọc (CacheService) GIAY_NHO giây. Có ai sửa qua app (mọi lệnh không phải "đọc")
 //    hoặc sửa tay trên Sheet (onEdit) → đổi "phiên bản" → bản nhớ cũ bỏ đi, lần sau đọc lại Sheet.
 const GIAY_NHO = 45;
-const LENH_DOC = { docVanHanh: 1, docItin: 1, docLich: 1, docNgay: 1, miniDoc: 1 };
+const LENH_DOC = { docVanHanh: 1, docItin: 1, docLich: 1, docNgay: 1, miniDoc: 1, miniBaoCao: 1 };
 let NHO_ = {};
 function nhoTrong_(khoa, fn) { if (!(khoa in NHO_)) NHO_[khoa] = fn(); return NHO_[khoa]; }
 function phienBanNho_() {
@@ -146,7 +146,7 @@ function doPost(e) {
   if (v.loi) return traJson_(v);
   // Chốt / sửa lịch thực tế: từ 06/12 Lễ tân làm trên app Vận hành → cả 2 PIN dùng được.
   // Mini-retreat (20/12): file Mini.gs, dữ liệu ở Google Sheet riêng (MINI_SHEET_ID).
-  const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_, miniLuu: miniLuu_, miniHuy: miniHuy_,
+  const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_, miniLuu: miniLuu_, miniHuy: miniHuy_, miniBaoCao: miniBaoCao_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_, guiItin: guiItin_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: function (x) { return dangKyThietBi_(x, v.vaiTro); }, huyThietBi: huyThietBi_,
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,

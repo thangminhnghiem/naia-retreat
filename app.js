@@ -112,7 +112,7 @@
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay');
     // Mini-retreat (file Sheet riêng, mini.js) tải song song, xong thì vẽ lại nếu đang xem.
-    if (window.NaiaMini) NaiaMini.taiQl().then(() => { if (duLieu && (man === 'sap-toi' || man === 'mini-goi')) ve(); });
+    if (window.NaiaMini) NaiaMini.taiQl().then(() => { if (duLieu && (man === 'sap-toi' || man === 'chu' || man === 'mini-goi')) ve(); });
     NaiaUI.hienKhungTai();
     try {
       let kq;
@@ -606,6 +606,89 @@
     return '<span class="bc-vong" style="--p:' + Math.round(Math.min(1, tyLe) * 100) + '"><b>' + chu + '</b></span>';
   }
 
+  // ---------- Báo cáo tháng Mini-retreat (20/12, Thang: "có báo cáo riêng") ----------
+  // Dữ liệu từ lệnh miniBaoCao (mini.js baoCao). Không có tiền. Dùng chung khung bc-* và các nút ‹ › / cột của Báo cáo Retreat.
+  const KHOA_BC_MINI = 'naia_bc_mini';
+  function bcMini() { return !!window.NaiaMini && localStorage.getItem(KHOA_BC_MINI) === '1'; }
+  function segBc() {
+    if (!window.NaiaMini) return '';
+    const m = bcMini();
+    return '<div class="phan-doan mr-seg" role="group" aria-label="Loại báo cáo">' +
+      '<button type="button" data-bc-mini="0" aria-pressed="' + !m + '"' + (m ? '' : ' class="chon"') + '>Retreat</button>' +
+      '<button type="button" data-bc-mini="1" aria-pressed="' + m + '"' + (m ? ' class="chon"' : '') + '>Mini-retreat</button></div>';
+  }
+  function veBaoCaoMini() {
+    const thTr = thangLech(thangBC, -1), soTr = +thTr.slice(5), hn = homNay(), soNgay = soNgayThang(thangBC);
+    let h = '<div class="dau-thang"><button class="nut-nho" data-bc="-1" aria-label="Tháng trước">‹</button>' +
+      '<h2>Báo cáo ' + tenThang(thangBC).toLowerCase() + '</h2><button class="nut-nho" data-bc="1" aria-label="Tháng sau">›</button></div>';
+    const c = NaiaMini.baoCao(thangBC, () => { if (man === 'bao-cao' && bcMini()) ve(); });
+    if (!c.dl) {
+      if (c.loi === 'chua_noi') return h + '<div class="o-khung mr-trong"><h3>Chưa nối file Mini-retreat</h3><p>Chạy datFileMini trong Apps Script (xem HUONG_DAN.md, mục Mini-retreat).</p></div>';
+      if (c.loi === 'cu') return h + '<div class="o-khung mr-trong"><h3>Apps Script chưa có báo cáo Mini-retreat</h3><p>Dán Code.gs + Mini.gs mới rồi Triển khai → Phiên bản mới.</p></div>';
+      if (c.loi) return h + '<p class="bao bao-loi">' + esc(c.loi) + '</p>';
+      return h + NaiaUI.khungTai();
+    }
+    const dl = c.dl, bks = dl.booking || [];
+    if (thangBC > hn.slice(0, 7)) h += '<p class="bc-ghi sau">Tháng sau: theo booking đã có tới hôm nay, còn có thể tăng.</p>';
+    else if (thangBC === hn.slice(0, 7)) h += '<p class="bc-ghi">Tính tới hôm nay ' + ngayNgan(hn) + ', gồm cả booking sắp tới trong tháng.</p>';
+    const so = (ym) => {
+      const ds = bks.filter((b) => b.ngay.slice(0, 7) === ym), co = ds.filter((b) => b.tt !== 'Huỷ');
+      return { ds, co, booking: co.length, khach: co.reduce((a, b) => a + (+b.pax || 1), 0), huy: ds.length - co.length };
+    };
+    const s = so(thangBC), tr = so(thTr);
+    // Khung đầy: gói + ngày đạt số khách tối đa
+    const goiTheoId = {}; (dl.goi || []).forEach((g) => { goiTheoId[g.id] = g; });
+    const khung = {}; s.co.forEach((b) => { const k = b.goi + '#' + b.ngay; khung[k] = (khung[k] || 0) + (+b.pax || 1); });
+    const day = Object.keys(khung).filter((k) => { const g = goiTheoId[k.split('#')[0]]; return g && g.toiDa && khung[k] >= g.toiDa; }).length;
+    const tk = Object.values(dl.viec || {}).reduce((a, t) => ({ tong: a.tong + t.tong, xong: a.xong + t.xong }), { tong: 0, xong: 0 });
+    h += '<section class="bc-khung bc-hero"><div class="bc-nhan">Booking Mini-retreat trong tháng</div>' +
+      '<div class="bc-hero-dong"><b class="bc-so-lon">' + s.booking + '</b>' + soDoi(s.booking, tr.booking, soTr) + '</div>' +
+      '<div class="bc-hero-phu"><span><b>' + (s.booking ? (s.khach / s.booking).toFixed(1).replace('.', ',') : '–') + '</b> khách / booking</span></div></section>';
+    const o = (nhan, so2, phu, them) => '<div class="bc-khung bc-o"><div class="bc-nhan">' + nhan + '</div>' +
+      '<div class="bc-o-dong"><b class="bc-so">' + so2 + '</b>' + (them || '') + '</div>' + (phu || '') + '</div>';
+    h += '<div class="bc-luoi">' +
+      o('Khách', s.khach, soDoi(s.khach, tr.khach, soTr)) +
+      o('Booking huỷ', s.huy, soDoi(s.huy, tr.huy, soTr, true)) +
+      o('Khung hết chỗ', day, '<span class="bc-doi">gói · ngày đủ khách</span>') +
+      o('Team làm xong', tk.tong ? phanTram(tk.xong / tk.tong) : '–', '<span class="bc-doi">' + tk.xong + '/' + tk.tong + ' việc tới hôm nay</span>', tk.tong ? vongBC(tk.xong / tk.tong, '') : '') +
+      '</div>';
+    // Khách mỗi ngày
+    const ngay = []; let lon = 0;
+    const tu = thangBC + '-01';
+    for (let i = 0; i < soNgay; i++) { const d = congNgay(tu, i), n = s.co.filter((b) => b.ngay === d).reduce((a, b) => a + (+b.pax || 1), 0); ngay.push({ d, n }); if (n > lon) lon = n; }
+    const tran = Math.max(1, lon), chon = ngay.find((x) => x.d === cotChon) || ngay.find((x) => x.d === hn) || null;
+    const tb = ngay.reduce((a, x) => a + x.n, 0) / soNgay;
+    h += '<h3 class="bc-muc">Khách mỗi ngày</h3><section class="bc-khung">' +
+      '<div class="bc-chon" id="bc-chu">' + (chon ? '<b class="bc-so">' + chon.n + '</b><span>khách · ' + ngayDayDu(chon.d) + '</span>'
+        : '<b class="bc-so">' + tb.toFixed(1).replace('.', ',') + '</b><span>khách / ngày trung bình · bấm cột để xem từng ngày</span>') + '</div>' +
+      '<div class="bc-bieu-do"><div class="bc-cot-ngay" role="group" aria-label="Số khách Mini-retreat mỗi ngày, cao nhất ' + lon + ' khách. Rê ngón tay ngang biểu đồ để xem từng ngày">' +
+      ngay.map((x) => '<button class="bc-cot' + (x.d === hn ? ' hom-nay' : '') + (x.d > hn ? ' toi' : '') + (chon && x.d === chon.d ? ' chon' : '') + '" data-bc-ngay="' + x.d + '" data-n="' + x.n + '" aria-label="' + ngayNgan(x.d) + ': ' + x.n + ' khách">' +
+        '<i style="height:' + (x.n ? Math.max(5, Math.round(x.n / tran * 100)) : 0) + '%"></i></button>').join('') + '</div>' +
+      (lon ? '<span class="bc-dinh">' + lon + '</span>' : '') + '</div>' +
+      '<div class="bc-truc">' + [1, 8, 15, 22, 29].map((n) => '<span style="left:' + ((n - 0.5) / soNgay * 100).toFixed(2) + '%">' + n + '</span>').join('') + '</div>' +
+      '<p class="bc-chu-thich"><i class="cham"></i>hôm nay · cột nhạt = ngày sắp tới</p></section>';
+    // Theo tháng (5 trước → 2 sau)
+    const thang = []; for (let i = -5; i <= 2; i++) { const ym = thangLech(thangBC, i); thang.push({ ym, n: so(ym).booking }); }
+    const lonT = Math.max(1, ...thang.map((x) => x.n));
+    h += '<h3 class="bc-muc">Booking theo tháng</h3><section class="bc-khung"><div class="bc-cot-thang">' +
+      thang.map((x) => '<button class="bc-thang' + (x.ym === thangBC ? ' chon' : '') + (x.ym > hn.slice(0, 7) ? ' sau' : '') + '" data-bc-thang="' + x.ym + '" aria-label="' + tenThang(x.ym) + ': ' + x.n + ' booking">' +
+        '<b>' + x.n + '</b><span class="bc-vung"><i' + (x.n ? ' style="height:' + Math.max(6, Math.round(x.n / lonT * 100)) + '%"' : ' class="khong"') + '></i></span>' +
+        '<span class="bc-ten-thang">T' + (+x.ym.slice(5)) + '</span></button>').join('') +
+      '</div><p class="bc-chu-thich">Bấm cột để xem báo cáo tháng đó · cột nhạt = tháng sau</p></section>';
+    // Theo gói / theo nguồn (số khách)
+    const ngang = (tieu, ds, rong) => '<h3 class="bc-muc">' + tieu + '</h3><section class="bc-khung">' + (ds.length ? ds.map(([t, n, phu]) =>
+      '<div class="bc-ngang"><div class="bc-ngang-dau"><span class="bc-ten">' + esc(t) + (phu ? ' <small class="mr-bc-phu">' + esc(phu) + '</small>' : '') + '</span><b>' + n + ' khách</b></div>' +
+      '<span class="bc-thanh"><i style="width:' + Math.round(n / Math.max(1, ds[0][1]) * 100) + '%"></i></span></div>').join('') : '<p class="trong">' + rong + '</p>') + '</section>';
+    const theoGoi = {}, theoNguon = {};
+    s.co.forEach((b) => {
+      const k = b.goi; theoGoi[k] = theoGoi[k] || [b.tenGoi, 0, (b.bd || '') + '–' + (b.kt || '') + ' · ' + b.nhom]; theoGoi[k][1] += +b.pax || 1;
+      const n = b.nguon || '(không ghi)'; theoNguon[n] = (theoNguon[n] || 0) + (+b.pax || 1);
+    });
+    h += ngang('Theo gói', Object.values(theoGoi).sort((a, b) => b[1] - a[1]), 'Chưa có booking trong tháng.');
+    h += ngang('Theo nguồn', Object.entries(theoNguon).sort((a, b) => b[1] - a[1]), 'Chưa có booking trong tháng.');
+    return h;
+  }
+
   function veBaoCao() {
     const thTr = thangLech(thangBC, -1), soTr = +thTr.slice(5);
     const s = soLieuThang(thangBC), tr = soLieuThang(thTr);
@@ -908,18 +991,22 @@
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
     const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'mini-goi' ? 'them' : man;
-    const mini = !!window.NaiaMini && !chuMode && man === 'sap-toi' && xemMini();
+    const mini = !!window.NaiaMini && (chuMode ? man === 'chu' : man === 'sap-toi') && xemMini();
     $('#nut-them-mr').hidden = !(mini && NaiaMini.coDuLieu());
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
       : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? segBc() + (bcMini() ? veBaoCaoMini() : veBaoCao())
+      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
     nd.querySelectorAll('[data-xem-mini]').forEach((b) => b.onclick = () => {
       localStorage.setItem(KHOA_XEM_MINI, b.dataset.xemMini); ve();
+    });
+    nd.querySelectorAll('[data-bc-mini]').forEach((b) => b.onclick = () => {
+      localStorage.setItem(KHOA_BC_MINI, b.dataset.bcMini); cotChon = ''; ve();
     });
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
