@@ -151,7 +151,7 @@ function doPost(e) {
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: function (x) { return dangKyThietBi_(x, v.vaiTro); }, huyThietBi: huyThietBi_,
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,
     docItin: docItin_, chotLich: chotLich_, docLich: docLich_, suaLich: suaLich_, themLich: themLich_,
-    miniXong: miniXong_, miniSuaViec: miniSuaViec_, miniBl: function (x) { return miniBl_(x, v.vaiTro); },
+    miniXong: miniXong_, miniThu: miniThu_, miniSuaViec: miniSuaViec_, miniBl: function (x) { return miniBl_(x, v.vaiTro); },
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };   // 06/12: Lễ tân hỏi lịch ngày mai trên app Vận hành
   if (!LENH_DOC[b.action] && (LENH_VH[b.action] || LENH_QL[b.action])) doiPhienBanNho_();   // lệnh sửa: bỏ bản nhớ cũ (trước + sau)
   if (b.action === 'docVanHanh') return traJson_(nhoTam_('vh', docVanHanh_));

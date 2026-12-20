@@ -222,8 +222,5 @@ details.da-xong[open] > summary::after { content: " ▴"; }
 .viec .mon { font-size: 19px; font-weight: 650; color: var(--chu); }
 .viec .mon.thieu { font-size: 14px; font-weight: 500; color: var(--mo); }
 
+/* (nút .mr-ghi-mon chuyển sang style.css để app Quản lý dùng chung) */
 /* Mini-retreat (20/12): nút ghi món / liệu trình cho việc Mini (không có trang chốt lịch như Retreat) */
-.mr-ghi-mon { margin-top: 8px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--vien); background: var(--the); color: var(--chu);
-  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-.mr-ghi-mon:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
-@media (hover: hover) { .mr-ghi-mon:hover { background: var(--xam-nhat, rgba(120,120,128,.12)); } }
