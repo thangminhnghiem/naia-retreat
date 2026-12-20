@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec|bl)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec|bl|mini-goi)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -111,6 +111,8 @@
   async function tai(pin, imLang) {
     const nut = $('#nut-tai');
     nut.classList.add('dang-quay');
+    // Mini-retreat (file Sheet riêng, mini.js) tải song song, xong thì vẽ lại nếu đang xem.
+    if (window.NaiaMini) NaiaMini.taiQl().then(() => { if (duLieu && (man === 'sap-toi' || man === 'mini-goi')) ve(); });
     NaiaUI.hienKhungTai();
     try {
       let kq;
@@ -876,6 +878,19 @@
       (xe.length ? '<h2 class="nhom">Chuyến xe (' + xe.length + ')</h2>' + xe.map(theXe).join('') : '');
   }
 
+  // ---------- Mini-retreat (mini.js) ----------
+  // Tổng quan có nút chọn Retreat | Mini-retreat (nhớ trên máy). Số đỏ = số mục Cần xử lý của bên đang không xem.
+  const KHOA_XEM_MINI = 'naia_xem_mini';
+  function xemMini() { return localStorage.getItem(KHOA_XEM_MINI) === '1'; }
+  function segMini() {
+    const m = xemMini(), so = NaiaMini.soCanXuLy();
+    return '<div class="phan-doan mr-seg" role="group" aria-label="Loại booking">' +
+      '<button type="button" data-xem-mini="0" aria-pressed="' + !m + '"' + (m ? '' : ' class="chon"') + '>Retreat</button>' +
+      '<button type="button" data-xem-mini="1" aria-pressed="' + m + '"' + (m ? ' class="chon"' : '') + '>Mini-retreat' +
+      (!m && so ? ' <span class="mr-so" aria-label="' + so + ' việc cần xử lý">' + so + '</span>' : '') + '</button></div>';
+  }
+  $('#nut-them-mr').addEventListener('click', () => { if (window.NaiaMini) NaiaMini.moBk(); });
+
   function ve() {
     if (!duLieu) return;
     document.body.classList.remove('co-sheet');
@@ -892,13 +907,20 @@
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
-    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' ? 'them' : man;
+    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'mini-goi' ? 'them' : man;
+    const mini = !!window.NaiaMini && !chuMode && man === 'sap-toi' && xemMini();
+    $('#nut-them-mr').hidden = !(mini && NaiaMini.coDuLieu());
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
     $('#nut-tim').classList.toggle('dang-chon', man === 'tim');
     const nd = $('#noi-dung');
-    nd.innerHTML = man === 'sap-toi' ? veSapToi() : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
+    nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
+      : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
       : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? veBaoCao() : man === 'chu' ? veChu() : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
+    if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
+    nd.querySelectorAll('[data-xem-mini]').forEach((b) => b.onclick = () => {
+      localStorage.setItem(KHOA_XEM_MINI, b.dataset.xemMini); ve();
+    });
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
     soViec(); soBlNav();
@@ -1200,6 +1222,7 @@
     'tim': '<path fill="currentColor" d="M23.957 41.77a18.02 18.02 0 0 0 10.477-3.376l11.109 11.11a2.66 2.66 0 0 0 1.898.773c1.524 0 2.625-1.172 2.625-2.672c0-.703-.234-1.359-.75-1.874L38.277 34.668c2.32-3.047 3.703-6.82 3.703-10.922c0-9.914-8.109-18.023-18.023-18.023c-9.937 0-18.023 8.109-18.023 18.023S14.02 41.77 23.957 41.77m0-3.891c-7.758 0-14.133-6.398-14.133-14.133S16.2 9.613 23.957 9.613c7.734 0 14.133 6.399 14.133 14.133c0 7.735-6.399 14.133-14.133 14.133"/>',
     'chu': '<path fill="currentColor" d="M11.969 52.293c.96.727 2.18.469 3.633-.586L28 42.613l12.422 9.094c1.453 1.055 2.648 1.313 3.633.586c.96-.727 1.172-1.922.586-3.633l-4.899-14.578l12.516-9c1.453-1.031 2.039-2.11 1.664-3.281c-.375-1.125-1.477-1.688-3.281-1.664l-15.352.093l-4.664-14.648C30.063 3.848 29.22 2.981 28 2.981c-1.195 0-2.039.867-2.602 2.601L20.734 20.23l-15.351-.093c-1.805-.024-2.906.539-3.281 1.664c-.399 1.172.21 2.25 1.664 3.281l12.515 9l-4.898 14.578c-.586 1.711-.375 2.906.586 3.633m3.375-4.64c-.047-.047-.024-.071 0-.212l4.664-13.406c.305-.914.14-1.64-.68-2.203L7.656 23.77c-.117-.07-.14-.118-.117-.188s.07-.07.211-.07l14.18.258c.96.023 1.57-.375 1.875-1.336l4.055-13.57c.046-.141.093-.188.14-.188c.07 0 .117.047.14.187l4.079 13.57c.281.962.914 1.36 1.875 1.337l14.18-.258c.14 0 .187 0 .21.07c.024.07-.023.117-.117.188l-11.672 8.062c-.82.563-1.007 1.29-.68 2.203l4.665 13.406c.023.141.047.164 0 .211c-.047.07-.117.024-.211-.047l-11.274-8.601c-.75-.586-1.617-.586-2.367 0l-11.273 8.602c-.094.07-.164.117-.211.046"/>',
     'viec': '<path fill="currentColor" d="M15.64 2.875h11.133c2.55 0 3.993.37 5.686 2.03l.197.196L45.594 18.25c1.81 1.856 2.178 3.143 2.201 5.951l.002 21.588c0 4.777-2.319 7.237-6.978 7.333l-.288.003h-24.89c-4.732 0-7.168-2.341-7.263-7.045l-.003-.291V10.234c0-4.777 2.34-7.259 6.979-7.356zm10.618 3.773H15.85c-2.358 0-3.62 1.252-3.699 3.435l-.004.222v35.414c0 2.268 1.186 3.548 3.45 3.628l.23.005h24.516c2.358 0 3.598-1.208 3.675-3.41l.004-.223V24.672h-13.36c-2.822 0-4.319-1.371-4.402-4.157l-.003-.25zm12.328 23.134a2 2 0 0 1 0 2.828L25 46.196a2 2 0 0 1-2.828 0l-6.586-6.586a2 2 0 0 1 2.828-2.828l3.758 3.757l1.349 1.293L25 40.539l10.757-10.757a2 2 0 0 1 2.829 0m-8.79-22.407V19.82c0 .883.333 1.267 1.134 1.309l.156.004h12.21z"/>',
+    'mini-goi': '<path fill="currentColor" d="M14.453 16.398h27.094c-.258-2.39-1.71-3.773-4.336-3.773H18.789c-2.625 0-4.078 1.383-4.336 3.773m-4.172 6.211h35.438c-.422-2.484-1.758-3.89-4.547-3.89H14.828c-2.79 0-4.125 1.406-4.547 3.89m.844 26.766h33.75c4.828 0 7.266-2.437 7.266-7.219V31.97c0-4.782-2.438-7.22-7.266-7.22h-33.75c-4.851 0-7.266 2.415-7.266 7.22v10.187c0 4.805 2.415 7.219 7.266 7.219m.07-3.773c-2.32 0-3.562-1.243-3.562-3.633V32.18c0-2.391 1.242-3.633 3.562-3.633h33.61c2.297 0 3.586 1.242 3.586 3.633v9.789c0 2.39-1.29 3.633-3.586 3.633Z"/>',
     'doi-pin': '<path fill="currentColor" d="M28 4.094c-6.54 0-12.516 4.664-12.516 14.25v5.32c-2.718.375-4.078 2.133-4.078 5.461v17.227c0 3.82 1.758 5.554 5.274 5.554h22.64c3.516 0 5.274-1.734 5.274-5.554V29.125c0-3.328-1.36-5.086-4.078-5.46v-5.321c0-9.586-5.977-14.25-12.516-14.25m-8.742 13.734c0-6.539 3.89-10.125 8.742-10.125c4.828 0 8.742 3.586 8.742 10.125v5.742H19.258Zm19.945 9.281c1.102 0 1.617.47 1.617 1.758v17.719c0 1.312-.515 1.805-1.617 1.805H16.797c-1.078 0-1.617-.493-1.617-1.805V28.867c0-1.289.539-1.758 1.617-1.758Z"/>',
   };
   function veThem() {
@@ -1210,6 +1233,7 @@
       muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
+      (window.NaiaMini ? muc('mini-goi', 'Gói Mini-retreat', 'Khung giờ, dịch vụ con, số khách tối đa') : '') +
       '</div>' +
       '<div class="khung-them" style="margin-top:16px">' +
       muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác, VD PIN Hương') +

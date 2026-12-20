@@ -80,7 +80,7 @@
       const cu = v.ma ? k.booking.find((b) => b.ma === v.ma) : null;
       const ma = cu ? cu.ma : 'MR-' + v.ngay.slice(2).replace(/-/g, '') + '-' + String(k.booking.filter((b) => b.ngay === v.ngay).length + 1).padStart(2, '0');
       const x = Object.assign({}, cu || { nguoi: lenh.nguoi || '', luc: bayGio() }, { ma, ngay: v.ngay, goi: goi.id, nhom: goi.nhom, tenGoi: goi.ten, bd: goi.bd, kt: goi.kt,
-        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', tt: 'Sắp tới' });
+        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', tt: cu && cu.tt !== 'Huỷ' && cu.ngay === v.ngay ? cu.tt : 'Sắp tới' });
       if (cu) Object.assign(cu, x); else k.booking.push(x);
       const doi = !cu || cu.ngay !== v.ngay || cu.goi !== goi.id || !k.viec.some((d) => d.ma === ma && d.tt !== 'Huỷ');
       if (doi) { k.viec = k.viec.filter((d) => d.ma !== ma).concat(taoViec(x, goi)); }
@@ -165,14 +165,13 @@
   function theBk(b, hienGoi) {
     const td = tienDo(dl, b.ma), huy = b.tt === 'Huỷ';
     const vuot = !huy && b.ngay >= hn() ? vuotCho(dl).find((v) => v.bks.includes(b)) : null;
-    const chip = (hienGoi ? '<span class="cg">' + esc(b.tenGoi) + '</span>' : '') +
-      (huy ? '<span class="cg gap">Đã huỷ</span>' : '') +
+    const chip = (huy ? '<span class="cg gap">Đã huỷ</span>' : '') +
       (vuot ? '<span class="cg gap">Vượt chỗ ' + vuot.da + '/' + vuot.g.toiDa + '</span>' : '') +
       (!huy && td.quaGio.length ? '<span class="cg gap">' + td.quaGio.length + ' việc quá giờ</span>' : '') +
       (!huy && b.ngay <= hn() && td.tong ? '<span class="cg ok">Team làm ' + td.xong + '/' + td.tong + '</span>' : '');
     return '<button type="button" class="the gon mr-the' + (huy ? ' huy' : '') + '" data-mr-mo="' + esc(b.ma) + '"><div class="hang1">' + NaiaUI.avt(b.ten) +
       '<span class="ten">' + esc(b.ten) + '</span><span class="pax">' + (+b.pax || 1) + ' khách</span></div>' +
-      '<div class="khoang">' + (hienGoi ? esc(b.bd + '–' + b.kt) + ' · ' : '') + esc(b.nguon || '') + '</div>' + (chip ? '<div class="chip-gon">' + chip + '</div>' : '') + '</button>';
+      '<div class="mr-phu">' + (hienGoi ? '<b>' + esc(b.bd + '–' + b.kt) + '</b> ' + esc(b.tenGoi) + ' · ' : '') + esc(b.nguon || '') + '</div>' + (chip ? '<div class="chip-gon">' + chip + '</div>' : '') + '</button>';
   }
   function dauNgay(ngay, ds) {
     const d = tuIso(ngay), con = Math.round((d - tuIso(hn())) / 86400000);
@@ -200,7 +199,7 @@
     if (cxl.length) html += '<section class="can-xu-ly"><h2>Cần xử lý <span>' + cxl.length + '</span></h2>' + cxl.map(dongCxl).join('') + '</section>';
     html += '<p class="tong-gon"><b>' + homNay.filter((b) => b.tt !== 'Huỷ').length + '</b> booking hôm nay · <b>' +
       homNay.filter((b) => b.tt !== 'Huỷ').reduce((s, b) => s + (+b.pax || 1), 0) + '</b> khách · <b>' + tuan.length + '</b> booking 7 ngày tới</p>';
-    html += '<div class="dau-nhom"><h2 class="nhom">Hôm nay</h2>' + (viecHn.n ? '<span class="dp-dem">' + NaiaUI.vong(viecHn.x, viecHn.n) + viecHn.x + '/' + viecHn.n + ' việc xong</span>' : '') + '</div>';
+    html += '<div class="dau-nhom"><h2 class="nhom">Hôm nay</h2>' + (viecHn.n ? '<span class="dp-dem">' + NaiaUI.vong(viecHn.x, viecHn.n, 22) + viecHn.x + '/' + viecHn.n + ' việc xong</span>' : '') + '</div>';
     if (!homNay.length) html += '<p class="trong">Hôm nay không có booking Mini-retreat.</p>';
     const theoGoi = {};
     homNay.forEach((b) => { (theoGoi[b.goi] = theoGoi[b.goi] || []).push(b); });
@@ -415,8 +414,8 @@
     const bep = x.team === 'bep';
     const o = (id, nhan, gt, goiY) => '<label class="truong">' + nhan + '<input id="' + id + '" value="' + esc(gt || '') + '" placeholder="' + goiY + '" autocomplete="off"></label>';
     const h = hop('hop-mr-sua', '<form id="f-mr-sua"><h3>' + esc((x.gio ? x.gio + ' ' : '') + x.hd) + '</h3><p class="chu-mo" style="margin:0 0 10px">' + esc(x.khach + ' · ' + x.pax + ' khách · ' + ngayNgan(x.ngay)) + '</p>' +
-      (bep ? o('mr-an', 'Món ăn', x.an, 'VD: 2 Avocado toast') + o('mr-uong', 'Đồ uống', x.uong, 'VD: 2 Cà phê muối')
-        : o('mr-lt', 'Liệu trình', x.lieuTrinh, 'VD: Naia Signature, lực nhẹ') + o('mr-dau', 'Dầu massage', x.dau, 'VD: Green Scent')) +
+      (bep ? o('mr-an', 'Món ăn', x.an, 'VD: 2 Avocado toast…') + o('mr-uong', 'Đồ uống', x.uong, 'VD: 2 Cà phê muối…')
+        : o('mr-lt', 'Liệu trình', x.lieuTrinh, 'VD: Naia Signature, lực nhẹ…') + o('mr-dau', 'Dầu massage', x.dau, 'VD: Green Scent…')) +
       '<p class="loi-hop" id="mr-sua-loi" role="alert"></p><div class="hang-nut"><button type="button" class="nut-chinh" data-mr-dong>Đóng</button><button type="submit" class="nut-phu" id="mr-sua-luu">Lưu</button></div></form>');
     $('[data-mr-dong]', h).addEventListener('click', () => h.close());
     $('#f-mr-sua', h).addEventListener('submit', async (e) => {

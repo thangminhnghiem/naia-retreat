@@ -139,12 +139,15 @@
     nut.classList.add('dang-quay');
     NaiaUI.hienKhungTai();
     try {
+      const pMini = window.NaiaMini ? NaiaMini.taiVh(KHOA_PIN) : Promise.resolve(null);   // Mini-retreat (file Sheet riêng) tải song song
       const kq = await K.goi({ action: 'docVanHanh', khoaPin: KHOA_PIN });
       if (!kq.ok) {
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
       duLieu = { capNhat: kq.capNhat, homNay: kq.homNay, dong: kq.dong, duaDon: kq.duaDon || [], booking: kq.booking || [], chotLich: kq.chotLich || [], donPhong: kq.donPhong || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], cu: false };
+      const mini = await pMini;
+      if (mini) { duLieu.dong = duLieu.dong.concat(NaiaMini.dongVh(mini)); duLieu.binhLuan = duLieu.binhLuan.concat(mini.binhLuan || []); }
       thongBaoDemo();
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -252,16 +255,19 @@
       '<div class="ten-hd">' + (ngoai ? 'Khách ra ngoài: ' : '') + esc(tenHd) + '</div>' +
       (coTenKhach ? '<div class="ten-khach">' + esc(x.khach) + ((parseInt(x.pax, 10) || 1) > 1 ? '<small> · ' + esc(x.pax) + ' khách</small>' : '') + '</div>' : '') +
       canh.map((c) => '<div class="canh-bao-khach"><b aria-hidden="true">!</b>' + esc(c) + '</div>').join('') +
-      ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio || (doi && !huy)) ? '<div class="chips">' + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · Lễ tân bấm khi lớp xong' : '') + '</span>' : '') +
+      ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio || (doi && !huy) || x.mini) ? '<div class="chips">' +
+      (x.mini ? '<span class="chip mr-chip" title="' + esc('Mini-retreat ' + (x.khung || '')) + '">Mini · ' + esc(x.nhom || 'gói') + '</span>' : '') + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · Lễ tân bấm khi lớp xong' : '') + '</span>' : '') +
       (doi && !huy ? '<span class="chip moi-doi" title="' + esc(x.thayDoi) + '">↻ Mới đổi</span>' : '') +
       (huy ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
 
       (vang ? '<div class="trung-vang">Khách vắng ' + esc(L.khungGio(vang)) + ' (' + esc(vang.hd) + ') — hỏi lễ tân trước khi làm</div>' : '') +
       (mon ? '<div class="mon"><i>Món</i>' + esc(mon) + '</div>' : '') +
       (x.uong ? '<div class="mon"><i>Uống</i>' + esc(x.uong) + '</div>' : '') +
-      (x.team === 'bep' && !mon && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>lễ tân chưa ghi</div>' : '') +
+      (x.team === 'bep' && !mon && L.buaAn(x.hd) && !huy && !daLam ? '<div class="mon thieu"><i>Món</i>' + (x.mini ? 'chưa ghi' : 'lễ tân chưa ghi') + '</div>' : '') +
       (x.lieuTrinh ? '<div class="mon"><i>Liệu trình</i>' + esc(x.lieuTrinh) + '</div>' : '') +
       (x.dau ? '<div class="mon"><i>Dầu</i>' + esc(x.dau) + '</div>' : '') +
+      (x.mini && !huy && (x.team === 'bep' || x.team === 'spa') && (team === 'le_tan' || team === x.team)
+        ? '<button type="button" class="mr-ghi-mon" data-mr-sua="' + esc(x.id) + '">' + (x.team === 'bep' ? (mon || x.uong ? 'Sửa món' : 'Ghi món') : (x.lieuTrinh || x.dau ? 'Sửa liệu trình' : 'Ghi liệu trình')) + '</button>' : '') +
       (x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (coTenKhach && !ngoai ? veLuuY(luuY) : '') +
       (cuoi ? '<div class="bl-cuoi ic-bl' + (cuoi.boPhan === 'quan_ly' || (cuoi.boPhan === 'le_tan' && team !== 'le_tan') ? ' tra-loi' : '') + '"><b>' + esc(cuoi.nguoi) + ' (' + esc(L.BO_PHAN_BL[cuoi.boPhan] || '') + ')</b> ' + esc(cuoi.noiDung) + '</div>' : '') +
@@ -668,6 +674,12 @@
     if (e.target.closest('[data-sang-mai]')) { const b = document.querySelector('.thanh-duoi [data-man="ngay-mai"]'); if (b) b.click(); return; }
     const nbl = e.target.closest('[data-bl]');
     if (nbl) return moBinhLuan(nbl.dataset.bl);
+    const nmr = e.target.closest('[data-mr-sua]');
+    if (nmr) {
+      const x = viec().find((d) => d.id === nmr.dataset.mrSua);
+      if (x) NaiaMini.moSuaViec(x, KHOA_PIN, (v) => { Object.assign(x, v); if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu)); ve(); });
+      return;
+    }
     const nut = e.target.closest('[data-xong]');
     if (!nut) return;
     const x = viec().find((d) => d.id === nut.dataset.xong);
@@ -677,9 +689,11 @@
     nut.disabled = true; nut.classList.add('dang-luu');
     if (xong && navigator.vibrate) navigator.vibrate(12);   // rung nhẹ trên Android khi bấm Đã làm
     try {
-      const kq = await K.goi({ action: 'danhDau', id: x.id, xong, khoaPin: KHOA_PIN });
+      const kq = x.mini
+        ? await NaiaMini.goi({ action: 'miniXong', id: x.id, xong, nguoi: localStorage.getItem('naia_ten') || L.thongTinTeam(team).ten, khoaPin: KHOA_PIN })
+        : await K.goi({ action: 'danhDau', id: x.id, xong, khoaPin: KHOA_PIN });
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
-      Object.assign(x, kq.dong);
+      Object.assign(x, x.mini ? kq.viec : kq.dong);
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       ve();
     } catch (loi) {
@@ -736,7 +750,8 @@
     localStorage.setItem(KHOA_TEN, nguoi);
     const nut = $('#bl-gui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
     try {
-      const kq = await K.goi({ action: 'binhLuan', idViec: blViec.id, noiDung, nguoi, boPhan: team, token: localStorage.getItem(KHOA_TB) || '', khoaPin: KHOA_PIN });
+      const lenh = { action: blViec.mini ? 'miniBl' : 'binhLuan', idViec: blViec.id, noiDung, nguoi, boPhan: team, token: localStorage.getItem(KHOA_TB) || '', khoaPin: KHOA_PIN };
+      const kq = blViec.mini ? await NaiaMini.goi(lenh) : await K.goi(lenh);
       if (!kq.ok) throw new Error(kq.thongBao || 'Không gửi được.');
       (duLieu.binhLuan = duLieu.binhLuan || []).push(kq.binhLuan);
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));

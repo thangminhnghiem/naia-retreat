@@ -230,6 +230,28 @@ Firebase là dịch vụ miễn phí của Google dùng để gửi thông báo 
 
 Tắt thông báo cho cả team: chạy hàm `tatThongBao`. Máy nào gỡ app / chặn thông báo sẽ tự bị xoá khỏi tab Thiết bị.
 
+## Mini-retreat (gói theo khung giờ, không lưu trú) — cài 1 lần, ~5 phút
+
+Dữ liệu Mini-retreat nằm ở file Google Sheet RIÊNG "Naia Mini-retreat" (không chung file Retreat). Phần đọc / ghi nằm trong CÙNG Apps Script của file Retreat (tệp `Mini.gs`), nên dùng chung PIN, chung link /exec, chung thông báo.
+
+1. Mở file **Retreat** → **Tiện ích mở rộng → Apps Script**.
+2. Mở tệp `Code.gs`, xoá hết, dán toàn bộ `apps_script/Code.gs` mới.
+3. Bấm **+** cạnh chữ "Tệp" → **Tập lệnh** → đặt tên `Mini` → xoá hết, dán toàn bộ `apps_script/Mini.gs`.
+4. Trong tệp Mini, dòng `const MINI_ID_MOI = '';`: dán link file "Naia Mini-retreat" vào giữa 2 dấu `'` → bấm 💾 Lưu.
+5. Ở ô chọn hàm phía trên, chọn **datFileMini** → **Chạy** → cho phép quyền (lần đầu Google hỏi quyền mở file khác). Nhật ký ghi "Đã nối file Mini-retreat …" là xong.
+   - Hàm này: nhớ ID file, đặt khu vực / múi giờ Việt Nam, cài ô chọn trong tab Booking, sửa tab Hướng dẫn, bật chạy tự động mỗi 5 phút.
+6. Xoá link vừa dán ở bước 4 (để trống lại `''`) → Lưu. (Chạy lại datFileMini sau này không cần dán lại.)
+7. **Triển khai → Quản lý bản triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai** (link /exec giữ nguyên).
+
+### Dùng
+- **App Quản lý:** Tổng quan có nút chọn **Retreat | Mini-retreat**. Ở Mini-retreat: Cần xử lý (vượt chỗ, việc quá giờ, bình luận mới), Hôm nay theo khung giờ (x/tối đa khách), Sắp tới. Nút **+** ở trên = thêm booking (chọn gói, thấy còn bao nhiêu chỗ). Bấm 1 booking = xem dịch vụ con, team đã làm chưa, bình luận, Sửa / Huỷ. **Thêm → Gói Mini-retreat** = xem gói (chỉ xem; sửa trong tab Gói).
+- **Nhập booking thẳng trên Sheet:** tab Booking, chỉ cần **Ngày, Gói, Tên khách** (Số khách trống = 1). Mã, Nhóm, Bắt đầu, Kết thúc, Người nhập, Lúc nhập để trống, script tự điền; Lịch thực tế cho team tự tạo trong vòng 5 phút (có người mở app thì có ngay). Gói có 2 khung giờ cùng tên → chọn thêm Bắt đầu. Dòng thiếu / gói không rõ → ô Gói có ghi chú (tam giác đen ở góc ô) nói thiếu gì.
+- **Trạng thái:** Sắp tới → Đang diễn ra → Done tự đổi theo giờ của gói (chọn tay được). Chọn **Huỷ** = team thấy việc bị huỷ. Xoá hẳn dòng booking cũng huỷ các việc chưa tới.
+- **Đổi ngày / đổi gói** trên Sheet: lịch tự tạo lại nếu chưa việc nào "Đã làm" (món / liệu trình đã ghi được giữ lại).
+- **Tiền:** cột Thành tiền (cuối tab Booking) Thắng tự nhập; tab Gói có giá. App KHÔNG đọc, KHÔNG hiện, KHÔNG ghi đè các cột này.
+- **App Vận hành:** việc Mini-retreat nằm chung dòng thời gian, có nhãn xanh "Mini · nhóm gói". Lễ tân bấm Đã làm cho Welcome, Yoga, Sound healing; Bếp / Spa bấm việc của mình. Nút **Ghi món / Ghi liệu trình** ngay trên thẻ (Lễ tân hoặc chính team đó).
+- Chưa cài các bước trên: app Quản lý báo "Chưa nối file Mini-retreat" hoặc "Apps Script chưa có phần Mini-retreat"; app Vận hành chạy như cũ.
+
 ## Lưu ý
 
 - Link app và link Apps Script là công khai: ai có link + đúng PIN là xem được. Sai PIN 10 lần → khoá 15 phút.
