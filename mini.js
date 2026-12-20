@@ -11,9 +11,15 @@
   const NGUON = ['Website', 'OTA', 'Walk-in'];
   // Thanh toán (Thang 20/12): chỉ trạng thái, không số tiền. 'Đã thu tại Naia' = Lễ tân bấm Đã thu.
   const TRA_TRUOC = 'Đã trả trước', TRA_SAU = 'Trả khi đến', DA_THU = 'Đã thu tại Naia';
+  // Khách đặt mà không đến (Thang 20/12): Lễ tân bấm sau giờ bắt đầu gói.
+  const KD = 'Không đến';
+  const phutNay = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const phut = (g) => { const p = String(g || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; };
+  // Đã tới giờ bắt đầu gói (nút "Khách không đến" chỉ hiện từ lúc này).
+  function toiGio(b) { return b.ngay < hn() || (b.ngay === hn() && (phut(b.bd) == null || phutNay() >= phut(b.bd))); }
   // Chip thanh toán cho thẻ / chi tiết booking.
   function chipTt(b) {
-    if (b.tt === 'Huỷ') return '';
+    if (b.tt === 'Huỷ' || b.tt === KD) return '';
     if (b.thanhToan === TRA_TRUOC) return '<span class="cg ok">Đã trả trước</span>';
     if (b.thanhToan === DA_THU) return '<span class="cg ok">Đã thu</span>';
     if (b.thanhToan === TRA_SAU) return '<span class="cg vua">Trả khi đến</span>';
@@ -21,7 +27,7 @@
   }
   // Đã qua giờ kết thúc mà khách trả khi đến vẫn chưa thu.
   function chuaThu(b) {
-    if (b.tt === 'Huỷ' || b.thanhToan !== TRA_SAU) return false;
+    if (b.tt === 'Huỷ' || b.tt === KD || b.thanhToan !== TRA_SAU) return false;
     if (b.ngay < hn()) return true;
     if (b.ngay > hn() || !b.kt) return false;
     const d = new Date(), p = b.kt.split(':');
@@ -71,8 +77,8 @@
     };
     them(h, 0, 'Sophie Martin', 1, 'Website', { rmSpa: 'Lực nhẹ, tránh vùng vai trái' });
     them(h, 0, 'Hiro Tanaka', 1, 'OTA');
-    const nhom = them(h, 4, 'Nhóm Yoga Đà Nẵng', 5, 'Walk-in', { rmBep: '2 khách ăn chay thuần' });
-    them(c(1), 5, 'Emily Brown', 1, 'Website');
+    const nhom = them(h, 4, 'Nhóm Yoga Đà Nẵng', 5, 'Walk-in', { anUong: '2 khách ăn chay thuần', sucKhoe: '1 khách đau lưng dưới' });
+    them(c(1), 5, 'Emily Brown', 1, 'Website', { sucKhoe: 'Mang thai 5 tháng', anUong: 'Dị ứng đậu phộng' });
     them(c(2), 0, 'Mai Nguyễn', 2, 'Walk-in', { rmBep: '1 khách ăn chay' });
     k.booking[1].thanhToan = TRA_SAU;   // Hiro (OTA) trả khi đến, để thấy nút Đã thu
     them(c(2), 0, 'Lukas Weber', 2, 'OTA');
@@ -99,7 +105,7 @@
       const cu = v.ma ? k.booking.find((b) => b.ma === v.ma) : null;
       const ma = cu ? cu.ma : 'MR-' + v.ngay.slice(2).replace(/-/g, '') + '-' + String(k.booking.filter((b) => b.ngay === v.ngay).length + 1).padStart(2, '0');
       const x = Object.assign({}, cu || { nguoi: lenh.nguoi || '', luc: bayGio() }, { ma, ngay: v.ngay, goi: goi.id, nhom: goi.nhom, tenGoi: goi.ten, bd: goi.bd, kt: goi.kt,
-        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', tt: cu && cu.tt !== 'Huỷ' && cu.ngay === v.ngay ? cu.tt : 'Sắp tới',
+        ten: v.ten, pax: +v.pax, nguon: v.nguon, rmSpa: v.rmSpa || '', rmBep: v.rmBep || '', rmLt: v.rmLt || '', ghiChu: v.ghiChu || '', anUong: v.anUong || '', sucKhoe: v.sucKhoe || '', tt: cu && cu.tt !== 'Huỷ' && cu.ngay === v.ngay ? cu.tt : 'Sắp tới',
         thanhToan: v.thanhToan, ghiThu: v.thanhToan !== DA_THU ? '' : cu && cu.thanhToan === DA_THU ? cu.ghiThu : bayGio() + ' · ' + (lenh.nguoi || '') });
       if (![TRA_TRUOC, TRA_SAU, DA_THU].includes(v.thanhToan)) return { ok: false, thongBao: 'Chọn thanh toán: Đã trả trước hoặc Trả khi đến.' };
       if (cu) Object.assign(cu, x); else k.booking.push(x);
@@ -112,6 +118,20 @@
       const b = k.booking.find((d) => d.ma === lenh.ma); if (!b) return { ok: false, thongBao: 'Không tìm thấy booking.' };
       b.tt = 'Huỷ'; k.viec.forEach((d) => { if (d.ma === b.ma) d.tt = 'Huỷ'; }); luuDemo(k); return { ok: true };
     }
+    if (lenh.action === 'miniKhongDen') {
+      const b = k.booking.find((d) => d.ma === lenh.ma); if (!b) return { ok: false, thongBao: 'Không tìm thấy booking.' };
+      if (lenh.khongDen && !toiGio(b)) return { ok: false, thongBao: 'Chưa tới giờ bắt đầu ' + b.bd + '.' };
+      const vs = k.viec.filter((d) => d.ma === b.ma);
+      if (lenh.khongDen) { b.tt = KD; vs.forEach((d) => { if (d.tt === 'Chưa làm') { d.tt = KD; d.xongLuc = bayGio(); d.nguoiXong = lenh.nguoi || ''; } }); }
+      else { vs.forEach((d) => { if (d.tt === KD) { d.tt = 'Chưa làm'; d.xongLuc = ''; d.nguoiXong = ''; } }); b.tt = b.ngay < hn() ? 'Done' : toiGio(b) ? 'Đang diễn ra' : 'Sắp tới'; }
+      luuDemo(k); return { ok: true, booking: b, viec: vs };
+    }
+    if (lenh.action === 'miniSuaKhach') {
+      const b = k.booking.find((d) => d.ma === lenh.ma); if (!b) return { ok: false, thongBao: 'Không tìm thấy booking.' };
+      const pax = parseInt(lenh.pax, 10); if (!(pax >= 1 && pax <= 99)) return { ok: false, thongBao: 'Số khách từ 1 đến 99.' };
+      b.pax = pax; const vs = k.viec.filter((d) => d.ma === b.ma); vs.forEach((d) => { d.pax = pax; });
+      luuDemo(k); return { ok: true, booking: b, viec: vs };
+    }
     if (lenh.action === 'miniThu') {
       const b = k.booking.find((d) => d.ma === lenh.ma); if (!b) return { ok: false, thongBao: 'Không tìm thấy booking.' };
       if (b.thanhToan === TRA_TRUOC) return { ok: false, thongBao: 'Khách đã trả trước, không cần thu.' };
@@ -120,8 +140,16 @@
     }
     if (lenh.action === 'miniXong' || lenh.action === 'miniSuaViec') {
       const x = k.viec.find((d) => d.id === lenh.id); if (!x) return { ok: false, thongBao: 'Không tìm thấy việc.' };
+      if (x.tt === KD) return { ok: false, thongBao: 'Khách không đến: bấm "Khách đã đến" trước.' };
       if (lenh.action === 'miniXong') { x.tt = lenh.xong ? 'Đã làm' : 'Chưa làm'; x.xongLuc = lenh.xong ? bayGio() : ''; x.nguoiXong = lenh.xong ? lenh.nguoi || '' : ''; }
-      else ['an', 'uong', 'lieuTrinh', 'dau'].forEach((f) => { if (f in lenh) x[f] = String(lenh[f] || ''); });
+      else {
+        if ('gio' in lenh) {
+          if (!/^\d{2}:\d{2}$/.test(lenh.gio || '') || (lenh.den && !/^\d{2}:\d{2}$/.test(lenh.den))) return { ok: false, thongBao: 'Giờ không hợp lệ (vd 09:30).' };
+          if (lenh.den && lenh.den <= lenh.gio) return { ok: false, thongBao: 'Giờ kết thúc phải sau giờ bắt đầu.' };
+          if (lenh.gio !== x.gio || (lenh.den || '') !== x.den) { x.gio = lenh.gio; x.den = lenh.den || ''; x.suaGio = 'x'; }
+        }
+        ['an', 'uong', 'lieuTrinh', 'dau'].forEach((f) => { if (f in lenh) x[f] = String(lenh[f] || ''); });
+      }
       luuDemo(k); return { ok: true, viec: x };
     }
     if (lenh.action === 'miniBl') {
@@ -146,7 +174,13 @@
 
   // ---------- Tính toán chung ----------
   function goiCua(dl, id) { return (dl.goi || []).find((g) => g.id === id); }
-  function conHieuLuc(dl) { return (dl.booking || []).filter((b) => b.tt !== 'Huỷ'); }
+  function conHieuLuc(dl) { return (dl.booking || []).filter((b) => b.tt !== 'Huỷ' && b.tt !== KD); }
+  // Hôm nay đã quá giờ bắt đầu 15 phút mà Welcome (việc Lễ tân đầu tiên) chưa Đã làm → có thể khách không đến.
+  function chuaDen(dl, b) {
+    if (b.ngay !== hn() || b.tt === 'Huỷ' || b.tt === KD || phut(b.bd) == null || phutNay() < phut(b.bd) + 15) return false;
+    const lt = viecCua(dl, b.ma).filter((x) => x.team === 'le_tan' && x.tt !== 'Huỷ');
+    return !!lt.length && lt[0].tt !== 'Đã làm';
+  }
   function daDat(dl, goiId, ngay, boMa) { return conHieuLuc(dl).filter((b) => b.goi === goiId && b.ngay === ngay && b.ma !== boMa).reduce((s, b) => s + (+b.pax || 1), 0); }
   // Khung giờ (gói + ngày) vượt số khách tối đa, từ hôm nay.
   function vuotCho(dl) {
@@ -167,7 +201,9 @@
     const ds = [];
     vuotCho(dl).forEach((v) => ds.push({ muc: 'gap', tieu: 'Khung ' + v.g.bd + '–' + v.g.kt + ' ngày ' + ngayNgan(v.ngay) + ' vượt chỗ (' + v.da + '/' + v.g.toiDa + ' khách)',
       chi: esc(v.g.nhom + ' · ' + v.bks.map((b) => b.ten + ' (' + b.pax + ')').join(', ')) + ' · đổi gói hoặc ngày', ma: v.bks[0].ma }));
-    const qua = conHieuLuc(dl).map((b) => ({ b, q: tienDo(dl, b.ma).quaGio })).filter((x) => x.q.length);
+    const den = conHieuLuc(dl).filter((b) => chuaDen(dl, b));
+    den.forEach((b) => ds.push({ muc: 'gap', tieu: 'Khách chưa đến? ' + b.ten + ' (' + b.bd + ')', chi: 'Quá giờ bắt đầu 15 phút, Lễ tân chưa bấm Welcome · hỏi Lễ tân, khách không đến thì bấm "Khách không đến"', ma: b.ma }));
+    const qua = conHieuLuc(dl).filter((b) => !den.includes(b)).map((b) => ({ b, q: tienDo(dl, b.ma).quaGio })).filter((x) => x.q.length);
     if (qua.length) {
       const n = qua.reduce((s, x) => s + x.q.length, 0);
       ds.push({ muc: 'gap', tieu: n + ' việc quá giờ, team chưa bấm "Đã làm"', chi: esc(qua.map((x) => x.b.ten + ' · ' + x.q.map((v) => v.hd + ' ' + v.gio + ' (' + (TEN_TEAM[v.team] === 'Lễ tân bấm' ? 'Lễ tân' : TEN_TEAM[v.team]) + ')').join(', ')).join(' / ')), ma: qua[0].b.ma });
@@ -201,20 +237,21 @@
       (v.ma ? '<em aria-hidden="true">›</em>' : '') + '</div>';
   }
   function theBk(b, hienGoi) {
-    const td = tienDo(dl, b.ma), huy = b.tt === 'Huỷ';
+    const td = tienDo(dl, b.ma), huy = b.tt === 'Huỷ' || b.tt === KD;
     const vuot = !huy && b.ngay >= hn() ? vuotCho(dl).find((v) => v.bks.includes(b)) : null;
-    const chip = (huy ? '<span class="cg gap">Đã huỷ</span>' : '') +
+    const chip = (b.tt === KD ? '<span class="cg gap">Khách không đến</span>' : huy ? '<span class="cg gap">Đã huỷ</span>' : '') +
       (vuot ? '<span class="cg gap">Vượt chỗ ' + vuot.da + '/' + vuot.g.toiDa + '</span>' : '') +
       (!huy && td.quaGio.length ? '<span class="cg gap">' + td.quaGio.length + ' việc quá giờ</span>' : '') +
       (!huy && b.ngay <= hn() && td.tong ? '<span class="cg ok">Team làm ' + td.xong + '/' + td.tong + '</span>' : '') +
-      (chuaThu(b) ? '<span class="cg gap">Chưa thu tiền</span>' : b.ngay >= L.congNgay(hn(), -1) ? chipTt(b) : '');
+      (chuaThu(b) ? '<span class="cg gap">Chưa thu tiền</span>' : b.ngay >= L.congNgay(hn(), -1) ? chipTt(b) : '') +
+      (!huy && (b.anUong || b.sucKhoe) ? '<span class="cg vua">Lưu ý ' + [b.anUong && 'ăn uống', b.sucKhoe && 'sức khoẻ'].filter(Boolean).join(' · ') + '</span>' : '');
     return '<button type="button" class="the gon mr-the' + (huy ? ' huy' : '') + '" data-mr-mo="' + esc(b.ma) + '"><div class="hang1">' + NaiaUI.avt(b.ten) +
       '<span class="ten">' + esc(b.ten) + '</span><span class="pax">' + (+b.pax || 1) + ' khách</span></div>' +
       '<div class="mr-phu">' + (hienGoi ? '<b>' + esc(b.bd + '–' + b.kt) + '</b> ' + esc(b.tenGoi) + ' · ' : '') + esc(b.nguon || '') + '</div>' + (chip ? '<div class="chip-gon">' + chip + '</div>' : '') + '</button>';
   }
   function dauNgay(ngay, ds) {
     const d = tuIso(ngay), con = Math.round((d - tuIso(hn())) / 86400000);
-    const khach = ds.filter((b) => b.tt !== 'Huỷ').reduce((s, b) => s + (+b.pax || 1), 0);
+    const khach = ds.filter((b) => b.tt !== 'Huỷ' && b.tt !== KD).reduce((s, b) => s + (+b.pax || 1), 0);
     return '<div class="dau-ngay"><div class="lich-nho"><b>' + d.getDate() + '</b><span>' + THU[d.getDay()] + '</span></div><div><div class="ten-ngay-dai">' + ngayDayDu(ngay) + '</div>' +
       '<div class="phu"><span class="dem-nguoc">' + (con === 1 ? 'Ngày mai' : con > 1 ? 'Còn ' + con + ' ngày' : con === -1 ? 'Hôm qua' : -con + ' ngày trước') + '</span> · ' +
       ds.length + ' booking · ' + khach + ' khách</div></div></div>';
@@ -233,11 +270,11 @@
     const toi = bks.filter((b) => b.ngay > h).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.bd.localeCompare(b.bd) || a.ten.localeCompare(b.ten));
     const qua = bks.filter((b) => b.ngay < h && b.ngay >= L.congNgay(h, -7)).sort((a, b) => b.ngay.localeCompare(a.ngay));
     const tuan = toi.filter((b) => b.tt !== 'Huỷ' && b.ngay <= L.congNgay(h, 7));
-    const viecHn = homNay.filter((b) => b.tt !== 'Huỷ').reduce((t, b) => { const x = tienDo(dl, b.ma); t.x += x.xong; t.n += x.tong; return t; }, { x: 0, n: 0 });
+    const viecHn = homNay.filter((b) => b.tt !== 'Huỷ' && b.tt !== KD).reduce((t, b) => { const x = tienDo(dl, b.ma); t.x += x.xong; t.n += x.tong; return t; }, { x: 0, n: 0 });
     let html = loi ? '<p class="bao bao-loi">' + esc(loi) + ' Đang hiện bản tải trước.</p>' : '';
     if (cxl.length) html += '<section class="can-xu-ly"><h2>Cần xử lý <span>' + cxl.length + '</span></h2>' + cxl.map(dongCxl).join('') + '</section>';
-    html += '<p class="tong-gon"><b>' + homNay.filter((b) => b.tt !== 'Huỷ').length + '</b> booking hôm nay · <b>' +
-      homNay.filter((b) => b.tt !== 'Huỷ').reduce((s, b) => s + (+b.pax || 1), 0) + '</b> khách · <b>' + tuan.length + '</b> booking 7 ngày tới</p>';
+    html += '<p class="tong-gon"><b>' + conHieuLuc({ booking: homNay }).length + '</b> booking hôm nay · <b>' +
+      conHieuLuc({ booking: homNay }).reduce((s, b) => s + (+b.pax || 1), 0) + '</b> khách · <b>' + tuan.length + '</b> booking 7 ngày tới</p>';
     html += '<div class="dau-nhom"><h2 class="nhom">Hôm nay</h2>' + (viecHn.n ? '<span class="dp-dem">' + NaiaUI.vong(viecHn.x, viecHn.n, 22) + viecHn.x + '/' + viecHn.n + ' việc xong</span>' : '') + '</div>';
     if (!homNay.length) html += '<p class="trong">Hôm nay không có booking Mini-retreat.</p>';
     const theoGoi = {};
@@ -292,21 +329,24 @@
   function moChiTiet(ma) {
     const b = (dl.booking || []).find((x) => x.ma === ma);
     if (!b) return;
-    const viec = viecCua(dl, ma), td = L.tienDo(viec), huy = b.tt === 'Huỷ';
+    const viec = viecCua(dl, ma), td = L.tienDo(viec), huy = b.tt === 'Huỷ', kd = b.tt === KD;
     const bls = L.blTheoViec((dl.binhLuan || []).filter((x) => x.ma === ma));
+    const sk = [['Ăn uống (Bếp)', b.anUong], ['Sức khoẻ (Spa, Yoga)', b.sucKhoe]].filter((r) => r[1]);
     const rm = [['Remark Spa', b.rmSpa], ['Remark Bếp', b.rmBep], ['Remark Lễ tân', b.rmLt], ['Ghi chú', b.ghiChu]].filter((r) => r[1]);
     // Bình luận mới của booking này = đã xem.
     const lon = (dl.binhLuan || []).filter((x) => x.ma === ma).map((x) => x.id).sort().pop();
     if (lon && lon > mocBl()) localStorage.setItem(KHOA_BL_XEM, lon);
     const h = hop('hop-mr-ct', '<form method="dialog"><div class="sheet-dau"><b>' + esc(b.ten) + '</b><button class="sheet-xong" type="submit">Xong</button></div>' +
-      '<div class="chip-gon">' + (huy ? '<span class="cg gap">Đã huỷ</span>' : td.tong ? '<span class="cg ok">Team làm ' + td.xong + '/' + td.tong + '</span>' : '') +
+      '<div class="chip-gon">' + (huy ? '<span class="cg gap">Đã huỷ</span>' : kd ? '<span class="cg gap">Khách không đến</span>' : td.tong ? '<span class="cg ok">Team làm ' + td.xong + '/' + td.tong + '</span>' : '') +
       (chuaThu(b) ? '<span class="cg gap">Chưa thu tiền</span>' : chipTt(b)) +
       '<span class="cg">' + esc(b.nguon) + '</span><span class="cg">' + (+b.pax || 1) + ' khách</span><span class="cg">' + esc(b.ma) + '</span></div>' +
-      (!huy && (b.thanhToan === TRA_SAU || b.thanhToan === DA_THU) ? '<div class="mr-thu-dong"><span>' + (b.thanhToan === DA_THU ? 'Đã thu tại Naia' + (b.ghiThu ? ' · ' + esc(b.ghiThu) : '') : 'Khách trả khi đến, chưa thu') + '</span>' +
+      (kd ? '<div class="mr-thu-dong"><span>Lễ tân đã báo khách không đến, các việc còn lại đã dừng.</span><button type="button" class="mr-ghi-mon" data-mr-kd="0">Khách đã đến</button></div>'
+        : !huy && toiGio(b) && b.ngay >= L.congNgay(hn(), -1) ? '<div class="mr-thu-dong"><span>Khách không đến?</span><button type="button" class="mr-ghi-mon mr-nut-thu" data-mr-kd="1">Khách không đến</button></div>' : '') +
+      (!huy && !kd && (b.thanhToan === TRA_SAU || b.thanhToan === DA_THU) ? '<div class="mr-thu-dong"><span>' + (b.thanhToan === DA_THU ? 'Đã thu tại Naia' + (b.ghiThu ? ' · ' + esc(b.ghiThu) : '') : 'Khách trả khi đến, chưa thu') + '</span>' +
         '<button type="button" class="mr-ghi-mon" data-mr-thu="' + (b.thanhToan === DA_THU ? '0' : '1') + '">' + (b.thanhToan === DA_THU ? 'Bỏ đã thu' : 'Đã thu') + '</button></div>' : '') +
       '<p class="mr-ghi" style="margin:10px 0 0"><b class="mr-dam">' + esc(ngayDayDu(b.ngay) + ' · ' + b.bd + '–' + b.kt) + '</b><br>' + esc(b.nhom + ' · ' + b.tenGoi) + '</p>' +
       '<ul class="mr-dv">' + viec.map((x) => {
-        const tt = x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>'
+        const tt = x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : x.tt === KD ? '<span class="x cho">Không đến</span>'
           : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
         const mon = [x.an, x.uong, x.lieuTrinh, x.dau].filter(Boolean).join(' · ');
         const bl = bls[x.id] || [];
@@ -315,6 +355,7 @@
           '<span class="mr-cot">' + tt + (huy ? '' : '<button type="button" class="nut-bl-tron mr-bl-nut" data-mr-bl="' + esc(x.id) + '" aria-label="Bình luận cho ' + esc(x.hd) + '">' +
           '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg></button>') + '</span></li>';
       }).join('') + '</ul>' +
+      sk.map((r) => '<p class="mr-sk"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       rm.map((r) => '<p class="mr-rm"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       '<p class="mr-ghi">Nhập bởi ' + esc(b.nguoi || '?') + (b.luc ? ' · ' + esc(b.luc) : '') + '</p>' +
       (huy ? '' : '<div class="hang-nut"><button type="button" class="nut-chinh" data-mr-huy>Huỷ booking</button><button type="button" class="nut-phu" data-mr-sua>Sửa booking</button></div>') +
@@ -328,6 +369,17 @@
         b.tt = 'Huỷ'; viec.forEach((x) => { x.tt = 'Huỷ'; });
         h.close(); veLai();
       } catch (e) { NaiaHoi.bao(e.message); }
+    });
+    h.querySelector('[data-mr-kd]')?.addEventListener('click', async (e) => {
+      const khongDen = e.currentTarget.dataset.mrKd === '1';
+      if (khongDen && !(await NaiaHoi.hoi(b.ten + ' không đến? Các việc chưa làm sẽ dừng và Bếp / Spa nhận thông báo.', { nut: 'Khách không đến', huy: 'Không', nguy: true }))) return;
+      try {
+        const kq = await goi({ action: 'miniKhongDen', ma: b.ma, khongDen, nguoi: localStorage.getItem('naia_ten') || 'Quản lý' });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+        Object.assign(b, kq.booking);
+        (kq.viec || []).forEach((v) => { const x = (dl.viec || []).find((d) => d.id === v.id); if (x) Object.assign(x, v); });
+        moChiTiet(ma); veLai();
+      } catch (er) { NaiaHoi.bao(er.message); }
     });
     h.querySelector('[data-mr-thu]')?.addEventListener('click', async (e) => {
       const thu = e.currentTarget.dataset.mrThu === '1';
@@ -360,7 +412,8 @@
   function moBk(b) {
     if (!dl) return;
     dangSua = b || null;
-    const v = b || { ngay: L.congNgay(hn(), 1), pax: 1, nguon: 'Website', ten: '', rmSpa: '', rmBep: '', rmLt: '', ghiChu: '', goi: '', thanhToan: '' };
+    const v = b || { ngay: L.congNgay(hn(), 1), pax: 1, nguon: 'Website', ten: '', rmSpa: '', rmBep: '', rmLt: '', ghiChu: '', goi: '', thanhToan: '', anUong: '', sucKhoe: '' };
+    const goiY = (id, ds) => '<div class="mr-goi-y" data-cho="' + id + '">' + ds.map((t) => '<button type="button" data-them="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
     const dsTt = v.thanhToan === DA_THU ? [TRA_TRUOC, TRA_SAU, DA_THU] : [TRA_TRUOC, TRA_SAU];
     const h = hop('hop-mr-bk', '<form id="f-mr-bk" novalidate><h3>' + (b ? 'Sửa booking ' + esc(b.ma) : 'Thêm booking Mini-retreat') + '</h3>' +
       '<label class="truong">Tên khách<input id="mr-ten" autocomplete="off" value="' + esc(v.ten) + '" required></label>' +
@@ -372,8 +425,12 @@
       NGUON.map((n) => '<button type="button" role="radio" aria-checked="' + (n === v.nguon) + '" data-nguon="' + n + '" class="' + (n === v.nguon ? 'chon' : '') + '">' + n + '</button>').join('') + '</div>' +
       '<div class="truong" id="mr-nhan-tt">Thanh toán</div><div class="phan-doan" id="mr-tt" role="radiogroup" aria-labelledby="mr-nhan-tt">' +
       dsTt.map((n) => '<button type="button" role="radio" aria-checked="' + (n === v.thanhToan) + '" data-tt="' + n + '" class="' + (n === v.thanhToan ? 'chon' : '') + '">' + (n === DA_THU ? 'Đã thu' : n) + '</button>').join('') + '</div>' +
-      '<label class="truong">Remark Spa<input id="mr-rm-spa" value="' + esc(v.rmSpa) + '" placeholder="VD: lực nhẹ, đang mang bầu…"></label>' +
-      '<label class="truong">Remark Bếp<input id="mr-rm-bep" value="' + esc(v.rmBep) + '" placeholder="VD: ăn chay, dị ứng đậu phộng…"></label>' +
+      '<label class="truong">Ăn uống · Bếp thấy<input id="mr-an-uong" value="' + esc(v.anUong || '') + '" placeholder="VD: ăn chay, dị ứng đậu phộng…" autocomplete="off"></label>' +
+      goiY('mr-an-uong', ['Ăn chay', 'Thuần chay', 'Không gluten', 'Dị ứng hải sản', 'Dị ứng đậu phộng', 'Không sữa']) +
+      '<label class="truong">Sức khoẻ · Spa, Yoga thấy<input id="mr-suc-khoe" value="' + esc(v.sucKhoe || '') + '" placeholder="VD: mang thai, đau lưng…" autocomplete="off"></label>' +
+      goiY('mr-suc-khoe', ['Mang thai', 'Đau lưng', 'Chấn thương', 'Huyết áp cao', 'Dị ứng tinh dầu', 'Mới phẫu thuật']) +
+      '<label class="truong">Remark Spa<input id="mr-rm-spa" value="' + esc(v.rmSpa) + '" placeholder="VD: lực nhẹ, thích dầu không mùi…"></label>' +
+      '<label class="truong">Remark Bếp<input id="mr-rm-bep" value="' + esc(v.rmBep) + '" placeholder="VD: thêm trà gừng sau bữa…"></label>' +
       '<label class="truong">Remark Lễ tân<input id="mr-rm-lt" value="' + esc(v.rmLt) + '" placeholder="VD: đến sớm 15 phút…"></label>' +
       '<label class="truong">Ghi chú<textarea id="mr-ghi" rows="2">' + esc(v.ghiChu) + '</textarea></label>' +
       '<p class="loi-hop" id="mr-loi" role="alert"></p>' +
@@ -406,6 +463,11 @@
       nguon = n.dataset.nguon;
       h.querySelectorAll('[data-nguon]').forEach((x) => { x.classList.toggle('chon', x === n); x.setAttribute('aria-checked', x === n); });
     });
+    h.querySelectorAll('.mr-goi-y').forEach((k) => k.addEventListener('click', (e) => {
+      const n = e.target.closest('[data-them]'); if (!n) return;
+      const o = $('#' + k.dataset.cho, h), cu = o.value.trim();
+      if (!cu.toLowerCase().includes(n.dataset.them.toLowerCase())) o.value = cu ? cu + ', ' + n.dataset.them : n.dataset.them;
+    }));
     $('#mr-tt', h).addEventListener('click', (e) => {
       const n = e.target.closest('[data-tt]'); if (!n) return;
       thanhToan = n.dataset.tt;
@@ -416,6 +478,7 @@
       e.preventDefault();
       const loiO = $('#mr-loi', h);
       const bk = { ma: b ? b.ma : '', ten: $('#mr-ten', h).value.trim(), ngay: $('#mr-ngay', h).value, pax: parseInt($('#mr-pax', h).value, 10) || 0, goi: goiChon, nguon, thanhToan,
+        anUong: $('#mr-an-uong', h).value.trim(), sucKhoe: $('#mr-suc-khoe', h).value.trim(),
         rmSpa: $('#mr-rm-spa', h).value.trim(), rmBep: $('#mr-rm-bep', h).value.trim(), rmLt: $('#mr-rm-lt', h).value.trim(), ghiChu: $('#mr-ghi', h).value.trim() };
       if (!bk.ten) { loiO.textContent = 'Ghi tên khách.'; $('#mr-ten', h).focus(); return; }
       if (!bk.ngay) { loiO.textContent = 'Chọn ngày.'; return; }
@@ -450,25 +513,30 @@
   // ---------- App Vận hành ----------
   // Đổi dữ liệu Mini-retreat thành dòng giống "Lịch thực tế" của Retreat để van_hanh.js vẽ chung dòng thời gian.
   // Thêm 1 dòng team 'khach' / booking chứa Remark theo team (để nhãn đỏ dị ứng, khung Remark chạy như Retreat).
+  // 1 việc Mini → 1 dòng giống Lịch thực tế. Việc "Không đến" hiện như việc huỷ (tt 'Huỷ' + khongDen) để van_hanh.js gom vào phần đã xong.
+  // dau = việc đầu tiên của booking: mang dòng thanh toán + thông tin booking cho nút Khách không đến / Số khách (chỉ Lễ tân).
+  function dongViec(x, b, dau) {
+    return Object.assign({}, x, { phong: 'Mini-retreat', ghiChu: '', thayDoi: '', suaLuc: '', suaBoi: '', mini: true, nhom: b ? b.nhom : '', khung: b ? b.bd + '–' + b.kt : '',
+      tt: x.tt === KD ? 'Huỷ' : x.tt, khongDen: x.tt === KD,
+      ttoan: dau ? { ma: b.ma, tt: b.thanhToan || '', ghi: b.ghiThu || '' } : null,
+      mrBk: dau ? { ma: b.ma, ten: b.ten, ngay: b.ngay, bd: b.bd, pax: +b.pax || 1, kd: b.tt === KD } : null });
+  }
   function dongVh(d) {
     if (!d || !d.booking) return [];
     const bk = {}; d.booking.forEach((b) => { bk[b.ma] = b; });
     const dong = [];
     d.booking.forEach((b) => {
-      const tt = [b.rmSpa && 'Remark Spa: ' + b.rmSpa, b.rmBep && 'Remark Bếp: ' + b.rmBep, b.rmLt && 'Remark Lễ tân: ' + b.rmLt, b.ghiChu && 'Ghi chú: ' + b.ghiChu].filter(Boolean).join('\n');
+      // "Ăn uống:" → Bếp, "Sức khoẻ:" → Spa + lớp Yoga (NaiaLich.luuYTeam / canhBaoKhach), Lễ tân thấy hết.
+      const tt = [b.anUong && 'Ăn uống: ' + b.anUong, b.sucKhoe && 'Sức khoẻ: ' + b.sucKhoe, b.rmSpa && 'Remark Spa: ' + b.rmSpa, b.rmBep && 'Remark Bếp: ' + b.rmBep, b.rmLt && 'Remark Lễ tân: ' + b.rmLt, b.ghiChu && 'Ghi chú: ' + b.ghiChu].filter(Boolean).join('\n');
       dong.push({ id: b.ma + '-k', ma: b.ma, khach: b.ten, pax: b.pax, phong: 'Mini-retreat', ngay: b.ngay, gio: '', hd: 'Thông tin khách', team: 'khach', tt: '', ghiChu: tt, mini: true });
     });
-    // Dòng thanh toán (chỉ Lễ tân thấy) gắn vào việc đầu tiên của booking, ưu tiên việc của Lễ tân (Welcome).
+    // (xem dongViec) Dòng thanh toán (chỉ Lễ tân thấy) gắn vào việc đầu tiên của booking, ưu tiên việc của Lễ tân (Welcome).
     const dau = {};
-    (d.viec || []).filter((x) => x.tt !== 'Huỷ').slice().sort((a, b) => (a.gio || '').localeCompare(b.gio || '')).forEach((x) => {
+    (d.viec || []).filter((x) => x.tt !== 'Huỷ' || (bk[x.ma] && bk[x.ma].tt === KD)).slice().sort((a, b) => (a.gio || '').localeCompare(b.gio || '')).forEach((x) => {
       const c = dau[x.ma];
       if (!c || (c.team !== 'le_tan' && x.team === 'le_tan')) dau[x.ma] = x;
     });
-    (d.viec || []).forEach((x) => {
-      const b = bk[x.ma];
-      dong.push(Object.assign({}, x, { phong: 'Mini-retreat', ghiChu: '', thayDoi: '', suaLuc: '', suaBoi: '', mini: true, nhom: b ? b.nhom : '', khung: b ? b.bd + '–' + b.kt : '',
-        ttoan: b && dau[x.ma] === x ? { ma: b.ma, tt: b.thanhToan || '', ghi: b.ghiThu || '' } : null }));
-    });
+    (d.viec || []).forEach((x) => { const b = bk[x.ma]; dong.push(dongViec(x, b, b && dau[x.ma] === x)); });
     return dong;
   }
   async function taiVh(khoaPin) {
@@ -484,6 +552,60 @@
     if (t.tt === DA_THU) return '<button type="button" class="mr-tt ok" data-mr-thu-bo="' + esc(t.ma) + '" aria-label="Đã thu tiền. Bấm để bỏ">Đã thu tiền' + (t.ghi ? ' · ' + esc(t.ghi.replace(/^\d{2}\/\d{2}\/\d{4} /, '')) : '') + '</button>';
     if (t.tt === TRA_SAU) return '<div class="mr-tt can-thu">Thu tiền khi khách đến</div><button type="button" class="mr-ghi-mon mr-nut-thu" data-mr-thu="' + esc(t.ma) + '">Đã thu</button>';
     return '<div class="mr-tt chua">Chưa ghi thanh toán · hỏi Quản lý</div>';
+  }
+  // Nút của Lễ tân trên việc đầu tiên: Khách không đến (từ giờ bắt đầu) / Khách đã đến, Số khách.
+  function htmlBkVh(m) {
+    if (!m) return '';
+    if (m.kd) return '<div class="mr-tt can-thu">Khách không đến</div><div class="mr-hang-nut"><button type="button" class="mr-ghi-mon" data-mr-kd-vh="' + esc(m.ma) + '" data-kd="0">Khách đã đến</button></div>';
+    return '<div class="mr-hang-nut">' + (toiGio(m) ? '<button type="button" class="mr-ghi-mon mr-nut-thu" data-mr-kd-vh="' + esc(m.ma) + '" data-kd="1">Khách không đến</button>' : '') +
+      '<button type="button" class="mr-ghi-mon" data-mr-pax="' + esc(m.ma) + '" aria-label="Sửa số khách, đang ' + m.pax + '">' + m.pax + ' khách · Sửa</button></div>';
+  }
+  // Thay các dòng Mini của 1 booking trong dữ liệu app Vận hành bằng kết quả mới (booking + viec từ Apps Script).
+  function thayVh(dong, kq) {
+    const ma = kq.booking.ma, cu = dong.filter((d) => d.mini && d.ma === ma && d.team !== 'khach');
+    const moi = dongVh({ booking: [kq.booking], viec: kq.viec || [] }).filter((d) => d.team !== 'khach');
+    return dong.filter((d) => !cu.includes(d)).concat(moi);
+  }
+  async function khongDenVh(m, khongDen, khoaPin, nguoi, xong) {
+    if (khongDen && !(await NaiaHoi.hoi(m.ten + ' không đến? Các việc chưa làm sẽ dừng, Bếp / Spa nhận thông báo.', { nut: 'Khách không đến', huy: 'Không', nguy: true }))) return;
+    try {
+      const kq = await goi({ action: 'miniKhongDen', ma: m.ma, khongDen, nguoi, khoaPin });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+      xong(kq);
+    } catch (e) { NaiaHoi.bao('Lỗi: ' + e.message); }
+  }
+  async function paxVh(m, khoaPin, xong) {
+    const t = await NaiaHoi.nhap('Số khách của ' + m.ten + ' (đang ' + m.pax + ')', String(m.pax), { inputmode: 'numeric', nut: 'Lưu' });
+    if (t == null || !String(t).trim()) return;
+    const pax = parseInt(t, 10);
+    if (!(pax >= 1 && pax <= 99)) return NaiaHoi.bao('Số khách từ 1 đến 99.');
+    if (pax === m.pax) return;
+    try {
+      const kq = await goi({ action: 'miniSuaKhach', ma: m.ma, pax, khoaPin });
+      if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+      xong(kq);
+    } catch (e) { NaiaHoi.bao('Lỗi: ' + e.message); }
+  }
+  // Hộp sửa giờ 1 việc (khách đến muộn). xong(viec) khi lưu.
+  function moSuaGio(x, khoaPin, xong) {
+    const h = hop('hop-mr-gio', '<form id="f-mr-gio"><h3>Sửa giờ: ' + esc(x.hd) + '</h3><p class="chu-mo" style="margin:0 0 10px">' + esc(x.khach + ' · ' + ngayNgan(x.ngay)) + '. Team ' + esc(L.thongTinTeam(x.team === 'yoga' ? 'le_tan' : x.team).ten) + ' nhận thông báo giờ mới.</p>' +
+      '<div class="hai-cot"><label class="truong">Bắt đầu<input id="mr-gio" type="time" value="' + esc(x.gio) + '" required></label>' +
+      '<label class="truong">Kết thúc<input id="mr-den" type="time" value="' + esc(x.den || '') + '"></label></div>' +
+      '<p class="loi-hop" id="mr-gio-loi" role="alert"></p><div class="hang-nut"><button type="button" class="nut-chinh" data-mr-dong>Đóng</button><button type="submit" class="nut-phu" id="mr-gio-luu">Lưu giờ</button></div></form>');
+    $('[data-mr-dong]', h).addEventListener('click', () => h.close());
+    $('#f-mr-gio', h).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const gio = $('#mr-gio', h).value, den = $('#mr-den', h).value, loiO = $('#mr-gio-loi', h);
+      if (!gio) { loiO.textContent = 'Chọn giờ bắt đầu.'; return; }
+      if (den && den <= gio) { loiO.textContent = 'Giờ kết thúc phải sau giờ bắt đầu.'; return; }
+      const nut = $('#mr-gio-luu', h); nut.disabled = true; nut.textContent = 'Đang lưu…';
+      try {
+        const kq = await goi({ action: 'miniSuaViec', id: x.id, gio, den, khoaPin });
+        if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
+        h.close(); xong(kq.viec);
+      } catch (er) { loiO.textContent = er.message; nut.disabled = false; nut.textContent = 'Lưu giờ'; }
+    });
+    h.showModal();
   }
   // Lễ tân bấm Đã thu / bỏ. xong(booking) để cập nhật dữ liệu.
   async function thuVh(ma, thu, khoaPin, nguoi, xong) {
@@ -535,6 +657,6 @@
   window.NaiaMini = {
     baoCao,
     goi, taiQl, htmlQl, htmlGoi, ganQl, moBk, soCanXuLy, coDuLieu: () => !!dl, dangTai: () => dangTai,
-    taiVh, dongVh, moSuaViec, htmlThuVh, thuVh,
+    taiVh, dongVh, moSuaViec, htmlThuVh, thuVh, htmlBkVh, khongDenVh, paxVh, thayVh, moSuaGio,
   };
 })();

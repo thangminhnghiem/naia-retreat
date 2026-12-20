@@ -632,8 +632,10 @@
     if (thangBC > hn.slice(0, 7)) h += '<p class="bc-ghi sau">Tháng sau: theo booking đã có tới hôm nay, còn có thể tăng.</p>';
     else if (thangBC === hn.slice(0, 7)) h += '<p class="bc-ghi">Tính tới hôm nay ' + ngayNgan(hn) + ', gồm cả booking sắp tới trong tháng.</p>';
     const so = (ym) => {
-      const ds = bks.filter((b) => b.ngay.slice(0, 7) === ym), co = ds.filter((b) => b.tt !== 'Huỷ');
-      return { ds, co, booking: co.length, khach: co.reduce((a, b) => a + (+b.pax || 1), 0), huy: ds.length - co.length };
+      // Khách không đến (20/12) đếm riêng, không tính vào khách thực tế.
+      const ds = bks.filter((b) => b.ngay.slice(0, 7) === ym), co = ds.filter((b) => b.tt !== 'Huỷ' && b.tt !== 'Không đến');
+      const kd = ds.filter((b) => b.tt === 'Không đến').length;
+      return { ds, co, booking: co.length, khach: co.reduce((a, b) => a + (+b.pax || 1), 0), huy: ds.length - co.length - kd, kd };
     };
     const s = so(thangBC), tr = so(thTr);
     // Khung đầy: gói + ngày đạt số khách tối đa
@@ -648,7 +650,7 @@
       '<div class="bc-o-dong"><b class="bc-so">' + so2 + '</b>' + (them || '') + '</div>' + (phu || '') + '</div>';
     h += '<div class="bc-luoi">' +
       o('Khách', s.khach, soDoi(s.khach, tr.khach, soTr)) +
-      o('Booking huỷ', s.huy, soDoi(s.huy, tr.huy, soTr, true)) +
+      o('Huỷ · không đến', s.huy + s.kd, '<span class="bc-doi">' + s.huy + ' huỷ · ' + s.kd + ' không đến</span>') +
       o('Khung hết chỗ', day, '<span class="bc-doi">gói · ngày đủ khách</span>') +
       o('Team làm xong', tk.tong ? phanTram(tk.xong / tk.tong) : '–', '<span class="bc-doi">' + tk.xong + '/' + tk.tong + ' việc tới hôm nay</span>', tk.tong ? vongBC(tk.xong / tk.tong, '') : '') +
       '</div>';

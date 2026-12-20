@@ -1386,3 +1386,12 @@ button.mr-tt:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2p
 .mr-thu-dong { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14.5px; }
 .mr-thu-dong > span { min-width: 0; overflow-wrap: anywhere; }
 .mr-thu-dong .mr-ghi-mon { margin-top: 0; flex: none; }
+/* Nút Lễ tân trên thẻ việc Mini: nằm chung 1 dòng, tự xuống dòng khi hẹp */
+.mr-hang-nut { display: contents; }
+.viec .mr-ghi-mon { margin-right: 6px; }
+/* Ăn uống / Sức khoẻ Mini-retreat (20/12) */
+.mr-goi-y { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+.mr-goi-y button { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--vien); background: var(--the); color: var(--chu); font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; }
+.mr-goi-y button:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+.mr-sk { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gap) 9%, var(--the)); color: var(--chu); font-size: 15px; }
+.mr-sk b { color: var(--gap); }
