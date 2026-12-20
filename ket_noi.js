@@ -604,7 +604,7 @@
   // Việc phải bấm "Đã làm" (không tính thông tin khách, lịch riêng của khách, việc đã huỷ).
   // Lớp yoga (giáo viên riêng dạy) do Lễ tân bấm "Đã làm" (07/12).
   function canDanhDau(x) {
-    if (!x || x.team === 'khach' || x.tt === 'Huỷ') return false;
+    if (!x || x.team === 'khach' || x.tt === 'Huỷ' || x.tt === 'Không đến') return false;   // 'Không đến': Mini-retreat (20/12)
     const t = TEAM.find((t) => t.id === x.team);
     return !(t && t.chung);
   }
@@ -812,7 +812,7 @@
       let o_ = null;
       if (o.nhap) {
         o_ = document.createElement('input'); o_.className = 'hoi-o'; o_.value = o.macDinh || '';
-        o_.setAttribute('aria-label', chu); o_.autocomplete = o.autocomplete || 'off'; o_.enterKeyHint = 'done';
+        o_.setAttribute('aria-label', chu); o_.autocomplete = o.autocomplete || 'off'; o_.enterKeyHint = 'done'; if (o.inputmode) o_.inputMode = o.inputmode;
         f.append(o_);
       }
       const hang = document.createElement('div'); hang.className = 'hang-nut';

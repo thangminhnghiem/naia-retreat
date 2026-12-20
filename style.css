@@ -1386,3 +1386,6 @@ button.mr-tt:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2p
 .mr-thu-dong { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14.5px; }
 .mr-thu-dong > span { min-width: 0; overflow-wrap: anywhere; }
 .mr-thu-dong .mr-ghi-mon { margin-top: 0; flex: none; }
+/* Nút Lễ tân trên thẻ việc Mini: nằm chung 1 dòng, tự xuống dòng khi hẹp */
+.mr-hang-nut { display: contents; }
+.viec .mr-ghi-mon { margin-right: 6px; }
