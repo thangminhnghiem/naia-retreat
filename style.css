@@ -1441,3 +1441,6 @@ button.mr-tt:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2p
 .kp-goc small { display: block; color: var(--mo); font-size: 12.5px; font-weight: 600; margin-bottom: 3px; white-space: normal; }
 .kp-goc.vang { background: color-mix(in srgb, #d99a20 14%, transparent); }
 .kp-ls p { margin: 0; padding: 6px 0; border-bottom: .5px solid var(--vien); font-size: 14px; }
+
+/* Thêm của chế độ Hương (21/12): số đỏ cạnh Nhân sự / Bình luận */
+.dong-them .so-dong { display: inline-block; margin-left: 8px; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #d70015; color: #fff; font: 700 12px/18px -apple-system, system-ui, sans-serif; font-style: normal; text-align: center; font-variant-numeric: tabular-nums; vertical-align: 1px; }
