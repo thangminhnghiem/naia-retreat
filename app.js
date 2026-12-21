@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec|bl|mini-goi)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|chu-viec|viec|bl|mini-goi)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -1001,7 +1001,7 @@
     nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
       : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
       : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? segBc() + (bcMini() ? veBaoCaoMini() : veBaoCao())
-      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
+      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : man === 'chu-viec' ? window.NaiaViec.manKpi() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
     nd.querySelectorAll('[data-xem-mini]').forEach((b) => b.onclick = () => {
@@ -1012,6 +1012,7 @@
     });
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
+    nd.querySelectorAll('[data-kp-di]').forEach((b) => b.onclick = () => { man = 'chu-viec'; ve(); window.scrollTo(0, 0); });
     soViec(); soBlNav();
     const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
@@ -1073,7 +1074,7 @@
   // ---------- Chế độ Owner (PIN Owner) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
   // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
-  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-ns', 'chu-bl', 'bao-cao'];
+  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-ns', 'chu-bl', 'chu-viec', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'moi';   // lọc bình luận: moi (chưa xem) | tat-ca | spa | bep | le_tan
   // "Chưa xem": bình luận (không phải của Owner) mới hơn mốc đã xem, lưu trên máy. Mở tab Bình luận = đã xem.
@@ -1300,6 +1301,8 @@
     if (man === 'viec' && !cheDoChu()) window.NaiaViec.daXem();
     const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem();
     el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
+    const ek = $('#so-kpi');   // tab Việc của Hương: việc chờ xác nhận / chờ duyệt / xin dời hạn / quá hạn
+    if (ek) { const n = cheDoChu() ? window.NaiaViec.soKpi() : 0; ek.hidden = !n; ek.textContent = n > 9 ? '9+' : n; }
   }
   window.addEventListener('naia-viec', soViec);
 
