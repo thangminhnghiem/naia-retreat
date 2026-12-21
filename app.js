@@ -12,7 +12,7 @@
 
   let duLieu = null;          // { capNhat, dong: [...] }
   // Mở từ trang Lịch theo ngày: ./?man=lich | them | dua-don
-  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|viec|bl|mini-goi)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
+  let man = (/[?&]man=(lich|them|dua-don|chu|chu-rt|chu-ns|chu-bl|chu-viec|chu-them|viec|bl|mini-goi)(?![\w-])/.exec(location.search) || [0, 'sap-toi'])[1];
   if (/[?&]man=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]man=[\w-]+/, '').replace(/^&/, '?'));
   let ngayChon = homNay();   // ngày đang chọn trong Lịch tháng
   let thangChon = ngayChon.slice(0, 7);
@@ -992,7 +992,7 @@
     $('#doi-che-do').hidden = !laChu();
     $('#doi-che-do').querySelectorAll('button').forEach((b) => b.classList.toggle('chon', (b.dataset.cheDo === 'chu') === chuMode));
     $('#nav-ql').hidden = chuMode; $('#nav-chu').hidden = !chuMode;
-    const tab = chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'mini-goi' ? 'them' : man;
+    const tab = chuMode && (man === 'chu-ns' || man === 'chu-bl') ? 'chu-them' : chuMode && man !== 'phong' ? man : man === 'phong' ? 'lich' : man === 'bao-cao' || man === 'dua-don' || man === 'mini-goi' ? 'them' : man;
     const mini = !!window.NaiaMini && (chuMode ? man === 'chu' : man === 'sap-toi') && xemMini();
     $('#nut-them-mr').hidden = !(mini && NaiaMini.coDuLieu());
     document.querySelectorAll('.thanh-duoi button').forEach((b) => b.classList.toggle('dang-chon', b.dataset.man === tab));
@@ -1000,8 +1000,8 @@
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
       : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'bao-cao' ? segBc() + (bcMini() ? veBaoCaoMini() : veBaoCao())
-      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : veTim();
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'chu-them' ? veThemChu() : man === 'bao-cao' ? segBc() + (bcMini() ? veBaoCaoMini() : veBaoCao())
+      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : man === 'chu-viec' ? window.NaiaViec.manKpi() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
     nd.querySelectorAll('[data-xem-mini]').forEach((b) => b.onclick = () => {
@@ -1012,8 +1012,10 @@
     });
     if (window.NaiaViec && nd.querySelector('[data-viec]')) window.NaiaViec.gan(nd, ve);
     nd.querySelectorAll('[data-vc-di]').forEach((b) => b.onclick = () => { man = 'viec'; ve(); window.scrollTo(0, 0); });
+    nd.querySelectorAll('[data-kp-di]').forEach((b) => b.onclick = () => { man = 'chu-viec'; ve(); window.scrollTo(0, 0); });
     soViec(); soBlNav();
-    const soNs = $('#so-ns'); if (soNs) { const k = chuMode && window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; soNs.hidden = !k; soNs.textContent = k > 9 ? '9+' : k; }
+    const soThem = $('#so-chu-them');   // chế độ Hương: Nhân sự + Bình luận nằm trong Thêm (21/12) → số đỏ cộng dồn
+    if (soThem) { const k = chuMode ? soNsChu() + soBlChu() : 0; soThem.hidden = !k; soThem.textContent = k > 9 ? '9+' : k; }
     if (man === 'phong') ganPhong(nd);
     nd.querySelectorAll('[data-man-con]').forEach((b) => b.onclick = () => { man = b.dataset.manCon; ve(); });
     nd.querySelectorAll('[data-di]').forEach((b) => b.onclick = () => { man = b.dataset.di; ve(); window.scrollTo(0, 0); });
@@ -1073,7 +1075,7 @@
   // ---------- Chế độ Owner (PIN Owner) ----------
   function laChu() { return !!duLieu && duLieu.vaiTro === 'chu'; }
   // Chế độ Owner / Quản lý (chỉ máy mở bằng PIN Owner mới chọn được), nhớ trên máy.
-  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-ns', 'chu-bl', 'bao-cao'];
+  const MAN_CHU = ['chu', 'chu-rt', 'lich', 'phong', 'chu-ns', 'chu-bl', 'chu-viec', 'chu-them', 'bao-cao'];
   function cheDoChu() { return laChu() && localStorage.getItem('naia_che_do') !== 'ql'; }
   let blLoc = 'moi';   // lọc bình luận: moi (chưa xem) | tat-ca | spa | bep | le_tan
   // "Chưa xem": bình luận (không phải của Owner) mới hơn mốc đã xem, lưu trên máy. Mở tab Bình luận = đã xem.
@@ -1300,11 +1302,15 @@
     if (man === 'viec' && !cheDoChu()) window.NaiaViec.daXem();
     const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem();
     el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
+    const ek = $('#so-kpi');   // tab Việc của Hương: việc chờ xác nhận / chờ duyệt / xin dời hạn / quá hạn
+    if (ek) { const n = cheDoChu() ? window.NaiaViec.soKpi() : 0; ek.hidden = !n; ek.textContent = n > 9 ? '9+' : n; }
   }
   window.addEventListener('naia-viec', soViec);
 
   // ---------- Thêm ----------
   const ICON_THEM = { // icon kiểu SF Symbols (Framework7 Icons, MIT, qua better-icons/Iconify)
+    'chu-ns': '<path fill="currentColor" d="M38.446 29.232c4.786 0 8.686-4.263 8.686-9.45c0-5.128-3.88-9.19-8.686-9.19c-4.766 0-8.687 4.122-8.687 9.23c.02 5.167 3.921 9.41 8.687 9.41m-23.164.442c4.142 0 7.54-3.72 7.54-8.284c0-4.464-3.358-8.063-7.54-8.063c-4.142 0-7.56 3.66-7.54 8.103c.02 4.545 3.398 8.244 7.54 8.244m23.164-3.478c-2.936 0-5.45-2.815-5.45-6.374c0-3.5 2.474-6.193 5.45-6.193c2.996 0 5.449 2.654 5.449 6.152c0 3.56-2.473 6.415-5.449 6.415m-23.164.482c-2.453 0-4.544-2.352-4.544-5.248c0-2.835 2.07-5.107 4.544-5.107c2.533 0 4.564 2.232 4.564 5.067c0 2.936-2.091 5.288-4.564 5.288M4.102 48.113h15.785c-.966-.543-1.71-1.75-1.569-2.976H3.6c-.402 0-.603-.16-.603-.543c0-4.986 5.69-9.651 12.266-9.651c2.533 0 4.805.603 6.756 1.749a10.5 10.5 0 0 1 2.272-2.131c-2.594-1.71-5.71-2.594-9.028-2.594C6.837 31.967 0 38.079 0 44.775c0 2.232 1.367 3.338 4.102 3.338m21.716 0h25.256c3.337 0 4.926-1.005 4.926-3.217c0-5.268-6.656-12.89-17.554-12.89c-10.919 0-17.574 7.622-17.574 12.89c0 2.212 1.588 3.217 4.946 3.217m-.965-3.036c-.523 0-.744-.14-.744-.563c0-3.298 5.107-9.47 14.337-9.47c9.21 0 14.316 6.172 14.316 9.47c0 .422-.2.563-.724.563Z"/>',
+    'chu-bl': '<path fill="currentColor" d="M19.504 43.53a8.5 8.5 0 0 1 4.611-.288a28 28 0 0 0 3.885.273c12.462 0 22.281-8.24 22.281-17.977S40.461 7.562 28 7.562c-12.463 0-22.281 8.24-22.281 17.976c0 5.027 2.605 9.786 7.173 13.19a39 39 0 0 0 1.007.703c-.02-.013.055.037-.047-.024l.19.113l.178.131c1.822 1.342 2.692 3.139 2.814 5.098c.978-.543 1.917-1.03 2.47-1.22M2.17 25.56C2.17 13.59 13.733 3.885 28 3.885c14.265 0 25.83 9.704 25.83 21.673c0 11.971-11.565 21.676-25.83 21.676c-1.549 0-3.063-.115-4.537-.333l-.009-.002c-3.489-.832-4.966 3.048-12.917 5.06c-1.633.414-1.83.002-.579-1.325c2.264-2.396 4.446-6.302 2.178-7.972c-.07-.04-.944-.644-1.277-.888c-5.33-3.97-8.689-9.767-8.689-16.216"/>',
     'dua-don': '<path fill="currentColor" d="M3.379 49.738h2.766c1.734 0 3.093-1.336 3.093-3.07v-3.937c5.204.328 12.727.562 18.75.562c6.047 0 13.57-.234 18.774-.562v3.937c0 1.734 1.336 3.07 3.093 3.07h2.766c1.758 0 3.117-1.336 3.117-3.07V33.145c0-3.938-.797-6.165-2.976-8.977l-1.969-2.555c-.867-4.218-2.414-8.648-3.234-10.382c-1.243-2.649-3.68-4.22-6.797-4.641c-1.57-.188-6.703-.328-12.774-.328c-6.046 0-11.18.164-12.75.328c-3.117.375-5.554 1.992-6.796 4.64c-.82 1.735-2.368 6.165-3.235 10.383l-1.969 2.555C1.058 26.981.262 29.207.262 33.145v13.523c0 1.734 1.36 3.07 3.117 3.07m6.563-30.07c.562-2.578 1.687-5.93 2.46-7.29c.633-1.1 1.313-1.57 2.579-1.733c1.78-.258 5.765-.399 13.007-.399c7.266 0 11.25.094 13.032.399c1.242.187 1.921.632 2.578 1.734c.797 1.336 1.851 4.71 2.46 7.289c.212.867-.14 1.195-1.054 1.125c-3.89-.234-8.531-.492-17.016-.492c-8.46 0-13.101.258-16.992.492c-.914.07-1.242-.258-1.055-1.125m.96 17.555c-2.226 0-3.89-1.688-3.89-3.891c0-2.227 1.664-3.89 3.89-3.89s3.891 1.663 3.891 3.89c0 2.203-1.664 3.89-3.89 3.89m34.196 0c-2.227 0-3.89-1.688-3.89-3.891c0-2.227 1.663-3.89 3.89-3.89c2.203 0 3.89 1.663 3.89 3.89c0 2.203-1.687 3.89-3.89 3.89m-23.32-1.078c-1.641 0-2.79-1.172-2.79-2.813c0-1.664 1.149-2.812 2.79-2.812h12.445c1.64 0 2.789 1.148 2.789 2.812c0 1.64-1.149 2.813-2.79 2.813Z"/>',
     'itinerary': '<path fill="currentColor" d="M15.555 53.125h24.89c4.852 0 7.266-2.461 7.266-7.336V24.508c0-3.024-.328-4.336-2.203-6.258L32.57 5.102c-1.78-1.829-3.234-2.227-5.882-2.227H15.555c-4.828 0-7.266 2.484-7.266 7.36v35.554c0 4.898 2.438 7.336 7.266 7.336m.187-3.773c-2.414 0-3.68-1.29-3.68-3.633V10.305c0-2.32 1.266-3.657 3.704-3.657h10.406v13.618c0 2.953 1.5 4.406 4.406 4.406h13.36v21.047c0 2.343-1.243 3.633-3.68 3.633ZM31 21.132c-.914 0-1.29-.374-1.29-1.312V7.375l13.5 13.758Zm5.625 9.985h-17.79c-.843 0-1.452.633-1.452 1.43c0 .82.61 1.453 1.453 1.453h17.789a1.43 1.43 0 0 0 1.453-1.453c0-.797-.633-1.43-1.453-1.43m0 8.18h-17.79c-.843 0-1.452.656-1.452 1.476c0 .797.61 1.407 1.453 1.407h17.789c.82 0 1.453-.61 1.453-1.407c0-.82-.633-1.476-1.453-1.476"/>',
     'bao-cao': '<path fill="currentColor" d="M44.849 49.456h5.95c3.438 0 5.201-1.653 5.201-4.914V13.07c0-3.262-1.763-4.937-5.2-4.937h-5.951c-3.438 0-5.201 1.675-5.201 4.937v31.47c0 3.263 1.762 4.915 5.2 4.915m.595-3.328c-1.697 0-2.292-.572-2.292-2.225V13.71c0-1.675.595-2.248 2.292-2.248h4.782c1.675 0 2.27.573 2.27 2.248v30.193c0 1.653-.595 2.226-2.27 2.226Zm-20.43 3.328h5.95c3.438 0 5.224-1.653 5.224-4.914V19.506c0-3.262-1.786-4.937-5.224-4.937h-5.95c-3.438 0-5.18 1.675-5.18 4.937v25.036c0 3.261 1.742 4.914 5.18 4.914m.595-3.328c-1.675 0-2.27-.572-2.27-2.225V20.145c0-1.675.595-2.248 2.27-2.248h4.782c1.697 0 2.292.573 2.292 2.248v23.758c0 1.653-.595 2.226-2.292 2.226ZM5.2 49.457h5.95c3.439 0 5.202-1.653 5.202-4.914V25.919c0-3.262-1.763-4.937-5.202-4.937H5.2c-3.437 0-5.2 1.675-5.2 4.938v18.623c0 3.261 1.763 4.914 5.201 4.914m.595-3.328c-1.697 0-2.292-.572-2.292-2.225V26.558c0-1.675.595-2.248 2.292-2.248h4.783c1.675 0 2.27.573 2.27 2.248v17.345c0 1.653-.595 2.226-2.27 2.226Z"/>',
@@ -1314,6 +1320,22 @@
     'mini-goi': '<path fill="currentColor" d="M14.453 16.398h27.094c-.258-2.39-1.71-3.773-4.336-3.773H18.789c-2.625 0-4.078 1.383-4.336 3.773m-4.172 6.211h35.438c-.422-2.484-1.758-3.89-4.547-3.89H14.828c-2.79 0-4.125 1.406-4.547 3.89m.844 26.766h33.75c4.828 0 7.266-2.437 7.266-7.219V31.97c0-4.782-2.438-7.22-7.266-7.22h-33.75c-4.851 0-7.266 2.415-7.266 7.22v10.187c0 4.805 2.415 7.219 7.266 7.219m.07-3.773c-2.32 0-3.562-1.243-3.562-3.633V32.18c0-2.391 1.242-3.633 3.562-3.633h33.61c2.297 0 3.586 1.242 3.586 3.633v9.789c0 2.39-1.29 3.633-3.586 3.633Z"/>',
     'doi-pin': '<path fill="currentColor" d="M28 4.094c-6.54 0-12.516 4.664-12.516 14.25v5.32c-2.718.375-4.078 2.133-4.078 5.461v17.227c0 3.82 1.758 5.554 5.274 5.554h22.64c3.516 0 5.274-1.734 5.274-5.554V29.125c0-3.328-1.36-5.086-4.078-5.46v-5.321c0-9.586-5.977-14.25-12.516-14.25m-8.742 13.734c0-6.539 3.89-10.125 8.742-10.125c4.828 0 8.742 3.586 8.742 10.125v5.742H19.258Zm19.945 9.281c1.102 0 1.617.47 1.617 1.758v17.719c0 1.312-.515 1.805-1.617 1.805H16.797c-1.078 0-1.617-.493-1.617-1.805V28.867c0-1.289.539-1.758 1.617-1.758Z"/>',
   };
+  // Thêm của chế độ Hương (21/12, Thang: thanh dưới chỉ Today · Lịch · Việc · Báo cáo · Thêm).
+  function soNsChu() { return window.NaiaNhanSu ? window.NaiaNhanSu.soCho() : 0; }
+  function soBlChu() { return duLieu && man !== 'chu-bl' ? new Set(blMoi(duLieu.binhLuan || [], mocXem()).map((x) => x.idViec)).size : 0; }
+  function veThemChu() {
+    const so = (n) => n ? '<i class="so-dong">' + (n > 9 ? '9+' : n) + '</i>' : '';
+    const muc = (id, ten, phu, n) => '<button class="dong-them" data-them="' + id + '"><i class="icon-them"><svg class="ve sf" viewBox="0 0 56 56" aria-hidden="true">' + ICON_THEM[id] + '</svg></i>' +
+      '<b>' + ten + so(n) + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
+    return '<h2 class="nhom" style="margin-top:4px">Thêm</h2>' +
+      '<div class="khung-them">' +
+      muc('chu-ns', 'Nhân sự', 'Lịch làm, duyệt nghỉ phép / đổi ca, gửi thông báo', soNsChu()) +
+      muc('chu-bl', 'Bình luận', 'Bình luận của team 30 ngày, trả lời', soBlChu()) +
+      '</div>' +
+      '<div class="khung-them" style="margin-top:16px">' +
+      muc('doi-pin', 'Đổi PIN / Đăng xuất', 'Thoát để nhập PIN khác', 0) +
+      '</div>';
+  }
   function veThem() {
     const muc = (id, ten, phu) => '<button class="dong-them" data-them="' + id + '"><i class="icon-them"><svg class="ve sf" viewBox="0 0 56 56" aria-hidden="true">' + ICON_THEM[id] + '</svg></i>' +
       '<b>' + ten + '</b><span>' + phu + '</span><em aria-hidden="true">›</em></button>';
