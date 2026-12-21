@@ -89,6 +89,8 @@ function datPinChu() {
 }
 
 function doGet(e) {
+  // Widget iPhone (Widget.gs): không PIN, chỉ số đếm Cần xử lý, không tên khách.
+  if (e && e.parameter && e.parameter.widget) return traJson_(nhoTam_('widget', widgetDoc_));
   const pin = String((e && e.parameter && e.parameter.pin) || '');
   return traJson_(xuLy_(pin));
 }
