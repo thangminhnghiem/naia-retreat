@@ -117,7 +117,8 @@
 
   // ---------- đọc dữ liệu ----------
   const doi = (d) => [...(d.teams || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
-  const nguoi = (d) => (d.staff || []).filter((p) => p.active !== false).sort((a, b) => {
+  // Cộng tác viên (staff.ctv, app Lịch) chỉ nhận việc: không có trong lịch, không nhận thông báo Bảng tin.
+  const nguoi = (d) => (d.staff || []).filter((p) => p.active !== false && !p.ctv).sort((a, b) => {
     const ta = doi(d).findIndex((t) => t.id === a.teamId), tb = doi(d).findIndex((t) => t.id === b.teamId);
     return (ta < 0 ? 99 : ta) - (tb < 0 ? 99 : tb) || (a.order || 0) - (b.order || 0);
   });
