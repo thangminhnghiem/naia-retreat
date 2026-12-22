@@ -414,7 +414,7 @@
     const x = sua || null, nv = dsNguoiNhan();
     const [ng, gi] = x && x.han ? x.han.split('T') : ['', '17:00'];
     const h = hop('<h3>' + (x ? 'Sửa việc' : 'Giao việc') + '</h3><form id="kp-form">' +
-      (x ? '<p class="phu">Người làm: <b>' + esc(tenNv(x)) + '</b></p>' : '<label class="truong">Giao cho<select id="kp-ai" required>' + (nv.length ? nv.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.teamId === 'mkt' ? ' · Marketing' : p.ctv ? ' · Cộng tác viên' : '') + '</option>').join('') : '<option value="">(chưa tải được danh sách nhân viên)</option>') + '</select></label>') +
+      (x ? '<p class="phu">Người làm: <b>' + esc(tenNv(x)) + '</b></p>' : '<label class="truong">Giao cho<select id="kp-ai" required>' + (nv.length ? nv.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.teamId === 'mkt' ? ' · Marketing' : '') + (p.ctv ? ' · Cộng tác viên' : '') + '</option>').join('') : '<option value="">(chưa tải được danh sách nhân viên)</option>') + '</select></label>') +
       '<label class="truong">Việc cần làm<textarea id="kp-chu" maxlength="200" required>' + esc(x ? x.text : '') + '</textarea></label>' +
       '<div class="vc-2"><label class="truong">Hạn chót<input type="date" id="kp-ngay" required value="' + esc(ng) + '"></label><label class="truong">Giờ<input type="time" id="kp-gio" value="' + esc(gi || '17:00') + '"></label></div>' +
       '<div class="vc-2"><label class="truong">Mức độ<select id="kp-ut"><option value="">Thường</option><option value="gap"' + (x && x.uuTien === 'gap' ? ' selected' : '') + '>Gấp</option></select></label>' +
