@@ -338,8 +338,15 @@
   function dsNguoiNhan() {
     let nv = S.nv;
     if (!KET_NOI) { try { nv = (JSON.parse(localStorage.getItem('naia-lich-demo-v1') || '{}').staff || []).filter((p) => p.active !== false); } catch (e) { nv = []; } }
-    const uuTien = (p) => (p.teamId === 'mkt' ? 0 : p.isManager ? 1 : p.ctv ? 2 : 3);
-    return nv.slice().sort((a, b) => uuTien(a) - uuTien(b) || String(a.name).localeCompare(String(b.name), 'vi'));
+    return nv.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+  }
+  // Ô "Giao cho": không chọn sẵn ai (tránh giao nhầm), chia nhóm để thấy đủ mọi người.
+  function chonNguoi(nv) {
+    const nhom = (p) => (p.ctv ? 3 : p.teamId === 'mkt' ? 0 : p.isManager ? 1 : 2);
+    return ['Marketing', 'Admin', 'Nhân viên các team khác', 'Cộng tác viên'].map((ten, i) => {
+      const ds = nv.filter((p) => nhom(p) === i);
+      return ds.length ? '<optgroup label="' + ten + '">' + ds.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.ctv && p.teamId === 'mkt' ? ' · Marketing' : '') + '</option>').join('') + '</optgroup>' : '';
+    }).join('');
   }
   function chipKp(x) {
     const t = ttKp(x);
@@ -414,7 +421,7 @@
     const x = sua || null, nv = dsNguoiNhan();
     const [ng, gi] = x && x.han ? x.han.split('T') : ['', '17:00'];
     const h = hop('<h3>' + (x ? 'Sửa việc' : 'Giao việc') + '</h3><form id="kp-form">' +
-      (x ? '<p class="phu">Người làm: <b>' + esc(tenNv(x)) + '</b></p>' : '<label class="truong">Giao cho<select id="kp-ai" required>' + (nv.length ? nv.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.teamId === 'mkt' ? ' · Marketing' : '') + (p.ctv ? ' · Cộng tác viên' : '') + '</option>').join('') : '<option value="">(chưa tải được danh sách nhân viên)</option>') + '</select></label>') +
+      (x ? '<p class="phu">Người làm: <b>' + esc(tenNv(x)) + '</b></p>' : '<label class="truong">Giao cho<select id="kp-ai" required>' + (nv.length ? '<option value="" selected disabled>Chọn người nhận</option>' + chonNguoi(nv) : '<option value="">(chưa tải được danh sách nhân viên)</option>') + '</select></label>') +
       '<label class="truong">Việc cần làm<textarea id="kp-chu" maxlength="200" required>' + esc(x ? x.text : '') + '</textarea></label>' +
       '<div class="vc-2"><label class="truong">Hạn chót<input type="date" id="kp-ngay" required value="' + esc(ng) + '"></label><label class="truong">Giờ<input type="time" id="kp-gio" value="' + esc(gi || '17:00') + '"></label></div>' +
       '<div class="vc-2"><label class="truong">Mức độ<select id="kp-ut"><option value="">Thường</option><option value="gap"' + (x && x.uuTien === 'gap' ? ' selected' : '') + '>Gấp</option></select></label>' +
