@@ -77,7 +77,11 @@ Thanh dưới (app Quản lý) có 4 icon: **Tổng quan · Lịch** (trong đó
   - **Trùng phòng:** 2 booking cùng phòng `SPA - LÚA` hoặc `SPA - TRƯỚC` chồng đêm nhau → thanh đỏ + cảnh báo
     (màn Tổng quan cũng báo). KA, NAIA MỚI có nhiều phòng nên không báo trùng.
   - **Chưa xếp phòng:** booking sắp tới chỉ ghi `SPA` (chưa rõ LÚA hay TRƯỚC) hoặc để trống Nơi ở.
-  - **Phòng trống 60 ngày tới** của SPA - LÚA và SPA - TRƯỚC.
+  - **Phòng trống 60 ngày tới** của SPA - LÚA và SPA - TRƯỚC (đã trừ những ngày đang giữ phòng).
+  - **Giữ phòng** (từ naia-v123): phòng dùng cho việc khác, không phải retreat (VD TTC). Bấm **Giữ phòng** dưới bảng → chọn phòng, từ ngày giờ,
+    đến ngày giờ, lý do → **Lưu**. Bảng hiện thanh xám. Bấm thanh xám (hoặc dòng trong mục Giữ phòng) để sửa hoặc **Bỏ giữ phòng**.
+    Trùng với booking retreat thì app báo đỏ ở Cần xử lý. Không tính vào công suất, báo cáo, itinerary, dọn phòng.
+    Lưu ở tab **Giữ phòng** của Sheet Retreat (tự tạo); tab **Naia Spa House** tô xám những ngày đó. Cần dán `Code.gs` mới + triển khai Phiên bản mới.
   - Cách ghi Nơi ở: `SPA - LÚA`, `SPA - TRƯỚC` (viết `SPA-LÚA`, `SPA- LÚA` cũng được).
     Thêm phòng đơn mới: sửa dòng `PHONG_DON` đầu file `app.js`.
 - **Itinerary** (app Naia Itinerary gộp vào, thư mục `itinerary/`): tạo lịch trình cho khách, xuất PNG/PDF,
