@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v123`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v124`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -104,7 +104,7 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 
 **Màn Bình luận cho Quản lý (19/12, naia-v109, Code.gs đổi):** người dùng thấy chế độ Quản lý khó kiểm tra bình luận của team. Thanh dưới Quản lý thêm nút thứ 6 "Bình luận" (`data-man="bl"`, cả quan-ly/ngay.html; số đỏ `#so-bl` = số hoạt động có bình luận chưa xem). Dùng chung `veChuBl` với Owner (`chu-bl`; 'bl' ↔ 'chu-bl' tự đổi theo chế độ): 3 ô Chưa xem / Chưa ai trả lời (lời cuối do team spa/bep/le_tan/hk) / Tất cả, Hay gặp, lọc Chưa xem · Chưa trả lời · Tất cả · Spa · Bếp · Lễ tân · Housekeeping, mỗi chuỗi có nút Trả lời (`moTraLoiBl`, hộp `#hop-tl-bl`, lệnh `binhLuan`) + Mở ngày này. "Chưa xem" bỏ bình luận của chính chế độ (`blCuaMinh`: Owner 'chu', Quản lý 'quan_ly'). Cần xử lý: dòng bình luận mới mở màn Bình luận. Code.gs `xuLyDoc_` gửi bình luận 30 ngày cho cả PIN QL + `blTu: 30`; thiếu `blTu` (Code.gs cũ) thì màn báo cần dán Code.gs.
 
-**Giữ phòng (23/12, naia-v123, Code.gs đổi):** Thang cần đánh dấu phòng SPA - TRƯỚC dùng cho TTC, không phải retreat. Màn Phòng có nút "Giữ phòng" (`moHopGiu`, `#hop-giu`), lệnh QL `luuGiu` ({giu, bo, nguoi}) → tab "Giữ phòng" (tự tạo, bỏ = Trạng thái "Đã bỏ"), `xuLy_` gửi `giuPhong` (thiếu = Code.gs cũ → app nhắc dán). Chỉ 2 phòng `PHONG_DON` / `PHONG_GIU` (nơi khác nhiều phòng nên không báo trùng được). Không phải booking: KHÔNG đưa vào `duLieu.dong`. `demGiu` đổi giờ giữ sang đêm [vao, ra) theo giờ nhận 14:00 / trả 12:00 (giữ đến 14:00 ngày 21 thì khách nhận phòng ngày 21 không trùng); `trungGiu` cộng vào Trùng phòng + Cần xử lý; `phongTrong` trừ ngày giữ. `capNhatLichPhong(chiPhong)` tô xám tab Naia Spa House, không đè lên booking.
+**Giữ phòng (23/12, naia-v123, Code.gs đổi):** Thang cần đánh dấu phòng SPA - TRƯỚC dùng cho TTC, không phải retreat. Màn Phòng có nút "Giữ phòng" (`moHopGiu`, `#hop-giu`), lệnh QL `luuGiu` ({giu, bo, nguoi}) → tab "Giữ phòng" (tự tạo, bỏ = Trạng thái "Đã bỏ"), `xuLy_` gửi `giuPhong` (thiếu = Code.gs cũ → app nhắc dán). Chỉ 2 phòng `PHONG_DON` / `PHONG_GIU` (nơi khác nhiều phòng nên không báo trùng được). Không phải booking: KHÔNG đưa vào `duLieu.dong`. `demGiu` đổi giờ giữ sang đêm [vao, ra) theo giờ nhận 14:00 / trả 12:00 (giữ đến 14:00 ngày 21 thì khách nhận phòng ngày 21 không trùng); Giờ điền sẵn: từ 14:00, trống lại 12:00 (naia-v124, Thang chọn). `trungGiu` cộng vào Trùng phòng + Cần xử lý; `phongTrong` trừ ngày giữ. `capNhatLichPhong(chiPhong)` tô xám tab Naia Spa House, không đè lên booking.
 
 ## Skill thiết kế dùng khi làm giao diện (19/12, người dùng yêu cầu)
 

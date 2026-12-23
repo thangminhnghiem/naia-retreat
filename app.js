@@ -994,7 +994,7 @@
     $('#g-phong').innerHTML = PHONG_DON.map((p) => '<option>' + esc(p) + '</option>').join('');
     $('#g-phong').value = g ? g.phong : PHONG_DON[0];
     $('#g-tu').value = g ? g.tu : dau; $('#g-gio-tu').value = g ? g.gioTu : GIO_NHAN;
-    $('#g-den').value = g ? g.den : congNgay(dau, 1); $('#g-gio-den').value = g ? g.gioDen : GIO_NHAN;
+    $('#g-den').value = g ? g.den : congNgay(dau, 1); $('#g-gio-den').value = g ? g.gioDen : GIO_TRA;
     $('#g-ly-do').value = g ? g.lyDo : '';
     $('#g-nguoi').value = localStorage.getItem('naia_ten') || '';
     $('#giu-tieu-de').textContent = g ? 'Sửa giữ phòng' : 'Giữ phòng';

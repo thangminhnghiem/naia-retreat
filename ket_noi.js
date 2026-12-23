@@ -430,7 +430,7 @@
     try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_GIU) || 'null'); } catch (e) { k = null; }
     if (!k || k.ngay !== homNay()) {
       const h = homNay();
-      k = { ngay: h, ds: [{ id: 'G00001', phong: 'SPA - TRƯỚC', tu: congNgay(h, 15), gioTu: '14:00', den: congNgay(h, 20), gioDen: '14:00', lyDo: 'Sửa phòng', tt: 'Đang giữ', suaBoi: 'Lan', suaLuc: bayGio(600) }] };
+      k = { ngay: h, ds: [{ id: 'G00001', phong: 'SPA - TRƯỚC', tu: congNgay(h, 15), gioTu: '14:00', den: congNgay(h, 20), gioDen: '12:00', lyDo: 'Sửa phòng', tt: 'Đang giữ', suaBoi: 'Lan', suaLuc: bayGio(600) }] };
       localStorage.setItem(KHOA_DEMO_GIU, JSON.stringify(k));
     }
     return k.ds;
