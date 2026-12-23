@@ -154,6 +154,8 @@ input:focus,textarea:focus{border-color:var(--focus)}
 .p-tile-big{font-size:30px;color:#8A7148;line-height:1.15}
 .p-tile-small{font-size:15px;line-height:1.45}
 .p-pkg-foot{font-size:15px}
+.p-night{border-top:1px solid #E6DDC8;padding-top:16px;font-size:16px;color:#7A6E5A;text-align:center}
+.p-card.wide:not(.full) .p-night{border-top:none;padding:5px 0;text-align:left}
 .p-notes{display:flex;flex-direction:column;gap:22px}
 .p-notes-head{display:flex;align-items:center;gap:22px}
 .p-notes-head h2{margin:0;font-weight:300;font-size:31px;color:#5A4A30}
@@ -213,6 +215,7 @@ const MAP_LABEL='Open in Google Maps';
 const R=(t,x)=>({time:t,text:x});
 const T=(big,small,wide)=>({big,small,wide:!!wide});
 const ADDRESS='Your experience takes place at: Naia Hoi An, 18/2 Le Thanh Tong Street, Cam Chau, Hoi An.';
+const NIGHT='Sleep deeply and rest well.';
 const FOOTER='Refresh . Recovery . Rebalance';
 
 /* ---------- Retreat data ---------- */
@@ -222,6 +225,7 @@ const NOTES_RETREAT=[
   {head:'Meals',text:'All daily meals are included in the retreat. Please inform us at least 6 hours in advance if you prefer to dine out. We can recommend local restaurants. Additional meals not in our program carry an extra charge, with a 10% discount on the menu price.'},
   {head:'Weather',text:'Expect rainy days and cool weather (20–25°C). Make sure you pack your yoga attire, plus light jackets and comfortable clothing.'}
 ];
+// DAY2–DAY4 are only used by the "Load example" itinerary (a past booking, with its own times).
 const DAY2=[R('8:30am','Yoga class'),R('9:30am','Breakfast'),R('12:00pm','Yoga class or Sound Healing'),R('1:00pm','Lunch'),R('2:30pm','90-min body massage'),R('4:30pm','Yoga class'),R('6:00pm','Dinner')];
 const DAY3=[R('8:30am','Breakfast'),R('10:30am','Yoga class'),R('12:00pm','Yoga class or Sound Healing'),R('1:00pm','Lunch'),R('2:30pm','90-min body massage'),R('4:30pm','Yoga class'),R('6:00pm','Dinner')];
 const DAY4=[R('8:30am','Yoga class'),R('9:30am','Breakfast'),R('10:30am','Yoga class'),R('11:30am','Lunch')];
@@ -229,13 +233,12 @@ const cp=a=>a.map(r=>({...r}));
 function retreatTemplate(){return {
   eyebrow:'Naia Hoi An', title:'4-Day Wellness Retreat', subtitle:'Your suggested itinerary', date:'', address:ADDRESS,
   days:[
-    {label:'Day 1',title:'Arrival & Grounding',badge:'',rows:[R('1:00pm','Arrival at Naia Hoi An'),R('1:30pm','Lunch'),R('2:00pm','Check-in'),R('2:30pm','90-min body massage'),R('4:30pm','Yoga class'),R('6:00pm','Dinner')]},
-    {label:'Day 2',title:'Balancing Body & Mind',badge:'',rows:cp(DAY2)},
-    {label:'Day 3',title:'Balancing Body & Mind',badge:'',rows:cp(DAY3)},
-    {label:'Day 4',title:'Integration',badge:'',rows:cp(DAY4)},
-    {label:'Day 5',title:'Extra Day & Departure',badge:'Extra day',rows:[R('8:30am','Yoga class'),R('9:30am','Breakfast'),R('10:30am','Yoga class'),R('12:00pm','Check-out')]}
+    {label:'Day 1',title:'Arrival',badge:'',night:NIGHT,rows:[R('2:00pm','Check-in'),R('2:20pm','90-min body massage'),R('4:00pm','Yoga class or Sound Healing'),R('6:00pm','Dinner')]},
+    {label:'Day 2',title:'Refresh',badge:'',night:NIGHT,rows:[R('8:00am','Yoga class'),R('9:00am','Breakfast'),R('12:00pm','Yoga class or Sound Healing'),R('1:00pm','Lunch'),R('2:00pm','90-min body massage'),R('4:00pm','Yoga class or Sound Healing'),R('6:00pm','Dinner')]},
+    {label:'Day 3',title:'Recovery',badge:'',night:NIGHT,rows:[R('8:00am','Breakfast'),R('10:00am','Yoga class'),R('12:00pm','Yoga class or Sound Healing'),R('1:00pm','Lunch'),R('2:00pm','90-min body massage'),R('4:00pm','Yoga class or Sound Healing'),R('6:00pm','Dinner')]},
+    {label:'Day 4',title:'Rebalance',badge:'',rows:[R('8:00am','Yoga class'),R('9:00am','Breakfast'),R('10:00am','Yoga class'),R('11:00am','Lunch'),R('12:00pm','Check-out')]}
   ],
-  pkg:{label:'Your retreat',tiles:[T('4 days','Yoga, spa & healthy meals'),T('8:30 · 10:30','Morning yoga'),T('12:00 · 4:30','Midday & afternoon yoga'),T('All meals','Included every day')],foot:'Check-in 2:00pm · Check-out 12:00pm'},
+  pkg:{label:'Your retreat',tiles:[T('4 days','3-night accommodation\nYoga, spa & healthy meals'),T('8:00 · 10:00','Morning yoga'),T('12:00 · 4:00','Midday & afternoon yoga'),T('All meals','Included every day')],foot:'Check-in 2:00pm · Check-out 12:00pm'},
   notesTitle:'Good to know', notes:cp(NOTES_RETREAT), footer:FOOTER
 };}
 function retreatExample(){const t=retreatTemplate();return {...t,
@@ -328,18 +331,12 @@ function dauVet(s){const c=JSON.parse(JSON.stringify(s));delete c.booking;const 
   for(let i=0;i<n;i++){
     const d=new Date(a);d.setDate(a.getDate()+i);
     const label='Day '+(i+1)+' · '+WD[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3);
-    let title,rows;
-    if(i===0){title='Arrival & Grounding';rows=cp(base.days[0].rows)}
-    else if(i===n-1){
-      if(n<=4){title='Integration';rows=[...cp(DAY4),R('12:00pm','Check-out')]}
-      else{title='Closing & Departure';rows=[R('8:30am','Yoga class'),R('9:30am','Breakfast'),R('10:30am','Yoga class'),R('12:00pm','Check-out')]}
-    }
-    else if(n>=5&&i===n-2){title='Integration';rows=cp(DAY4)}
-    else{title='Balancing Body & Mind';rows=cp(i%2===1?DAY2:DAY3)}
-    days.push({label,title,badge:'',rows});
+    // Cùng quy tắc với NaiaLich.lichMau (ket_noi.js): Arrival, các ngày giữa lặp Refresh / Recovery, ngày cuối Rebalance.
+    const mau=base.days[i===0?0:i===n-1?3:(i%2?1:2)];
+    days.push({label,title:mau.title,badge:'',night:i<n-1?NIGHT:'',rows:cp(mau.rows)});
   }
   const pkg=JSON.parse(JSON.stringify(base.pkg));
-  pkg.tiles[0]=T(n+(n===1?' day':' days'),'Yoga, spa & healthy meals');
+  pkg.tiles[0]=T(n+(n===1?' day':' days'),(nights>0?nights+'-night accommodation\n':'')+'Yoga, spa & healthy meals');
   state=withMap({...base,title:first+"'s Wellness Retreat",date:range,days,pkg,
     guest:{name:full,pax:String(b.pax||''),room:String(b.noiO||''),requests:String(b.ghiChu||'')},
     booking:{hang:b.hang,ma:b.ma||NaiaKetNoi.maBooking(b.vao,b.ten),ten:b.ten,vao:b.vao,ra:b.ra,luuLuc:null,banLuu:null}});
@@ -359,7 +356,7 @@ const SVG={
 function iconBtn(kind,label,fn){const b=h('button',{type:'button',class:'icon','aria-label':label,title:label,onclick:fn});b.innerHTML=SVG[kind];return b}
 function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]]}
 let uid=0;
-function field(label,obj,key,opts={}){const id='f'+(++uid);const input=opts.area?h('textarea',{id,rows:opts.rows||3}):h('input',{id,type:'text',placeholder:opts.ph||''});input.value=obj[key]??'';input.addEventListener('input',()=>{obj[key]=input.value;changed(false)});return h('label',{class:'field',for:id},label,input)}
+function field(label,obj,key,opts={}){const id='f'+(++uid);const input=opts.area?h('textarea',{id,rows:opts.rows||3,placeholder:opts.ph||''}):h('input',{id,type:'text',placeholder:opts.ph||''});input.value=obj[key]??'';input.addEventListener('input',()=>{obj[key]=input.value;changed(false)});return h('label',{class:'field',for:id},label,input)}
 function check(label,obj,key){const id='f'+(++uid);const c=h('input',{id,type:'checkbox'});c.checked=!!obj[key];c.addEventListener('change',()=>{obj[key]=c.checked;changed(false)});return h('label',{class:'check',for:id},c,label)}
 function panel(title,meta,body,open){const d=h('details',{class:'panel'},h('summary',null,h('span',null,title),meta&&h('span',{class:'meta'},meta)),h('div',{class:'panel-body'},body));if(open)d.open=true;return d}
 
@@ -393,6 +390,7 @@ function renderForm(){
         check('Full width (the day spans the whole row)',d,'full'),
         h('p',{class:'hint'},'Schedule. Use the arrows to reorder. A day with one or two rows is always shown full width.'),
         rowsEditor(d,`Day ${i+1}`),
+        field('Evening line under the schedule (optional)',d,'night',{ph:'e.g. '+NIGHT}),
         h('div',{class:'sub-actions'},
           h('span',{style:'display:flex;gap:6px;flex-wrap:wrap'},h('button',{type:'button',onclick:()=>{d.rows.push(R('',''));changed(true)}},'+ Add row'),
             h('button',{type:'button',title:'Copy this day and insert it right below',onclick:()=>{
@@ -407,7 +405,7 @@ function renderForm(){
   }
 
   const p=state.pkg;const pb=[field('Box label',p,'label')];
-  p.tiles.forEach((t,i)=>{pb.push(h('div',{class:'item'},h('div',{class:'two'},field('Big text',t,'big',{ph:'e.g. 90 min'}),field('Small text',t,'small',{ph:'e.g. Body massage'})),
+  p.tiles.forEach((t,i)=>{pb.push(h('div',{class:'item'},h('div',{class:'two'},field('Big text',t,'big',{ph:'e.g. 90 min'}),field('Small text (Enter for a new line)',t,'small',{area:true,rows:2,ph:'e.g. 3-night accommodation'})),
     h('div',{class:'item-actions'},check('Full width',t,'wide'),h('span',{style:'display:flex;gap:6px'},iconBtn('up','Move box up',()=>{move(p.tiles,i,-1);changed(true)}),iconBtn('down','Move box down',()=>{move(p.tiles,i,1);changed(true)}),iconBtn('x','Remove box',()=>{p.tiles.splice(i,1);changed(true)})))))});
   if(p.tiles.length<6)pb.push(h('div',null,h('button',{type:'button',onclick:()=>{p.tiles.push(T('',''));changed(true)}},'+ Add box')));
   pb.push(field('Line under the boxes',p,'foot',{ph:'e.g. Starts 2:00pm · Ends after dinner'}));
@@ -423,7 +421,7 @@ function renderForm(){
 
 function dayCard(d,i){
   const rows=d.rows.filter(r=>r.time||r.text);
-  const rowsEl=h('div',{class:'p-rows'},rows.map(r=>h('div',{class:'p-row'},h('span',{class:'p-time'},r.time),h('span',{class:'p-act'},r.text))));
+  const rowsEl=h('div',{class:'p-rows'},rows.map(r=>h('div',{class:'p-row'},h('span',{class:'p-time'},r.time),h('span',{class:'p-act'},r.text))),d.night&&h('div',{class:'p-night'},d.night));
   if(MODE==='package')return h('section',{class:'p-card solo'},rowsEl);
   const wide=!!d.full||rows.length<=2;
   return h('section',{class:'p-card'+(wide?' wide':'')+(d.full&&rows.length>2?' full':'')},
@@ -435,7 +433,7 @@ function pkgBox(full){
   const p=state.pkg;const tiles=p.tiles.filter(t=>t.big||t.small);
   if(!tiles.length&&!p.label&&!p.foot)return null;
   const cols=MODE==='package'?2:Math.max(1,Math.min(4,tiles.filter(t=>!t.wide).length||1));
-  const grid=h('div',{class:'p-tiles'},tiles.map(t=>h('div',{class:'p-tile'+(t.wide?' wide':'')},t.big&&h('div',{class:'p-tile-big'},t.big),t.small&&h('div',{class:'p-tile-small'},t.small))));
+  const grid=h('div',{class:'p-tiles'},tiles.map(t=>h('div',{class:'p-tile'+(t.wide?' wide':'')},t.big&&h('div',{class:'p-tile-big'},t.big),t.small&&h('div',{class:'p-tile-small'},t.small.split('\n').map(l=>h('div',null,l))))));
   grid.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
   return h('section',{class:'p-pkg'+(full?' full':'')},p.label&&h('div',{class:'p-pkg-label'},p.label),tiles.length&&grid,p.foot&&h('div',{class:'p-pkg-foot'},p.foot));
 }
