@@ -257,6 +257,20 @@ Dữ liệu Mini-retreat nằm ở file Google Sheet RIÊNG "Naia Mini-retreat" 
 - **App Vận hành:** việc Mini-retreat nằm chung dòng thời gian, có nhãn xanh "Mini · nhóm gói". Lễ tân bấm Đã làm cho Welcome, Yoga, Sound healing; Bếp / Spa bấm việc của mình. Nút **Ghi món / Ghi liệu trình** ngay trên thẻ (Lễ tân hoặc chính team đó).
 - Chưa cài các bước trên: app Quản lý báo "Chưa nối file Mini-retreat" hoặc "Apps Script chưa có phần Mini-retreat"; app Vận hành chạy như cũ.
 
+## Báo cáo F&B (chế độ Hương) — cài 1 lần, ~5 phút
+
+Số liệu lấy từ file Google Sheet "Naia F&B" của app bán hàng. App Quản lý chỉ đọc, không sửa gì trong file đó. Cần cài app F&B trước (file phải có tab **Đơn hàng**), và tài khoản chạy Apps Script của file Retreat phải mở được file Naia F&B.
+
+1. Mở file **Retreat** → **Tiện ích mở rộng → Apps Script**.
+2. Mở tệp `Code.gs`, xoá hết, dán toàn bộ `apps_script/Code.gs` mới.
+3. Bấm **+** cạnh chữ "Tệp" → **Tập lệnh** → đặt tên `Fnb` → xoá hết, dán toàn bộ `apps_script/Fnb.gs`.
+4. Trong tệp Fnb, dòng `const FNB_ID_MOI = '';`: dán link file "Naia F&B" vào giữa 2 dấu `'` → bấm 💾 Lưu.
+5. Ở ô chọn hàm phía trên, chọn **datFileFnb** → **Chạy**. Nhật ký ghi "Đã nối file …" là xong.
+6. Xoá link vừa dán ở bước 4 (để trống lại `''`) → Lưu.
+7. **Triển khai → Quản lý bản triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai** (link /exec giữ nguyên).
+
+Dùng: vào app Quản lý bằng PIN Hương → **Báo cáo** → **F&B** → chọn Ngày, Tuần hoặc Tháng. PIN Quản lý và PIN Vận hành không xem được phần này.
+
 ## Lưu ý
 
 - Link app và link Apps Script là công khai: ai có link + đúng PIN là xem được. Sai PIN 10 lần → khoá 15 phút.
