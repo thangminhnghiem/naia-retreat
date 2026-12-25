@@ -1511,3 +1511,8 @@ button.dong-giu { width: 100%; border: 0; font: inherit; color: var(--chu); text
 .fb-xem.dang { opacity: .55; pointer-events: none; }
 .fb-xem .bc-ngang-dau .bc-ten { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .fb-xem .bc-ngang-dau small { flex: none; }
+
+/* Ô chọn (select) ở chế độ tối (25/12): thiếu color-scheme nên Chrome / Edge trên Windows mở danh sách nền trắng
+   nhưng chữ lấy màu sáng của nền tối → tên người như biến mất. Báo trình duyệt trang có cả sáng + tối. */
+:root { color-scheme: light dark; }
+option, optgroup { background-color: Canvas; color: CanvasText; }
