@@ -71,6 +71,31 @@
       <button data-man="chu-them" aria-label="Thêm"><svg class="ve sf tat" viewBox="0 0 56 56" aria-hidden="true"><path fill="currentColor" d="M28 51.906c13.055 0 23.906-10.828 23.906-23.906c0-13.055-10.875-23.906-23.93-23.906C14.899 4.094 4.095 14.945 4.095 28c0 13.078 10.828 23.906 23.906 23.906m0-3.984C16.937 47.922 8.1 39.062 8.1 28c0-11.04 8.813-19.922 19.876-19.922c11.039 0 19.921 8.883 19.945 19.922c.023 11.063-8.883 19.922-19.922 19.922m-7.735-19.899c0-1.71-1.453-3.164-3.164-3.164c-1.734 0-3.164 1.453-3.164 3.164s1.454 3.165 3.164 3.165s3.165-1.454 3.165-3.165m10.875 0c0-1.71-1.476-3.164-3.163-3.164c-1.735 0-3.165 1.453-3.165 3.164s1.477 3.165 3.165 3.165s3.163-1.454 3.163-3.165m10.876 0c0-1.71-1.454-3.164-3.165-3.164c-1.734 0-3.187 1.453-3.187 3.164s1.477 3.165 3.187 3.165c1.711 0 3.165-1.454 3.165-3.165"/></svg><svg class="ve sf bat" viewBox="0 0 56 56" aria-hidden="true"><path fill="currentColor" d="M28 51.906c13.055 0 23.906-10.828 23.906-23.906c0-13.055-10.875-23.906-23.93-23.906C14.899 4.094 4.095 14.945 4.095 28c0 13.078 10.828 23.906 23.906 23.906m-8.273-23.883c0 1.852-1.618 3.493-3.493 3.493c-1.898 0-3.469-1.641-3.469-3.493c0-1.875 1.547-3.515 3.47-3.515c1.874 0 3.492 1.664 3.492 3.515m11.718 0c0 1.852-1.594 3.493-3.468 3.493c-1.876 0-3.47-1.641-3.47-3.493c0-1.875 1.571-3.515 3.47-3.515c1.874 0 3.468 1.664 3.468 3.515m11.742 0c0 1.852-1.593 3.493-3.492 3.493c-1.851 0-3.492-1.641-3.492-3.493c0-1.875 1.617-3.515 3.492-3.515c1.899 0 3.492 1.664 3.492 3.515"/></svg><span>Thêm</span><i class="so-ns" id="so-chu-them" hidden></i></button>
     </nav>
 
+    <!-- Hộp giữ phòng (phòng dùng cho việc khác, không phải retreat) -->
+    <dialog id="hop-giu" class="hop" aria-labelledby="giu-tieu-de">
+      <form id="form-giu" method="dialog" autocomplete="off">
+        <h3 id="giu-tieu-de">Giữ phòng</h3>
+        <label class="truong">Phòng<select id="g-phong" name="phong"></select></label>
+        <div class="hai-cot">
+          <label class="truong">Từ ngày<input id="g-tu" name="tu" type="date" required></label>
+          <label class="truong">Từ giờ<input id="g-gio-tu" name="gioTu" type="time" required></label>
+        </div>
+        <div class="hai-cot">
+          <label class="truong">Đến ngày<input id="g-den" name="den" type="date" required></label>
+          <label class="truong">Phòng trống lại lúc<input id="g-gio-den" name="gioDen" type="time" required></label>
+        </div>
+        <label class="truong">Lý do<input id="g-ly-do" name="lyDo" maxlength="80" placeholder="VD: TTC, sửa phòng…"></label>
+        <label class="truong">Tên bạn<input id="g-nguoi" name="nguoi" maxlength="40" autocomplete="name"></label>
+        <p id="g-xem" class="g-xem" aria-live="polite"></p>
+        <p id="loi-giu" class="loi-hop" role="alert"></p>
+        <div class="hang-nut">
+          <button type="button" class="nut-chinh" data-dong-giu>Đóng</button>
+          <button type="submit" class="nut-phu" id="nut-luu-giu">Lưu</button>
+        </div>
+        <button type="button" class="nut-bo-giu" id="nut-bo-giu" hidden>Bỏ giữ phòng</button>
+      </form>
+    </dialog>
+
     <!-- Hộp thêm / sửa chuyến đưa đón -->
     <dialog id="hop-xe" class="hop">
       <form id="form-xe" method="dialog">

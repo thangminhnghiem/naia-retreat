@@ -80,11 +80,29 @@
     return kq;
   }
 
+  // ---------- Giữ phòng ----------
+  // Phòng dùng cho việc khác, không phải retreat (VD TTC). Không phải booking: không vào báo cáo, itinerary, dọn phòng.
+  // null = Code.gs trên Sheet là bản cũ, chưa có phần Giữ phòng.
+  const GIO_NHAN = '14:00', GIO_TRA = '12:00';   // giờ nhận / trả phòng của retreat
+  function dsGiu() { return (duLieu && duLieu.giuPhong) || []; }
+  // Đổi giờ giữ thành "đêm" như booking [vao, ra): giữ đến 14:00 ngày 21 → khách nhận phòng 14:00 ngày 21 được;
+  // giữ từ trước 12:00 → khách đêm trước chưa kịp trả phòng, nên tính cả đêm trước.
+  function demGiu(g) {
+    return { vao: g.gioTu >= GIO_TRA ? g.tu : congNgay(g.tu, -1), ra: g.gioDen <= GIO_NHAN ? g.den : congNgay(g.den, 1) };
+  }
+  function bookingVuong(g) {
+    const d = demGiu(g);
+    return conHieuLuc().filter((k) => k.phong === g.phong && k.vao < d.ra && d.vao < k.ra).sort((a, b) => a.vao.localeCompare(b.vao));
+  }
+  function trungGiu() { return dsGiu().flatMap((g) => bookingVuong(g).map((k) => ({ phong: g.phong, g, k }))); }
+  function khoangGiu(g) { return g.gioTu + ' ' + ngayNgan(g.tu) + ' → ' + g.gioDen + ' ' + ngayNgan(g.den); }
+
   // Khoảng đêm còn trống của mỗi phòng đơn, từ hôm nay tới NGAY_XEM_PHONG ngày sau.
   function phongTrong() {
     const hn = homNay(), het = congNgay(hn, NGAY_XEM_PHONG);
     return PHONG_DON.map((p) => {
-      const ds = conHieuLuc().filter((k) => k.phong === p).sort((a, b) => a.vao.localeCompare(b.vao));
+      const ds = conHieuLuc().filter((k) => k.phong === p).concat(dsGiu().filter((g) => g.phong === p).map(demGiu))
+        .sort((a, b) => a.vao.localeCompare(b.vao));
       const trong = [];
       let tu = hn;
       ds.forEach((k) => {
@@ -121,7 +139,7 @@
           duaDon: NaiaKetNoi.xeDemo(congNgay(homNay(), -7), congNgay(homNay(), 120)), xacNhan: NaiaKetNoi.xnDemo(homNay(), congNgay(homNay(), 2)),
           binhLuan: NaiaKetNoi.blDemo(congNgay(homNay(), -30), congNgay(homNay(), 2)), blTu: 30, vaiTro: 'chu' };
         kq.donPhong = (await NaiaKetNoi.goi({ action: 'docVanHanh', khoaPin: 'naia_pin_vh' })).donPhong || [];
-        kq.nhacDp = NaiaKetNoi.nhacDemo();
+        kq.nhacDp = NaiaKetNoi.nhacDemo(); kq.giuPhong = NaiaKetNoi.giuDemo();
       } else {
         const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin), { cache: 'no-store' });
         kq = await r.json();
@@ -130,7 +148,7 @@
         if (kq.loi === 'sai_pin' || kq.loi === 'khoa' || kq.loi === 'sai_app') { thoat(kq.thongBao); return false; }
         throw new Error(kq.thongBao || 'Lỗi không rõ');
       }
-      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], blTu: kq.blTu || (kq.vaiTro === 'chu' ? 30 : 0), donPhong: kq.donPhong || [], nhacDp: kq.nhacDp || {}, vaiTro: kq.vaiTro || 'ql' };
+      duLieu = { capNhat: kq.capNhat, dong: chuanHoa(kq.dong), duaDon: kq.duaDon || [], xacNhan: kq.xacNhan || [], binhLuan: kq.binhLuan || [], blTu: kq.blTu || (kq.vaiTro === 'chu' ? 30 : 0), donPhong: kq.donPhong || [], nhacDp: kq.nhacDp || {}, giuPhong: kq.giuPhong || null, vaiTro: kq.vaiTro || 'ql' };
       caCu = false;
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       $('#bao-loi').hidden = true;
@@ -496,7 +514,7 @@
     const dangO = ds.filter((k) => k.vao < hn && k.ra >= hn).sort((a, b) => a.ra.localeCompare(b.ra));
     const conLai = toi.filter((k) => !k.huy);
 
-    const soTrung = trungPhong().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
+    const soTrung = trungPhong().length + trungGiu().length, soChuaXep = conHieuLuc().filter(chuaXepPhong).length;
     const thieuItin = hopLe().map((k) => ({ k, h: hanItin(k) })).filter((x) => x.h && x.h.denHan).sort((a, b) => a.h.con - b.h.con);
     const chuaChot = hopLe().filter((k) => canChot(k) && !k.lich && k.vao <= hn);
     const loiNgay = duLieu.dong.filter((k) => !(k.vao && k.ra) && !/finish/i.test(k.status || ''));
@@ -770,7 +788,8 @@
     const toi = s.den1.filter((k) => k.vao >= hn), daDen = s.den1.filter((k) => k.vao <= hn);
     const coItin = toi.filter((k) => k.itin).length, daChot = daDen.filter((k) => k.lich).length;
     const chuaXep = s.den1.filter(chuaXepPhong).length;
-    const trung = trungPhong().filter((x) => x.a.vao < s.den && x.b.ra > s.tu).length;
+    const trung = trungPhong().filter((x) => x.a.vao < s.den && x.b.ra > s.tu).length +
+      trungGiu().filter((x) => x.k.vao < s.den && x.k.ra > s.tu && x.g.tu < s.den && x.g.den >= s.tu).length;
     const dong = (ten, so, tt) => '<div class="bc-dong ' + tt + '"><i aria-hidden="true">' + (tt === 'on' ? '✓' : tt === 'khong' ? '–' : '!') + '</i><span>' + ten + '</span><b>' + so + '</b></div>';
     h += '<h3 class="bc-muc">Chuẩn bị</h3><section class="bc-khung bc-ds">' +
       dong('Retreat sắp đến có itinerary', toi.length ? coItin + '/' + toi.length : '–', !toi.length ? 'khong' : coItin === toi.length ? 'on' : 'thieu') +
@@ -844,6 +863,11 @@
   const W = 36;              // độ rộng 1 ngày trên bảng phòng (px)
   // Bảng phòng theo từng tháng (dùng chung tháng với màn Tháng: thangChon).
   let bookingChon = null;    // số hàng của booking đang bấm
+  // Vị trí 1 mốc giờ trên bảng, tính theo ngày. 12:00–14:00 = giữa ô, khớp chỗ thanh booking bắt đầu / kết thúc.
+  function viTriGio(ngay, gio, bd) {
+    const [h, m] = gio.split(':').map(Number);
+    return soDem(bd, ngay) + (gio >= GIO_TRA && gio <= GIO_NHAN ? 0.5 : (h + m / 60) / 24);
+  }
 
   function vePhong() {
     const hn = homNay();
@@ -851,12 +875,13 @@
     const kt = thangLech(thangChon, 1) + '-01';
     const SO_NGAY_BANG = soDem(bd, kt);
     const trung = trungPhong();
-    const hangTrung = new Set(trung.flatMap((t) => [t.a.hang, t.b.hang]));
+    const vuong = trungGiu();
+    const hangTrung = new Set(trung.flatMap((t) => [t.a.hang, t.b.hang]).concat(vuong.map((t) => t.k.hang)));
     const ds = hopLe().filter((k) => !k.huy && k.vao < kt && k.ra > bd);
 
     // Hàng: phòng đơn trước, rồi nơi khác, cuối cùng "Chưa xếp phòng".
     const khac = [...new Set(ds.map((k) => k.phong).filter((p) => !PHONG_DON.includes(p) && !chuaXepPhong({ phong: p })))].sort();
-    const hang = PHONG_DON.map((p) => ({ ten: p, ds: ds.filter((k) => k.phong === p) }))
+    const hang = PHONG_DON.map((p) => ({ ten: p, ds: ds.filter((k) => k.phong === p), giu: dsGiu().filter((g) => g.phong === p && g.tu < kt && g.den >= bd) }))
       .concat(khac.map((p) => ({ ten: p, ds: ds.filter((k) => k.phong === p) })));
     const chuaXep = ds.filter(chuaXepPhong);
     if (chuaXep.length) hang.push({ ten: 'Chưa xếp phòng', ds: chuaXep, canhBao: true });
@@ -876,7 +901,7 @@
     hang.forEach((h) => {
       // Xếp làn: booking chồng nhau trong cùng hàng thì xuống làn dưới.
       const lan = [];
-      const xep = h.ds.slice().sort((a, b) => a.vao.localeCompare(b.vao)).map((k) => {
+      const xep = h.ds.concat((h.giu || []).map((g) => Object.assign({ giu: g }, demGiu(g)))).sort((a, b) => a.vao.localeCompare(b.vao)).map((k) => {
         let l = lan.findIndex((cuoi) => cuoi <= k.vao);
         if (l < 0) { l = lan.length; lan.push(k.ra); } else lan[l] = k.ra;
         return { k, l };
@@ -884,6 +909,13 @@
       const cao = Math.max(1, lan.length) * 32 + 8;
       let thanh = '';
       xep.forEach(({ k, l }) => {
+        if (k.giu) {
+          const g = k.giu, x1 = Math.max(0, viTriGio(g.tu, g.gioTu, bd) * W), x2 = Math.min(SO_NGAY_BANG * W, viTriGio(g.den, g.gioDen, bd) * W);
+          thanh += '<button class="bp-giu' + (g.den < hn ? ' qua' : '') + '" data-giu="' + esc(g.id) + '" style="left:' + (x1 + 1) + 'px;width:' + Math.max(8, x2 - x1 - 3) +
+            'px;top:' + (4 + l * 32) + 'px" title="' + esc('Giữ phòng: ' + g.lyDo + ' ' + khoangGiu(g)) + '" aria-label="' + esc('Giữ phòng ' + g.phong + ': ' + g.lyDo + ', ' + khoangGiu(g)) + '">' +
+            '<span class="giu-chu">' + IC_KHOA + '<span>' + esc(g.lyDo) + '</span></span></button>';
+          return;
+        }
         const trai = Math.max(0, (soDem(bd, k.vao) + 0.5) * W);
         const phai = Math.min(SO_NGAY_BANG * W, (soDem(bd, k.ra) + 0.5) * W);
         thanh += '<button class="bp-thanh' + (hangTrung.has(k.hang) ? ' trung' : '') + (k.hang === bookingChon ? ' chon' : '') +
@@ -906,15 +938,21 @@
       '<div class="bang-phong"><div class="bp-luoi" style="width:' + (SO_NGAY_BANG * W + 92) + 'px">' +
       '<div class="bp-dau"><div class="bp-ten bp-goc">Phòng</div><div class="bp-cac-ngay">' + dau + '</div></div>' +
       than + '</div></div>' +
-      '<div class="chu-thich"><span>Thanh = từ trưa ngày đến tới trưa ngày đi</span><span><i class="o-trung"></i> trùng phòng</span></div>' +
+      '<div class="chu-thich"><span>Thanh = từ trưa ngày đến tới trưa ngày đi</span><span><i class="o-trung"></i> trùng phòng</span><span><i class="o-giu"></i> giữ phòng</span></div>' +
+      '<button type="button" class="nut-phu nut-giu" data-giu-them>' + IC_KHOA + 'Giữ phòng</button>' +
       (kChon ? '<div id="chi-tiet-phong">' + theKhach(kChon, 'vao', true, true) + '</div>' : '<p class="phu" style="margin:0 2px">Bấm vào thanh tên khách để xem chi tiết.</p>');
 
     // Trùng phòng
-    if (trung.length) {
-      html += '<h2 class="nhom canh-bao-chu">Trùng phòng (' + trung.length + ')</h2>' +
+    if (trung.length + vuong.length) {
+      html += '<h2 class="nhom canh-bao-chu">Trùng phòng (' + (trung.length + vuong.length) + ')</h2>' +
+        vuong.map((t) => '<div class="o-trung-phong"><b>' + esc(t.phong) + ' · đang giữ phòng</b>' + dongGiu(t.g) + dongGon(t.k) + '</div>').join('') +
         trung.map((t) => '<div class="o-trung-phong"><b>' + esc(t.phong) + '</b>' +
           dongGon(t.a) + dongGon(t.b) + '</div>').join('');
     }
+
+    // Phòng đang / sắp giữ cho việc khác
+    const giuToi = dsGiu().filter((g) => g.den >= hn).sort((a, b) => a.tu.localeCompare(b.tu));
+    if (giuToi.length) html += '<h2 class="nhom">Giữ phòng (' + giuToi.length + ')</h2>' + giuToi.map((g) => dongGiu(g, true)).join('');
 
     // Chưa xếp phòng (booking SPA chưa ghi LÚA / TRƯỚC)
     const canXep = conHieuLuc().filter(chuaXepPhong).sort((a, b) => a.vao.localeCompare(b.vao));
@@ -930,7 +968,80 @@
     return html;
   }
 
+  const IC_KHOA = '<svg class="ic-khoa" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
+  // 1 lượt giữ phòng dạng dòng gọn (bấm để sửa / bỏ).
+  function dongGiu(g, ghiPhong) {
+    return '<button type="button" class="dong-gon dong-giu" data-giu="' + esc(g.id) + '"><span class="ngay-gon">' + ngayNgan(g.tu) + '<small>→ ' + ngayNgan(g.den) + '</small></span>' +
+      '<span class="giua"><b>' + esc(g.lyDo) + '</b><span>' + (ghiPhong ? esc(g.phong) + ' · ' : '') + khoangGiu(g) + '</span></span><span class="giu-sua">Sửa</span></button>';
+  }
+
+  // Hộp thêm / sửa / bỏ giữ phòng
+  let giuDangSua = null;
+  function docFormGiu() {
+    return { id: giuDangSua ? giuDangSua.id : '', phong: $('#g-phong').value, tu: $('#g-tu').value, gioTu: $('#g-gio-tu').value, den: $('#g-den').value, gioDen: $('#g-gio-den').value, lyDo: $('#g-ly-do').value.trim() };
+  }
+  function xemTruocGiu() {   // báo ngay trong hộp: phòng trống lại lúc nào, vướng booking nào
+    const g = docFormGiu(), o = $('#g-xem');
+    const du = g.tu && g.den && g.gioTu && g.gioDen && g.tu + g.gioTu < g.den + g.gioDen;
+    const v = du ? bookingVuong(g) : [];
+    o.classList.toggle('vuong', !!v.length);
+    o.textContent = !du ? '' : v.length ? 'Trùng với booking: ' + v.map((k) => k.ten + ' (' + ngayNgan(k.vao) + ' → ' + ngayNgan(k.ra) + ')').join(', ') + '. Vẫn lưu được, app sẽ báo trùng phòng.'
+      : 'Phòng trống lại từ ' + g.gioDen + ' ngày ' + ngayNgan(g.den) + '. Khách nhận phòng được từ ngày ' + ngayNgan(demGiu(g).ra) + '.';
+  }
+  function moHopGiu(g) {
+    if (!duLieu.giuPhong) {
+      NaiaHoi.bao(caCu ? 'Đang hiện bản lưu cũ. Bấm nút tải lại ở góc trên rồi thử lại.' : 'Chưa dùng được Giữ phòng: Apps Script của Sheet Retreat còn là bản cũ. Dán Code.gs mới rồi triển khai Phiên bản mới.'); return;
+    }
+    giuDangSua = g || null;
+    const hn = homNay(), dau = thangChon > hn.slice(0, 7) ? thangChon + '-01' : hn;
+    $('#g-phong').innerHTML = PHONG_DON.map((p) => '<option>' + esc(p) + '</option>').join('');
+    $('#g-phong').value = g ? g.phong : PHONG_DON[0];
+    $('#g-tu').value = g ? g.tu : dau; $('#g-gio-tu').value = g ? g.gioTu : GIO_NHAN;
+    $('#g-den').value = g ? g.den : congNgay(dau, 1); $('#g-gio-den').value = g ? g.gioDen : GIO_TRA;
+    $('#g-ly-do').value = g ? g.lyDo : '';
+    $('#g-nguoi').value = localStorage.getItem('naia_ten') || '';
+    $('#giu-tieu-de').textContent = g ? 'Sửa giữ phòng' : 'Giữ phòng';
+    $('#nut-bo-giu').hidden = !g;
+    $('#loi-giu').textContent = '';
+    xemTruocGiu();
+    $('#hop-giu').showModal();
+  }
+  async function guiGiu(lenh) {
+    const nguoi = $('#g-nguoi').value.trim().slice(0, 40);
+    if (nguoi) localStorage.setItem('naia_ten', nguoi);
+    const kq = await NaiaKetNoi.goi(Object.assign({ action: 'luuGiu', nguoi }, lenh));
+    if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được. Thử lại.');
+    duLieu.giuPhong = dsGiu().filter((x) => x.id !== kq.giu.id).concat(kq.bo ? [] : [kq.giu]);
+    if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
+    if (!kq.bo) thangChon = kq.giu.tu <= homNay() && kq.giu.den >= homNay() ? homNay().slice(0, 7) : kq.giu.tu.slice(0, 7);   // mở đúng tháng vừa giữ
+    $('#hop-giu').close(); ve();
+  }
+  $('#form-giu').addEventListener('input', () => { $('#loi-giu').textContent = ''; xemTruocGiu(); });
+  $('#g-tu').addEventListener('change', () => { if ($('#g-tu').value > $('#g-den').value) { $('#g-den').value = $('#g-tu').value ? congNgay($('#g-tu').value, 1) : ''; xemTruocGiu(); } });
+  document.querySelector('[data-dong-giu]').addEventListener('click', () => $('#hop-giu').close());
+  $('#form-giu').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const g = docFormGiu();
+    const loi = (chu, o) => { $('#loi-giu').textContent = chu; $(o).focus(); };
+    if (g.tu + g.gioTu >= g.den + g.gioDen) return loi('Lúc trả phòng phải sau lúc bắt đầu giữ.', '#g-den');
+    if (!g.lyDo) return loi('Ghi lý do giữ phòng.', '#g-ly-do');
+    if (!$('#g-nguoi').value.trim()) return loi('Ghi tên bạn để team biết ai giữ phòng.', '#g-nguoi');
+    const nut = $('#nut-luu-giu'); nut.disabled = $('#nut-bo-giu').disabled = true; nut.textContent = 'Đang lưu…';
+    $('#loi-giu').textContent = '';
+    try { await guiGiu({ giu: g }); } catch (x) { $('#loi-giu').textContent = x.message; }
+    finally { nut.disabled = $('#nut-bo-giu').disabled = false; nut.textContent = 'Lưu'; }
+  });
+  $('#nut-bo-giu').addEventListener('click', async () => {
+    const g = giuDangSua; if (!g) return;
+    if (!await NaiaHoi.hoi('Bỏ giữ phòng ' + g.phong + ' (' + g.lyDo + ', ' + khoangGiu(g) + ')?', { nut: 'Bỏ giữ phòng', huy: 'Không', nguy: true })) return;
+    const nut = $('#nut-bo-giu'); nut.disabled = $('#nut-luu-giu').disabled = true;
+    try { await guiGiu({ giu: { id: g.id }, bo: true }); } catch (x) { $('#loi-giu').textContent = x.message; }
+    finally { nut.disabled = $('#nut-luu-giu').disabled = false; }
+  });
+
   function ganPhong(nd) {
+    nd.querySelector('[data-giu-them]').onclick = () => moHopGiu();
+    nd.querySelectorAll('[data-giu]').forEach((b) => b.onclick = () => { const g = dsGiu().find((x) => x.id === b.dataset.giu); if (g) moHopGiu(g); });
     nd.querySelectorAll('[data-phong-thang]').forEach((b) => b.onclick = () => {
       const n = Number(b.dataset.phongThang);
       thangChon = n === 0 ? homNay().slice(0, 7) : thangLech(thangChon, n);

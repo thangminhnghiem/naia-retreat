@@ -16,6 +16,7 @@
  * Lịch theo ngày: lễ tân hỏi lịch khách từ hôm trước, bấm "Đã hỏi khách" → tab "Xác nhận lịch" (tự tạo).
  * Bữa ăn có thêm cột "Món ăn", "Đồ uống" (cho team Bếp); việc Spa có cột "Liệu trình", "Dầu massage" (không bắt buộc).
  * Đưa đón: tab "Đưa đón" (tự tạo), mỗi chuyến xe 1 dòng. App Quản lý tạo / sửa, lễ tân bấm "Đã đón / Đã tiễn".
+ * Giữ phòng: tab "Giữ phòng" (tự tạo), phòng Spa House dùng cho việc khác (không phải retreat). App Quản lý tạo / sửa / bỏ.
  * 2 mã PIN: PIN Quản lý (datPin) và PIN Vận hành (datPinVanHanh). PIN Vận hành KHÔNG mở được app Quản lý.
  * Thông báo điện thoại (app Vận hành): qua Firebase Cloud Messaging. Khoá Firebase để trong
  * Script Properties (FCM_SA), KHÔNG dán vào code. Bật bằng hàm batThongBao() — xem HUONG_DAN.md.
@@ -146,7 +147,7 @@ function doPost(e) {
   if (v.loi) return traJson_(v);
   // Chốt / sửa lịch thực tế: từ 06/12 Lễ tân làm trên app Vận hành → cả 2 PIN dùng được.
   // Mini-retreat (20/12): file Mini.gs, dữ liệu ở Google Sheet riêng (MINI_SHEET_ID).
-  const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_, miniLuu: miniLuu_, miniHuy: miniHuy_, miniBaoCao: miniBaoCao_,
+  const LENH_QL = { luuItin: luuItin_, luuXe: luuXe_, luuGiu: luuGiu_, miniLuu: miniLuu_, miniHuy: miniHuy_, miniBaoCao: miniBaoCao_,
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_, nhacDonPhong: nhacDonPhong_, guiItin: guiItin_ };
   const LENH_VH = { docVanHanh: docVanHanh_, danhDau: danhDau_, xongXe: xongXe_, dangKyThietBi: function (x) { return dangKyThietBi_(x, v.vaiTro); }, huyThietBi: huyThietBi_,
     binhLuan: function (x) { return binhLuan_(x, v.vaiTro); }, donPhong: donPhong_,
@@ -232,7 +233,7 @@ function xuLyDoc_(v) {
   // Đưa đón: 7 ngày trước → 4 tháng tới.
   return { ok: true, capNhat: new Date().toISOString(), dong: dong, duaDon: docDuaDon_(congNgay_(homNayIso_(), -7), congNgay_(homNayIso_(), 120)),
     xacNhan: docXacNhan_(homNayIso_(), congNgay_(homNayIso_(), 2)), binhLuan: docBinhLuan_(congNgay_(homNayIso_(), -30), congNgay_(homNayIso_(), 2)), blTu: 30,   // 19/12: cả Quản lý cũng xem bình luận 30 ngày (màn Bình luận)
-    donPhong: docDonPhong_(homQua, congNgay_(homNayIso_(), 2)), nhacDp: docNhacDp_(), vaiTro: v.vaiTro };   // trạng thái dọn phòng (Housekeeping) cho app Quản lý
+    donPhong: docDonPhong_(homQua, congNgay_(homNayIso_(), 2)), nhacDp: docNhacDp_(), giuPhong: docGiu_(), vaiTro: v.vaiTro };   // trạng thái dọn phòng (Housekeeping) cho app Quản lý
 }
 
 // Đọc tab booking ("Retreat") → { ds:[{hang, ma, status, vao, ra, vaoChu, raChu, retreat, noiO, ten, pax, ghiChu}] } hoặc object lỗi.
@@ -785,6 +786,74 @@ function luuXe_(b) {
     ghiXe_(t, x.so, x);
     return { ok: true, xe: sachLich_(x) };
   });
+}
+
+// ---------- Giữ phòng (tab "Giữ phòng": mỗi lượt giữ 1 dòng) ----------
+// Phòng Spa House dùng cho việc khác, không phải retreat (VD "TTC"): không phải booking nên không vào báo cáo, itinerary, dọn phòng.
+// Bỏ giữ = Trạng thái "Đã bỏ" (không xoá dòng). Chỉ PIN Quản lý / Hương.
+const TEN_TAB_GIU = 'Giữ phòng';
+const TIEU_DE_GIU = ['ID', 'Phòng', 'Từ ngày', 'Từ giờ', 'Đến ngày', 'Đến giờ', 'Lý do', 'Trạng thái', 'Người sửa', 'Sửa lúc'];
+const SO_COT_GIU = TIEU_DE_GIU.length;
+const PHONG_GIU = ['SPA - LÚA', 'SPA - TRƯỚC'];   // giống PHONG_DON trong app.js
+
+function docTatCaGiu_() {
+  const t = SpreadsheetApp.getActive().getSheetByName(TEN_TAB_GIU);
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, SO_COT_GIU).getDisplayValues().map(function (d, i) {
+    return { so: i + 2, id: d[0], phong: d[1], tu: d[2], gioTu: d[3], den: d[4], gioDen: d[5], lyDo: d[6], tt: d[7], suaBoi: d[8], suaLuc: d[9] };
+  }).filter(function (x) { return x.id; });
+}
+function docGiu_() {
+  return docTatCaGiu_().filter(function (x) {
+    return x.tt !== 'Đã bỏ' && ngayHopLe_(x.tu) && ngayHopLe_(x.den) && x.gioTu && x.gioDen && gioHopLe_(x.gioTu) && gioHopLe_(x.gioDen);
+  }).map(sachLich_);
+}
+
+// Tạo (không có id), sửa hoặc bỏ 1 lượt giữ. b = { giu:{ id?, phong, tu, gioTu, den, gioDen, lyDo }, bo?:true, nguoi }
+function luuGiu_(b) {
+  const v = b.giu || {};
+  const gioTu = String(v.gioTu || ''), gioDen = String(v.gioDen || ''), lyDo = chu_(v.lyDo, 80);
+  if (!b.bo) {
+    if (PHONG_GIU.indexOf(v.phong) < 0) return { ok: false, thongBao: 'Phòng không hợp lệ.' };
+    if (!ngayHopLe_(v.tu) || !ngayHopLe_(v.den)) return { ok: false, thongBao: 'Ngày không hợp lệ.' };
+    if (!gioTu || !gioDen || !gioHopLe_(gioTu) || !gioHopLe_(gioDen)) return { ok: false, thongBao: 'Giờ không hợp lệ.' };
+    if (v.tu + gioTu >= v.den + gioDen) return { ok: false, thongBao: 'Lúc trả phòng phải sau lúc bắt đầu giữ.' };
+    if (!lyDo) return { ok: false, thongBao: 'Ghi lý do giữ phòng.' };
+  }
+  const phongDoi = {};
+  const kq = voiKhoa_(function () {
+    const ss = SpreadsheetApp.getActive();
+    const ds = docTatCaGiu_();
+    let x = v.id ? ds.filter(function (d) { return d.id === String(v.id); })[0] : null;
+    if ((v.id || b.bo) && !x) return { ok: false, thongBao: 'Không tìm thấy lượt giữ phòng này. Bấm tải lại rồi thử lại.' };
+    if (!b.bo) {
+      const trung = ds.filter(function (d) {
+        return d.tt !== 'Đã bỏ' && d.id !== String(v.id || '') && d.phong === v.phong && d.tu + d.gioTu < v.den + gioDen && v.tu + gioTu < d.den + d.gioDen;
+      })[0];
+      if (trung) return { ok: false, thongBao: 'Phòng này đã giữ cho "' + trung.lyDo + '" từ ' + ngayNgan_(trung.tu) + ' đến ' + ngayNgan_(trung.den) + '.' };
+    }
+    let t = ss.getSheetByName(TEN_TAB_GIU);
+    if (!t) {
+      t = ss.insertSheet(TEN_TAB_GIU);
+      t.getRange(1, 1, 1, SO_COT_GIU).setValues([TIEU_DE_GIU]).setFontWeight('bold');
+      t.setFrozenRows(1);
+    }
+    if (!x) {
+      let lon = 0;
+      ds.forEach(function (d) { const m = /^G(\d+)$/.exec(d.id); if (m) lon = Math.max(lon, +m[1]); });
+      x = { so: t.getLastRow() + 1, id: 'G' + ('00000' + (lon + 1)).slice(-5) };
+    } else phongDoi[x.phong] = 1;
+    if (!b.bo) Object.assign(x, { phong: v.phong, tu: v.tu, gioTu: gioTu, den: v.den, gioDen: gioDen, lyDo: lyDo });
+    phongDoi[x.phong] = 1;
+    Object.assign(x, { tt: b.bo ? 'Đã bỏ' : 'Đang giữ', suaBoi: chu_(b.nguoi, 40), suaLuc: bayGio_() });
+    t.getRange(x.so, 1, 1, SO_COT_GIU).setNumberFormat('@')
+      .setValues([[x.id, x.phong, x.tu, x.gioTu, x.den, x.gioDen, x.lyDo, x.tt, x.suaBoi, x.suaLuc]]);
+    SpreadsheetApp.flush();
+    return { ok: true, giu: sachLich_(x), bo: !!b.bo };
+  });
+  // Vẽ lại hàng của phòng vừa đổi ở tab "Naia Spa House"; lỗi vẽ không làm hỏng việc lưu.
+  if (kq.ok) try { capNhatLichPhong(Object.keys(phongDoi)); } catch (x) { console.warn('Vẽ lịch phòng: ' + x); }
+  return kq;
 }
 
 // Lễ tân bấm "Đã đón / Đã tiễn" (hoặc bỏ). b = { id, xong:true|false }
@@ -1423,16 +1492,20 @@ function sapXepTheoNgayDen() {
 const TEN_TAB_PHONG = 'Naia Spa House';
 const HANG_BAT_DAU_PHONG = 31;            // từ tháng 8/2026 (các tháng trước gõ tay, không đụng)
 const MAU_PHONG = '#f7d3c7';
+const MAU_GIU = '#d9d9de';                // phòng đang giữ cho việc khác (tab "Giữ phòng")
+function chuanPhong_(s) { return String(s || '').toUpperCase().replace(/\s*-\s*/g, ' - ').replace(/\s+/g, ' ').trim(); }
 
 function onEdit(e) {
   try {
     const ten = e && e.range && e.range.getSheet().getName();
     doiPhienBanNho_();   // sửa tay trên Sheet → app đọc lại ngay lần sau
-    if (TEN_TAB_BOOKING.indexOf(ten) >= 0) capNhatLichPhong();
+    if (TEN_TAB_BOOKING.indexOf(ten) >= 0 || ten === TEN_TAB_GIU) capNhatLichPhong();
   } catch (x) { /* không làm gián đoạn việc sửa Sheet */ }
 }
 
-function capNhatLichPhong() {
+// chiPhong (không bắt buộc): mảng tên phòng, chỉ vẽ lại hàng của các phòng đó.
+function capNhatLichPhong(chiPhong) {
+  const chi = Array.isArray(chiPhong) ? chiPhong : null;
   const ss = SpreadsheetApp.getActive();
   const tp = ss.getSheetByName(TEN_TAB_PHONG);
   const tb = tabBooking_();
@@ -1453,6 +1526,7 @@ function capNhatLichPhong() {
     (theoPhong[phong] = theoPhong[phong] || []).push({ vao: vao, ra: ra, ten: sach_(hien[r][c.ten]) });
   }
 
+  const giu = docGiu_();
   const cuoi = tp.getLastRow();
   if (cuoi < HANG_BAT_DAU_PHONG) return;
   const cotA = tp.getRange(HANG_BAT_DAU_PHONG, 1, cuoi - HANG_BAT_DAU_PHONG + 1, 1).getValues();
@@ -1462,6 +1536,8 @@ function capNhatLichPhong() {
     if (a instanceof Date) { thang = a; continue; }
     const phong = String(a || '').trim().toUpperCase();
     if (!thang || !phong) continue;
+    if (chi && chi.indexOf(chuanPhong_(phong)) < 0) continue;
+    const kin = {};   // ngày đã có booking: phần giữ phòng không vẽ đè lên
     const y = thang.getFullYear(), m = thang.getMonth();
     const soNgay = new Date(y, m + 1, 0).getDate();
     const dau = Utilities.formatDate(new Date(y, m, 1), tz, 'yyyy-MM-dd');
@@ -1473,9 +1549,24 @@ function capNhatLichPhong() {
       const tu = b.vao < dau ? 1 : Number(b.vao.slice(8));
       const den = b.ra >= sau ? soNgay : Number(b.ra.slice(8)) - 1;   // đêm cuối = ngày check-out − 1
       if (den < tu) return;
+      for (let d = tu; d <= den; d++) kin[d] = 1;
       const vung = tp.getRange(hang, 1 + tu, 1, den - tu + 1);
       vung.merge().setBackground(MAU_PHONG).setWrap(true).setVerticalAlignment('middle').setFontWeight('bold')
         .getCell(1, 1).setValue((b.vao < dau ? '← ' : '') + b.ten + (b.ra > sau ? ' →' : ''));
+    });
+    giu.forEach(function (g) {
+      if (chuanPhong_(g.phong) !== chuanPhong_(phong) || g.den < dau || g.tu >= sau) return;
+      const tu = g.tu < dau ? 1 : Number(g.tu.slice(8)), den = g.den >= sau ? soNgay : Number(g.den.slice(8));
+      const chu = 'GIỮ: ' + g.lyDo + ' (đến ' + g.gioDen + ' ' + ngayNgan_(g.den) + ')';
+      for (let d = tu; d <= den; d++) {
+        if (kin[d]) continue;
+        let het = d;
+        while (het < den && !kin[het + 1]) het++;
+        for (let i = d; i <= het; i++) kin[i] = 1;
+        tp.getRange(hang, 1 + d, 1, het - d + 1).merge().setBackground(MAU_GIU).setWrap(true).setVerticalAlignment('middle').setFontWeight('bold')
+          .getCell(1, 1).setValue(chu);
+        d = het;
+      }
     });
   }
 }

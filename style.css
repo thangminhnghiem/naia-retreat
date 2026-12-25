@@ -1445,6 +1445,30 @@ button.mr-tt:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2p
 /* Thêm của chế độ Hương (21/12): số đỏ cạnh Nhân sự / Bình luận */
 .dong-them .so-dong { display: inline-block; margin-left: 8px; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #d70015; color: #fff; font: 700 12px/18px -apple-system, system-ui, sans-serif; font-style: normal; text-align: center; font-variant-numeric: tabular-nums; vertical-align: 1px; }
 
+/* ===== Giữ phòng (23/12): thanh xám trên bảng Phòng + hộp #hop-giu ===== */
+:root { --giu: #d5d6db; --giu-chu: #3a3b41; }
+@media (prefers-color-scheme: dark) { :root { --giu: #4a4b52; --giu-chu: #f0f0f3; } }
+.bp-giu { position: absolute; height: 26px; border: 0; border-radius: 13px; padding: 0 9px 0 7px; display: flex; align-items: center; gap: 5px;
+  background: var(--giu); color: var(--giu-chu); font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; overflow: clip; cursor: pointer; }
+/* Thanh dài hơn màn hình: chữ lý do dính cạnh cột tên phòng khi vuốt ngang (cần overflow: clip ở trên). */
+.giu-chu { position: sticky; left: 100px; display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+#hop-giu { color-scheme: light dark; }
+.bp-giu span span { overflow: hidden; text-overflow: ellipsis; }
+.bp-giu.qua { opacity: .5; }
+.bp-giu:focus-visible, .dong-giu:focus-visible, .nut-giu:focus-visible, .nut-bo-giu:focus-visible { outline: 2.5px solid var(--chinh); outline-offset: 2px; }
+.ic-khoa { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+i.o-giu { display: inline-block; width: 14px; height: 8px; border-radius: 3px; background: var(--giu); box-shadow: inset 0 0 0 .5px var(--mo); margin-right: 5px; }
+.nut-giu { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 46px; margin: 10px 0 12px; font-size: 15px; }
+.nut-giu .ic-khoa { width: 17px; height: 17px; }
+button.dong-giu { width: 100%; border: 0; font: inherit; color: var(--chu); text-align: left; cursor: pointer; }
+.dong-giu .giua { flex: 1; }
+.dong-giu .giua span { font-variant-numeric: tabular-nums; }
+.giu-sua { margin-left: auto; color: var(--chinh); font-size: 14px; font-weight: 600; }
+.g-xem { margin: 2px 2px 0; font-size: 13.5px; line-height: 1.4; color: var(--mo); overflow-wrap: anywhere; }
+.g-xem.vuong { color: var(--gap); font-weight: 600; }
+.nut-bo-giu { width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--gap); font: inherit; font-weight: 600; cursor: pointer; }
+.nut-bo-giu[hidden] { display: none; }
+
 /* Báo cáo F&B (chế độ Hương, 23/12, fnb.js). Dùng lại khung bc-* của style.css, chỉ thêm phần tiền. */
 /* Cấp hai dưới Retreat | Mini-retreat | F&B: viên nhỏ, không có khay nền, để không lẫn với thanh chọn loại báo cáo. */
 .fb-ky { display: flex; justify-content: center; gap: 4px; margin: -4px 0 8px; }

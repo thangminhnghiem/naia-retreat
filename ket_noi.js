@@ -423,6 +423,33 @@
     return null;
   }
 
+  // ---------- Demo giữ phòng ----------
+  const KHOA_DEMO_GIU = 'naia_demo_giu';
+  function giuDemo() {
+    let k = null;
+    try { k = JSON.parse(localStorage.getItem(KHOA_DEMO_GIU) || 'null'); } catch (e) { k = null; }
+    if (!k || k.ngay !== homNay()) {
+      const h = homNay();
+      k = { ngay: h, ds: [{ id: 'G00001', phong: 'SPA - TRƯỚC', tu: congNgay(h, 15), gioTu: '14:00', den: congNgay(h, 20), gioDen: '12:00', lyDo: 'Sửa phòng', tt: 'Đang giữ', suaBoi: 'Lan', suaLuc: bayGio(600) }] };
+      localStorage.setItem(KHOA_DEMO_GIU, JSON.stringify(k));
+    }
+    return k.ds;
+  }
+  function demoGiu(lenh) {
+    if (lenh.action !== 'luuGiu') return null;
+    const ds = giuDemo(), v = lenh.giu || {};
+    const cu = v.id ? ds.find((d) => d.id === v.id) : null;
+    if (v.id && !cu) return { ok: false, thongBao: 'Không tìm thấy lượt giữ phòng này.' };
+    if (!lenh.bo) {
+      const trung = ds.find((d) => d !== cu && d.phong === v.phong && d.tu + d.gioTu < v.den + v.gioDen && v.tu + v.gioTu < d.den + d.gioDen);
+      if (trung) return { ok: false, thongBao: 'Phòng này đã giữ cho "' + trung.lyDo + '" từ ' + ngayNgan(trung.tu) + ' đến ' + ngayNgan(trung.den) + '.' };
+    }
+    const x = Object.assign({}, cu || { id: 'G' + String(Date.now()).slice(-8) }, lenh.bo ? {} : v, { tt: lenh.bo ? 'Đã bỏ' : 'Đang giữ', suaBoi: lenh.nguoi || '', suaLuc: bayGio() });
+    if (!x.id) x.id = 'G' + String(Date.now()).slice(-8);
+    localStorage.setItem(KHOA_DEMO_GIU, JSON.stringify({ ngay: homNay(), ds: ds.filter((d) => d !== cu).concat(lenh.bo ? [] : [x]) }));
+    return { ok: true, giu: x, bo: !!lenh.bo };
+  }
+
   function demoLich(lenh) {
     const k = khoLich();
     const a = lenh.action;
@@ -578,7 +605,7 @@
         localStorage.setItem(KHOA_DEMO_NHAC, JSON.stringify({ ngay: homNay(), ds: k }));
         return { ok: true, luc };
       }
-      return demoXe(lenh) || demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
+      return demoXe(lenh) || demoGiu(lenh) || demoLich(lenh) || { ok: false, thongBao: 'Lệnh không hợp lệ.' };
     }
     const r = await fetch(API, {
       method: 'POST',
@@ -645,7 +672,7 @@
     return Object.keys(m).map((k) => m[k][m[k].length - 1]).filter((x) => x.boPhan === 'spa' || x.boPhan === 'bep');
   }
 
-  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo };
+  window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo, giuDemo };
   window.NaiaLich = { xeKhop, canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 
