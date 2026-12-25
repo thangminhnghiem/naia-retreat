@@ -134,7 +134,7 @@
   function veDaChot() {
     const tt = dong.find((x) => x.team === 'khach');
     const m = nhomTheoNgay(dong.filter((x) => x.team !== 'khach'));
-    const soXong = dong.filter((x) => x.tt === 'Đã làm').length, soHuy = dong.filter((x) => x.tt === 'Huỷ').length;
+    const soXong = dong.filter((x) => L.daXong(x)).length, soHuy = dong.filter((x) => x.tt === 'Huỷ').length;
     const cx = chiXem();
     let h = cx ? '<div class="o-khung"><h3>Lịch đã chốt · chỉ xem</h3><p class="chu-mo">' + (dong.length - 1) + ' hoạt động · ' + soXong + ' đã làm' + (soHuy ? ' · ' + soHuy + ' huỷ' : '') +
       '. Bấm vào hoạt động để <b>bình luận</b> cho team (Spa / Bếp / Lễ tân nhận thông báo). Muốn dời giờ, thêm hay huỷ: nhắn Lễ tân sửa trên app Naia Vận hành.</p></div>' : '<div class="o-khung"><h3>Đã chốt lịch thực tế</h3>' +
@@ -159,12 +159,12 @@
   }
 
   function dongHd(x, bam, trung, binhLuan) {
-    const lop = (x.tt === 'Huỷ' ? ' huy' : x.tt === 'Đã làm' ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
+    const lop = (x.tt === 'Huỷ' ? ' huy' : !dangNhap() && L.daXong(x) ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
     const the = bam || binhLuan ? 'button' : 'div', soBl = (blMap[x.id] || []).length;
     return '<' + the + ' class="hd' + lop + '"' + (bam ? ' data-sua="' + esc(x.id) + '"' : binhLuan ? ' data-bl-hd="' + esc(x.id) + '"' : '') + '>' +
       '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi"><span class="ten-hd">' + esc(x.hd) + '</span>' +
       '<span class="phu-hd">' + chipTeam(x.team) +
-      (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : '') +
+      (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm' + (x.xongLuc ? ' ' + esc(x.xongLuc.slice(-5)) : '') + '</span>' : !dangNhap() && L.daXong(x) ? '<span class="chip xong">Đã xong</span>' : '') +
       (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
       (!dangNhap() && L.chuaXongQuaGio(x) ? '<span class="chip qua-gio">Quá giờ, chưa bấm Đã làm</span>' : '') +
       (soBl ? '<span class="chip bl-dem ic-bl">' + soBl + '</span>' : binhLuan ? '<span class="chip bl-dem nhat ic-bl">Bình luận</span>' : '') + '</span>' +

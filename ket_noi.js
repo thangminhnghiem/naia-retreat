@@ -304,7 +304,7 @@
       });
     });
     // Demo: 1 việc hôm qua team quên bấm "Đã làm" (để app Quản lý báo "quá giờ").
-    const quen = dong.find((x) => x.ngay === congNgay(h, -1) && (x.team === 'spa' || x.team === 'bep'));
+    const quen = dong.find((x) => x.ngay === congNgay(h, -1) && x.team === 'spa');
     if (quen) { quen.tt = 'Chưa làm'; quen.xongLuc = ''; }
     // Vài thay đổi sau khi khách tới (để thấy ở bảng "Thay đổi").
     const tim = (ten, ngay, hd) => dong.find((x) => x.khach === ten && x.ngay === ngay && x.hd === hd);
@@ -641,7 +641,11 @@
   function phutCua(gio) { const p = String(gio || '').split(':'); return p.length === 2 ? +p[0] * 60 + +p[1] : null; }
   // Quá giờ mà team chưa bấm "Đã làm": ngày đã qua, hoặc hôm nay đã quá giờ kết thúc 15 phút
   // (không ghi giờ kết thúc thì coi như dài 60 phút; không ghi giờ thì chờ hết ngày).
-  function chuaXongQuaGio(x, luc) {
+  function chuaXongQuaGio(x, luc) { return !khoiBam(x) && quaGioXong(x, luc); }
+  // Việc của Bếp không phải bấm "Đã làm" (25/12, Thang chọn): qua giờ ăn thì tự tính là xong, có vấn đề thì bình luận.
+  function khoiBam(x) { return !!x && x.team === 'bep'; }
+  function daXong(x, luc) { return !!x && (x.tt === 'Đã làm' || (khoiBam(x) && quaGioXong(x, luc))); }
+  function quaGioXong(x, luc) {
     if (!canDanhDau(x) || x.tt === 'Đã làm') return false;
     const hn = homNay();
     if (x.ngay < hn) return true;
@@ -654,7 +658,7 @@
   // Tiến độ 1 booking: { tong, xong, quaGio: [việc] }
   function tienDo(viec, luc) {
     const ds = (viec || []).filter(canDanhDau);
-    return { tong: ds.length, xong: ds.filter((x) => x.tt === 'Đã làm').length,
+    return { tong: ds.length, xong: ds.filter((x) => daXong(x, luc)).length,
       quaGio: ds.filter((x) => chuaXongQuaGio(x, luc)).sort((a, b) => (a.ngay + a.gio).localeCompare(b.ngay + b.gio)) };
   }
 
@@ -673,7 +677,7 @@
   }
 
   window.NaiaKetNoi = { DEMO, maBooking, goi, ganItinDemo, xeDemo, xnDemo, blDemo, bookingDemo, nhacDemo, giuDemo };
-  window.NaiaLich = { xeKhop, canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
+  window.NaiaLich = { xeKhop, canhBaoKhach, viecDonPhong, LOAI_DON, GIO_CHECK_IN, GIO_CHECK_OUT, remarkTheoTeam, tachRemark, ghepRemark, luuYTeam, BO_PHAN_BL, blTheoViec, blChuaTraLoi, canDanhDau, chuaXongQuaGio, khoiBam, daXong, tienDo, TEAM, teamCua, thongTinTeam, buaAn, gio24, khoangGio, trungGioVang, khungGio, congNgay, homNay, ngayNgan, tuItinerary, thongTinTuItinerary, lichMau };
 })();
 
 // Kiểu App Store: dòng ngày nhỏ (VD "CHỦ NHẬT, 6 THÁNG 12") ở trên tiêu đề lớn của mỗi trang.

@@ -663,7 +663,7 @@
     const goiTheoId = {}; (dl.goi || []).forEach((g) => { goiTheoId[g.id] = g; });
     const khung = {}; s.co.forEach((b) => { const k = b.goi + '#' + b.ngay; khung[k] = (khung[k] || 0) + (+b.pax || 1); });
     const day = Object.keys(khung).filter((k) => { const g = goiTheoId[k.split('#')[0]]; return g && g.toiDa && khung[k] >= g.toiDa; }).length;
-    const tk = Object.values(dl.viec || {}).reduce((a, t) => ({ tong: a.tong + t.tong, xong: a.xong + t.xong }), { tong: 0, xong: 0 });
+    const tk = Object.entries(dl.viec || {}).filter(([k]) => k !== 'bep').map((e) => e[1]).reduce((a, t) => ({ tong: a.tong + t.tong, xong: a.xong + t.xong }), { tong: 0, xong: 0 });
     h += '<section class="bc-khung bc-hero"><div class="bc-nhan">Booking Mini-retreat trong tháng</div>' +
       '<div class="bc-hero-dong"><b class="bc-so-lon">' + s.booking + '</b>' + soDoi(s.booking, tr.booking, soTr) + '</div>' +
       '<div class="bc-hero-phu"><span><b>' + (s.booking ? (s.khach / s.booking).toFixed(1).replace('.', ',') : '–') + '</b> khách / booking</span></div></section>';
@@ -1225,7 +1225,7 @@
     const daHoiMai = {}; (duLieu.xacNhan || []).forEach((x) => { if (x.ngay === mai) daHoiMai[x.ma] = 1; });
     const blChuaMa = {}; blChua.forEach((x) => { blChuaMa[x.ma] = (blChuaMa[x.ma] || 0) + 1; });
     return { hn, mai, L, dangO, den, di, chay, viecHn, bl, blChua, daHoiMai, blChuaMa,
-      xong: viecHn.filter((x) => x.tt === 'Đã làm').length,
+      xong: viecHn.filter((x) => L.daXong(x)).length,
       quaGio: chay.reduce((n, k) => n + (k.lich ? L.tienDo(k.viec).quaGio.length : 0), 0),
       xeChua: dsXe().filter((x) => x.tt === 'Chưa báo' && x.ngay >= hn && x.ngay <= congNgay(hn, 2)).length,
       chuaChot: chay.filter((k) => canChot(k) && !k.lich).length };
@@ -1252,8 +1252,8 @@
         '</summary><div class="mo-rong">' +
         (viec.length ? '<ul class="viec-chu">' + viec.map((x) => {
           const qg = L.chuaXongQuaGio(x);
-          return '<li class="' + (x.tt === 'Đã làm' ? 'xong' : qg ? 'tre' : '') + '"><b>' + esc(x.gio || '—') + '</b><span>' + esc(x.hd) + ' <small>' + esc(L.thongTinTeam(x.team).ten) + '</small></span><em>' +
-            (x.tt === 'Đã làm' ? '✓' : qg ? 'trễ' : L.canDanhDau(x) ? '·' : '') + '</em></li>'; }).join('') + '</ul>' : '<p class="chu-mo">Hôm nay không có hoạt động.</p>') +
+          return '<li class="' + (L.daXong(x) ? 'xong' : qg ? 'tre' : '') + '"><b>' + esc(x.gio || '—') + '</b><span>' + esc(x.hd) + ' <small>' + esc(L.thongTinTeam(x.team).ten) + '</small></span><em>' +
+            (L.daXong(x) ? '✓' : qg ? 'trễ' : L.canDanhDau(x) ? '·' : '') + '</em></li>'; }).join('') + '</ul>' : '<p class="chu-mo">Hôm nay không có hoạt động.</p>') +
         '<div class="hang-nut"><button class="nut-phu" data-chu-ngay="' + hn + '">Mở lịch theo ngày</button></div>' +
         '</div></details>';
     return { h, van: c.some((x) => x[0] === 'gap' || x[0] === 'vua') };
@@ -1298,7 +1298,7 @@
       if (!ds.length) return;
       const tre = ds.filter((x) => L.chuaXongQuaGio(x)).length;
       if (tre) tom.push('<em>' + ten + ' trễ ' + tre + '</em>');
-      h += dong(ten, ds.filter((x) => x.tt === 'Đã làm').length, ds.length, '', tre);
+      h += dong(ten, ds.filter((x) => L.daXong(x)).length, ds.length, '', tre);
     });
     // Housekeeping: phòng đổi khách tính 1; xong = đã dọn và (check-in/out) Lễ tân kiểm Đạt.
     const phong = nhomDoiKhach(donPhongHn()).map((g) => g.slice().sort((p, q) => mucXong(p) - mucXong(q))[0] && Object.assign({}, g.slice().sort((p, q) => mucXong(p) - mucXong(q))[0], { doi: g.length > 1 }))
