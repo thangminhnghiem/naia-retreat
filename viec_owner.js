@@ -45,8 +45,8 @@
       S.vai = co('owners') ? 'owner' : co('managers') ? 'admin' : '';
       if (!S.vai) { S.tt = 'khong-quyen'; capNhat(); return; }
     } catch (e) { S.tt = e.code === 'permission-denied' ? 'khong-quyen' : 'loi'; S.loi = 'Không đọc được dữ liệu (' + (e.code || e.message) + ').'; capNhat(); return; }
-    // Danh sách nhân viên (app Lịch) để Hương chọn người nhận việc KPI
-    if (S.vai === 'owner') S.huyNv = fb.onSnapshot(fb.collection(fb.db, 'staff'), (q) => { S.nv = q.docs.map((x) => Object.assign({ id: x.id }, x.data())).filter((p) => p.active !== false); capNhat(); }, (e) => console.warn(e));
+    // Danh sách nhân viên (app Lịch) để Hương / Admin chọn người nhận việc KPI
+    S.huyNv = fb.onSnapshot(fb.collection(fb.db, 'staff'), (q) => { S.nv = q.docs.map((x) => Object.assign({ id: x.id }, x.data())).filter((p) => p.active !== false); capNhat(); }, (e) => console.warn(e));
     S.huy = fb.onSnapshot(fb.collection(fb.db, 'viec'), (q) => {
       S.ds = q.docs.map((x) => Object.assign({ id: x.id }, x.data())); S.tt = 'ok'; capNhat();
     }, (e) => { console.warn(e); S.tt = e.code === 'permission-denied' ? 'chua-quyen-viec' : 'loi'; S.loi = 'Mất kết nối (' + (e.code || '') + ').'; capNhat(); });
@@ -148,7 +148,7 @@
   }
   function oTb(vai) {
     const tt = trangThaiTb(vai);
-    const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Hương giao việc hoặc trả lời';
+    const ai = vai === 'owner' ? 'khi tới giờ nhắc việc, khi Thắng xong việc hoặc trả lời' : 'khi Hương giao việc, khi có người báo xong, xin dời hạn, quá hạn hoặc trả lời';
     if (tt === 'bat') return '<p class="phu vc-tb"><span class="ic-chuong"></span>Đã bật thông báo trên máy này · <button class="nut-lien" data-vc-tb="tat">Tắt</button></p>';
     if (tt === 'khong-ho-tro') return '<p class="phu vc-tb">Trình duyệt này không nhận được thông báo.</p>';
     if (tt === 'can-cai') return '<div class="o-khung vc-tb-o"><p>Muốn điện thoại báo ' + ai + ': bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi mở app từ icon <b>Naia Quản lý</b> trên màn hình.</p></div>';
@@ -211,7 +211,7 @@
     if (ch) return '<div data-viec>' + h + ch + '</div>';
     if (KET_NOI && S.vai !== 'admin') return '<div data-viec>' + h + '<div class="o-khung vc-tb-o"><p>Máy này đang đăng nhập tài khoản của Hương (<b>' + esc(S.email) + '</b>). Mục PA cần tài khoản Google của thư ký (Admin app Lịch).</p><button class="nut-phu" data-vc-dn="doi">Đăng nhập tài khoản khác</button></div></div>';
     const nhac = S.ds.filter((x) => x.loai === 'nhac'), giao = S.ds.filter((x) => x.loai === 'giao' && !x.kpi);
-    h += nhom('Hương giao (kiểu cũ)', giao, 'admin', 'Không còn việc giao kiểu cũ. Việc Hương giao mới nằm ở tab Việc của app Lịch làm việc.');
+    if (giao.some((x) => x.tt !== 'xong')) h += nhom('Hương giao (kiểu cũ)', giao, 'admin', '');
     h += nhom('Nhắc Hương', nhac, 'admin', 'Chưa có nhắc việc nào.', '<button class="nut-lien" data-vc-tao="nhac">+ Tạo nhắc</button>');
     h += oTb('admin');
     if (KET_NOI) h += '<p class="phu vc-tk">Đăng nhập: ' + esc(S.email) + ' · <button class="nut-lien" data-vc-dn="ra">Đăng xuất</button></p>';
@@ -236,7 +236,9 @@
   function daXem() { localStorage.setItem(KHOA_XEM, new Date().toISOString()); }
   function dongBaoAdmin() {
     const n = soCan('admin');
-    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Hương giao ' + n + ' việc cần xem</b><span>Mở PA ›</span></button>' : '') + '</div>';
+    const k = soKpi();
+    return '<div data-viec>' + (n ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Hương giao ' + n + ' việc cần xem</b><span>Mở PA ›</span></button>' : '') +
+      (k ? '<button class="o-khung vc-bao" data-vc-di="1"><b>Việc &amp; KPI: ' + k + ' việc cần xem</b><span>Mở PA ›</span></button>' : '') + '</div>';
   }
 
   // ---------- hộp (dialog) ----------
@@ -246,6 +248,9 @@
     h.innerHTML = noiDung; if (!h.open) h.showModal(); return h;
   }
   const vaiToi = () => KET_NOI ? S.vai : (document.body.classList.contains('che-do-chu') ? 'owner' : 'admin');
+  // Việc & KPI dùng chung cho Hương và Admin (chế độ Quản lý, 25/12, Thang: Admin giao, duyệt và xem KPI cả team như Hương).
+  const tenMinh = () => vaiToi() === 'owner' ? 'Hương' : 'Admin';
+  const tenBl = (c, x) => c.ai === 'owner' ? 'Hương' : c.ai === 'admin' ? 'Admin' : c.ten || tenNv(x);
   function hopTao(loai, sua) {
     const x = sua || null, laNhac = loai === 'nhac';
     const [ng, gi] = x && x.han ? x.han.split('T') : ['', ''];
@@ -372,9 +377,8 @@
       (can ? can + ' việc cần Hương xem' + (qh ? ' · ' + qh + ' quá hạn' : '') : 'Không có việc cần xem') + ' ›</span></button>';
   }
   function manKpi() {
-    const ch = trangThaiKhung(true);
+    const ch = trangThaiKhung(document.body.classList.contains('che-do-chu'));
     if (ch) return '<div data-viec>' + ch + '</div>';
-    if (KET_NOI && S.vai !== 'owner') return '<div data-viec><div class="o-khung vc-tb-o"><p>Mục này chỉ dành cho Hương. Máy đang đăng nhập <b>' + esc(S.email) + '</b>.</p><button class="nut-phu" data-vc-dn="doi">Đăng nhập tài khoản khác</button></div></div>';
     const ds = kpis(), mo = ds.filter((x) => !xongKp(x));
     let h = '<div data-viec><h2 class="nhom" style="margin-top:4px">Việc &amp; KPI</h2>';
     h += '<div class="kp-o4">' + [['do', mo.filter(quaHanKp).length, 'Quá hạn'], ['vang', mo.filter(sapHanKp).length, 'Sắp hạn'], ['xanh', mo.filter((x) => ttKp(x) === 'nhan').length, 'Đang làm'], ['tim', mo.filter((x) => ttKp(x) === 'choduyet').length, 'Chờ duyệt']]
@@ -383,7 +387,7 @@
     if (KP.tab === 'bc') return h + baoCaoKp(ds) + '</div>';
     h += '<button class="nut-phu kp-giao" data-kp-giao="1">+ Giao việc mới</button>';
     const can = mo.filter(canXem).sort((a, b) => (ttKp(a) === 'choduyet' ? 0 : 1) - (ttKp(b) === 'choduyet' ? 0 : 1) || theoHanKp(a, b));
-    h += '<div class="vc-nhom"><div class="vc-dau"><b>Cần Hương xem' + (can.length ? ' (' + can.length + ')' : '') + '</b></div>' + (can.length ? can.map(dongKp).join('') : '<p class="trong vc-trong">Không có việc nào cần xem.</p>') + '</div>';
+    h += '<div class="vc-nhom"><div class="vc-dau"><b>Cần ' + tenMinh() + ' xem' + (can.length ? ' (' + can.length + ')' : '') + '</b></div>' + (can.length ? can.map(dongKp).join('') : '<p class="trong vc-trong">Không có việc nào cần xem.</p>') + '</div>';
     const lam = mo.filter((x) => !canXem(x)).sort(theoHanKp);
     h += '<div class="vc-nhom"><div class="vc-dau"><b>Đang làm' + (lam.length ? ' (' + lam.length + ')' : '') + '</b></div>' + (lam.length ? lam.map(dongKp).join('') : '<p class="trong vc-trong">Chưa có việc đang làm.</p>') + '</div>';
     const ym = bayGio().slice(0, 7), nguoi = {};
@@ -393,7 +397,12 @@
       (hang.length ? '<div class="o-khung kp-nguoi">' + hang.map((o) => '<div class="kp-ng"><span class="kp-avt" aria-hidden="true">' + esc(String(o.ten).trim().slice(0, 1).toUpperCase()) + '</span><div class="kp-ng-g"><b>' + esc(o.ten) + '</b> <small>· ' + (o.k.tinh ? o.k.dung + '/' + o.k.tinh + ' đúng hạn' : 'chưa đến hạn') + '</small><div class="kp-thanh"><i style="width:' + (o.k.tiLe || 0) + '%"></i></div></div><span class="kp-pt">' + (o.k.tiLe == null ? '–' : o.k.tiLe + '%') + '</span></div>').join('') + '</div>' : '<p class="trong vc-trong">Tháng này chưa có việc có hạn.</p>') + '</div>';
     const xong = ds.filter(xongKp).sort((a, b) => String(b.xongLuc).localeCompare(String(a.xongLuc))).slice(0, 20);
     if (xong.length) h += '<details class="vc-xong"><summary>Đã xong gần đây (' + xong.length + ')</summary>' + xong.map(dongKp).join('') + '</details>';
-    return h + oTb('owner') + '</div>';
+    return h + (vaiToi() === 'owner' ? oTb('owner') : '') + '</div>';
+  }
+  // Chế độ Quản lý, tab PA: Việc & KPI ở trên, nhắc Hương + việc kiểu cũ ở dưới.
+  function manQl() {
+    if (trangThaiKhung(false) || (KET_NOI && S.vai !== 'admin')) return manAdmin();
+    return manKpi() + manAdmin();
   }
   function baoCaoKp(ds) {
     const ym = KP.thang || bayGio().slice(0, 7), [y, m] = ym.split('-').map(Number);
@@ -408,12 +417,12 @@
     const nay = bayGio();
     const tre = ds.filter((x) => x.han && x.han.slice(0, 7) === ym && ttKp(x) !== 'choxn' && ((xongKp(x) && !x.dungHan) || (!xongKp(x) && x.han < nay && ttKp(x) !== 'choduyet'))).sort(theoHanKp);
     h += '<div class="vc-nhom"><div class="vc-dau"><b>Việc trễ' + (tre.length ? ' (' + tre.length + ')' : '') + '</b></div>' + (tre.length ? tre.map(dongKp).join('') : '<p class="trong vc-trong">Không có việc trễ.</p>') + '</div>';
-    return h + '<p class="phu kp-ghi">Chỉ tính việc đã xác nhận có hạn trong tháng. Đúng hạn: lần báo xong được Hương bấm Đạt nằm trước hạn. Việc chưa đến hạn không tính vào tỉ lệ.</p>';
+    return h + '<p class="phu kp-ghi">Chỉ tính việc đã xác nhận có hạn trong tháng. Đúng hạn: lần báo xong được Hương hoặc Admin bấm Đạt nằm trước hạn. Việc chưa đến hạn không tính vào tỉ lệ.</p>';
   }
   // Số trên tab Việc của Hương
   function soKpi() {
     mo();
-    if (KET_NOI && (S.tt !== 'ok' || S.vai !== 'owner')) return 0;
+    if (KET_NOI && (S.tt !== 'ok' || !S.vai)) return 0;
     return kpis().filter(canXem).length;
   }
   const themLs = (x, text) => { x.lichSu = (x.lichSu || []).concat([{ at: new Date().toISOString(), text }]).slice(-40); return x; };
@@ -435,16 +444,16 @@
       const ut = h.querySelector('#kp-ut').value, lap = h.querySelector('#kp-lap').value;
       if (x) {
         const m = Object.assign({}, x, { text: text.slice(0, 200), uuTien: ut, lap });
-        if (han !== x.han) { m.han = han; themLs(m, 'Hương đổi hạn thành ' + nhanHan(han)); }
-        if (m.tt === 'choxn') { m.tt = 'nhan'; m.xnLuc = new Date().toISOString(); m.hanGoc = m.han; themLs(m, 'Hương xác nhận hạn ' + nhanHan(m.han)); }
+        if (han !== x.han) { m.han = han; themLs(m, tenMinh() + ' đổi hạn thành ' + nhanHan(han)); }
+        if (m.tt === 'choxn') { m.tt = 'nhan'; m.boi = tenMinh(); m.xnLuc = new Date().toISOString(); m.hanGoc = m.han; themLs(m, tenMinh() + ' xác nhận hạn ' + nhanHan(m.han)); }
         ghi(m); h.close(); veLai(); return;
       }
       const p = nv.find((o) => o.id === h.querySelector('#kp-ai').value);
       if (!p) { h.querySelector('#kp-loi').textContent = 'Chọn người nhận việc.'; return; }
       const now = new Date().toISOString();
       ghi(themLs({ id: uid(), loai: 'giao', kpi: true, to: p.id, toEmail: String(p.email || '').trim().toLowerCase(), toName: p.name || '', text: text.slice(0, 200), nguon: '', giaoNgay: bayGio().slice(0, 10),
-        han, hanGoc: han, uuTien: ut, lap, tt: 'nhan', tao: 'owner', by: '', byEmail: S.email, createdAt: now, xnLuc: now, tuXn: false, xinDoi: null, soDoi: 0,
-        ketQua: null, baoXongLuc: '', traLai: 0, xongLuc: '', dungHan: false, bl: [], lichSu: [] }, 'Hương giao việc, hạn ' + nhanHan(han)));
+        han, hanGoc: han, uuTien: ut, lap, tt: 'nhan', tao: vaiToi(), boi: tenMinh(), by: '', byEmail: S.email, createdAt: now, xnLuc: now, tuXn: false, xinDoi: null, soDoi: 0,
+        ketQua: null, baoXongLuc: '', traLai: 0, xongLuc: '', dungHan: false, bl: [], lichSu: [] }, tenMinh() + ' giao việc, hạn ' + nhanHan(han)));
       h.close(); veLai();
     };
   }
@@ -463,7 +472,7 @@
     if (!xongKp(x) && t !== 'choxn') nut += '<button class="nut-chinh" data-kp-lam="sua">Sửa</button>';
     if (!xongKp(x)) nut += '<button class="nut-chinh do" data-kp-lam="xoa">Xoá</button>';
     b += nut ? '<div class="ns-nut vc-nut">' + nut + '</div>' : '';
-    b += '<h4 class="vc-bl-dau">Trao đổi</h4>' + ((x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === 'owner' ? ' cua-minh' : '') + '"><b>' + esc(c.ai === 'owner' ? 'Hương' : c.ten || tenNv(x)) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + linkHoa(c.text) + '</div></div>').join('') || '<p class="trong">Chưa có trao đổi.</p>');
+    b += '<h4 class="vc-bl-dau">Trao đổi</h4>' + ((x.bl || []).map((c) => '<div class="ns-bl' + (c.ai === vaiToi() ? ' cua-minh' : '') + '"><b>' + esc(tenBl(c, x)) + '</b> <span class="phu">' + esc(gioLuc(c.at)) + '</span><div>' + linkHoa(c.text) + '</div></div>').join('') || '<p class="trong">Chưa có trao đổi.</p>');
     b += '<form id="kp-bl"><label class="truong">Nhận xét / trả lời (bắt buộc khi Trả lại)<textarea id="kp-bl-chu" maxlength="500"></textarea></label><p class="loi-hop" id="kp-bl-loi"></p><div class="ns-nut"><button class="nut-phu" type="submit">Gửi</button><button class="nut-chinh" type="button" data-dong>Đóng</button></div></form>';
     const ls = (x.lichSu || []).slice(-10).reverse();
     if (ls.length) b += '<details class="vc-xong kp-ls"><summary>Lịch sử (' + (x.lichSu || []).length + ')</summary>' + ls.map((l) => '<p><span class="phu">' + esc(gioLuc(l.at)) + '</span> ' + esc(l.text) + '</p>').join('') + '</details>';
@@ -473,15 +482,16 @@
     const luu = (m) => { ghi(m); h.close(); veLai(); };
     h.querySelectorAll('[data-kp-lam]').forEach((nb) => nb.onclick = async () => {
       const k = nb.dataset.kpLam, now = new Date().toISOString(), m = Object.assign({}, x), loi = loBl();
-      if (loi && k !== 'sua' && k !== 'xoa') m.bl = (x.bl || []).concat([{ ai: 'owner', text: loi, at: now }]);
-      if (k === 'xn') { m.tt = 'nhan'; m.xnLuc = now; m.hanGoc = x.han; themLs(m, 'Hương xác nhận hạn ' + nhanHan(x.han)); return luu(m); }
+      if (loi && k !== 'sua' && k !== 'xoa') m.bl = (x.bl || []).concat([{ ai: vaiToi(), text: loi, at: now }]);
+      if (k !== 'sua' && k !== 'xoa') m.boi = tenMinh();
+      if (k === 'xn') { m.tt = 'nhan'; m.xnLuc = now; m.hanGoc = x.han; themLs(m, tenMinh() + ' xác nhận hạn ' + nhanHan(x.han)); return luu(m); }
       if (k === 'sua') { hopGiaoKp(x); return; }
       if (k === 'xoa') { if (!(await NaiaHoi.hoi('Xoá việc này? Việc sẽ không còn trong KPI.', { nut: 'Xoá', nguy: true }))) return; xoa(x.id); h.close(); veLai(); return; }
-      if (k === 'doi-ok') { m.han = x.xinDoi.han; m.soDoi = (Number(x.soDoi) || 0) + 1; m.xinDoi = null; themLs(m, 'Hương đồng ý dời hạn sang ' + nhanHan(m.han)); return luu(m); }
-      if (k === 'doi-ko') { m.xinDoi = null; themLs(m, 'Hương không đồng ý dời hạn'); return luu(m); }
+      if (k === 'doi-ok') { m.han = x.xinDoi.han; m.soDoi = (Number(x.soDoi) || 0) + 1; m.xinDoi = null; themLs(m, tenMinh() + ' đồng ý dời hạn sang ' + nhanHan(m.han)); return luu(m); }
+      if (k === 'doi-ko') { m.xinDoi = null; themLs(m, tenMinh() + ' không đồng ý dời hạn'); return luu(m); }
       if (k === 'dat') {
         m.tt = 'xong'; m.xongLuc = now; m.dungHan = !!x.baoXongLuc && new Date(x.baoXongLuc) <= new Date(x.han);
-        themLs(m, 'Hương bấm Đạt' + (m.dungHan ? ' (đúng hạn)' : ' (trễ hạn)'));
+        themLs(m, tenMinh() + ' bấm Đạt' + (m.dungHan ? ' (đúng hạn)' : ' (trễ hạn)'));
         luu(m);
         if (x.lap) {   // việc lặp lại: tạo kỳ sau, đã xác nhận sẵn
           const han = lapTiep(x.han, x.lap);
@@ -492,12 +502,12 @@
       }
       if (k === 'tra') {
         if (!loi) { h.querySelector('#kp-bl-loi').textContent = 'Viết lý do trả lại vào ô Nhận xét.'; h.querySelector('#kp-bl-chu').focus(); return; }
-        m.tt = 'nhan'; m.traLai = (Number(x.traLai) || 0) + 1; themLs(m, 'Hương trả lại: ' + loi); return luu(m);
+        m.tt = 'nhan'; m.traLai = (Number(x.traLai) || 0) + 1; themLs(m, tenMinh() + ' trả lại: ' + loi); return luu(m);
       }
     });
     h.querySelector('#kp-bl').onsubmit = (e) => {
       e.preventDefault(); const text = loBl(); if (!text) return;
-      ghi(Object.assign({}, x, { bl: (x.bl || []).concat([{ ai: 'owner', text, at: new Date().toISOString() }]) })); hopKp(x.id); veLai();
+      ghi(Object.assign({}, x, { bl: (x.bl || []).concat([{ ai: vaiToi(), text, at: new Date().toISOString() }]) })); hopKp(x.id); veLai();
     };
   }
 
@@ -528,5 +538,5 @@
   // Cứ 1 phút vẽ lại nếu đang mở, để "Tới giờ" hiện đúng lúc.
   setInterval(() => { if (coKhung() && !document.querySelector('dialog[open]')) veLai(); }, 60e3);
 
-  window.NaiaViec = { khungOwner, manAdmin, dongBaoAdmin, soCan, soChuaXem, daXem, gan, manKpi, soKpi };
+  window.NaiaViec = { khungOwner, manAdmin, dongBaoAdmin, soCan, soChuaXem, daXem, gan, manKpi, manQl, soKpi };
 })();

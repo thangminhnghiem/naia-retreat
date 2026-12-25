@@ -1115,7 +1115,7 @@
     nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
       : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
       : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'chu-them' ? veThemChu() : man === 'bao-cao' ? segBc() + (bcFnb() ? NaiaFnb.html() : bcMini() ? veBaoCaoMini() : veBaoCao())
-      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : man === 'chu-viec' ? window.NaiaViec.manKpi() : veTim();
+      : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manQl() : man === 'chu-viec' ? window.NaiaViec.manKpi() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
     nd.querySelectorAll('[data-xem-mini]').forEach((b) => b.onclick = () => {
@@ -1416,7 +1416,7 @@
   function soViec() {
     const el = $('#so-viec'); if (!el || !window.NaiaViec) return;
     if (man === 'viec' && !cheDoChu()) window.NaiaViec.daXem();
-    const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem();
+    const k = cheDoChu() ? 0 : window.NaiaViec.soChuaXem() + window.NaiaViec.soKpi();
     el.hidden = !k; el.textContent = k > 9 ? '9+' : k;
     const ek = $('#so-kpi');   // tab Việc của Hương: việc chờ xác nhận / chờ duyệt / xin dời hạn / quá hạn
     if (ek) { const n = cheDoChu() ? window.NaiaViec.soKpi() : 0; ek.hidden = !n; ek.textContent = n > 9 ? '9+' : n; }
