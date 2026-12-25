@@ -99,7 +99,7 @@ function doGet(e) {
 // 2) Giữa các lần gọi: nhớ tạm kết quả đọc (CacheService) GIAY_NHO giây. Có ai sửa qua app (mọi lệnh không phải "đọc")
 //    hoặc sửa tay trên Sheet (onEdit) → đổi "phiên bản" → bản nhớ cũ bỏ đi, lần sau đọc lại Sheet.
 const GIAY_NHO = 45;
-const LENH_DOC = { docVanHanh: 1, docItin: 1, docLich: 1, docNgay: 1, miniDoc: 1, miniBaoCao: 1 };
+const LENH_DOC = { docVanHanh: 1, docItin: 1, docLich: 1, docNgay: 1, miniDoc: 1, miniBaoCao: 1, fnbBaoCao: 1 };
 let NHO_ = {};
 function nhoTrong_(khoa, fn) { if (!(khoa in NHO_)) NHO_[khoa] = fn(); return NHO_[khoa]; }
 function phienBanNho_() {
@@ -155,6 +155,8 @@ function doPost(e) {
     miniXong: miniXong_, miniThu: miniThu_, miniKhongDen: miniKhongDen_, miniSuaKhach: miniSuaKhach_, miniSuaViec: miniSuaViec_, miniBl: function (x) { return miniBl_(x, v.vaiTro); },
     docNgay: docNgay_, xacNhanNgay: xacNhanNgay_ };   // 06/12: Lễ tân hỏi lịch ngày mai trên app Vận hành
   if (!LENH_DOC[b.action] && (LENH_VH[b.action] || LENH_QL[b.action])) doiPhienBanNho_();   // lệnh sửa: bỏ bản nhớ cũ (trước + sau)
+  // Báo cáo F&B (23/12): file Fnb.gs, chỉ đọc. Có số tiền nên chỉ PIN Hương.
+  if (b.action === 'fnbBaoCao') return traJson_(v.vaiTro === 'chu' ? fnbBaoCao_(b) : { ok: false, loi: 'sai_quyen', thongBao: 'Chỉ mã PIN Hương xem được báo cáo F&B.' });
   if (b.action === 'docVanHanh') return traJson_(nhoTam_('vh', docVanHanh_));
   if (b.action === 'miniDoc') return traJson_(nhoTam_('mini_' + (v.vaiTro === 'vh' ? 'vh' : 'ql'), function () { return miniDoc_(v.vaiTro); }));
   // Lịch theo ngày: nhớ 45 giây theo ngày + danh sách booking (bỏ nhớ khi có lệnh sửa, như các lệnh đọc khác).

@@ -202,6 +202,7 @@
 
   $('#nut-tim').addEventListener('click', () => { man = 'tim'; ve(); window.scrollTo(0, 0); const o = $('#o-tim'); if (o) o.focus(); });
   $('#nut-tai').addEventListener('click', async () => {
+    if (window.NaiaFnb) NaiaFnb.lamMoi();
     if (await tai(localStorage.getItem(KHOA_PIN) || '', false)) ve();
   });
 
@@ -627,13 +628,15 @@
   // ---------- Báo cáo tháng Mini-retreat (20/12, Thang: "có báo cáo riêng") ----------
   // Dữ liệu từ lệnh miniBaoCao (mini.js baoCao). Không có tiền. Dùng chung khung bc-* và các nút ‹ › / cột của Báo cáo Retreat.
   const KHOA_BC_MINI = 'naia_bc_mini';
+  function bcFnb() { return !!window.NaiaFnb && cheDoChu() && localStorage.getItem(KHOA_BC_MINI) === '2'; }   // có số tiền: chỉ chế độ Hương
   function bcMini() { return !!window.NaiaMini && localStorage.getItem(KHOA_BC_MINI) === '1'; }
   function segBc() {
     if (!window.NaiaMini) return '';
-    const m = bcMini();
+    const m = bcMini(), f = bcFnb();
     return '<div class="phan-doan mr-seg" role="group" aria-label="Loại báo cáo">' +
-      '<button type="button" data-bc-mini="0" aria-pressed="' + !m + '"' + (m ? '' : ' class="chon"') + '>Retreat</button>' +
-      '<button type="button" data-bc-mini="1" aria-pressed="' + m + '"' + (m ? ' class="chon"' : '') + '>Mini-retreat</button></div>';
+      '<button type="button" data-bc-mini="0" aria-pressed="' + !(m || f) + '"' + (m || f ? '' : ' class="chon"') + '>Retreat</button>' +
+      '<button type="button" data-bc-mini="1" aria-pressed="' + m + '"' + (m ? ' class="chon"' : '') + '>Mini-retreat</button>' +
+      (window.NaiaFnb && cheDoChu() ? '<button type="button" data-bc-mini="2" aria-pressed="' + f + '"' + (f ? ' class="chon"' : '') + '>F&amp;B</button>' : '') + '</div>';
   }
   function veBaoCaoMini() {
     const thTr = thangLech(thangBC, -1), soTr = +thTr.slice(5), hn = homNay(), soNgay = soNgayThang(thangBC);
@@ -1111,7 +1114,7 @@
     const nd = $('#noi-dung');
     nd.innerHTML = man === 'sap-toi' ? (chuMode || !window.NaiaMini ? veSapToi() : segMini() + (mini ? NaiaMini.htmlQl() : veSapToi()))
       : man === 'mini-goi' ? (window.NaiaMini ? NaiaMini.htmlGoi() : '') : man === 'lich' ? phanDoanLich() + veLich() : man === 'phong' ? phanDoanLich() + vePhong()
-      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'chu-them' ? veThemChu() : man === 'bao-cao' ? segBc() + (bcMini() ? veBaoCaoMini() : veBaoCao())
+      : man === 'dua-don' ? veDuaDon() : man === 'them' ? veThem() : man === 'chu-them' ? veThemChu() : man === 'bao-cao' ? segBc() + (bcFnb() ? NaiaFnb.html() : bcMini() ? veBaoCaoMini() : veBaoCao())
       : man === 'chu' ? (window.NaiaMini ? segMini() + (mini ? NaiaMini.htmlQl() : veChu()) : veChu()) : man === 'chu-rt' ? veChuRetreat() : man === 'chu-bl' || man === 'bl' ? veChuBl() : man === 'chu-ns' ? window.NaiaNhanSu.html() : man === 'viec' ? window.NaiaViec.manAdmin() : man === 'chu-viec' ? window.NaiaViec.manKpi() : veTim();
     if (man === 'chu-ns') window.NaiaNhanSu.gan(nd, ve);
     if (window.NaiaMini && (mini || man === 'mini-goi')) NaiaMini.ganQl(nd, ve);
@@ -1150,6 +1153,8 @@
         ve();
         $('#chi-tiet-ngay').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+    } else if (man === 'bao-cao' && bcFnb()) {
+      NaiaFnb.gan(nd, () => { if (man === 'bao-cao' && bcFnb()) ve(); });
     } else if (man === 'bao-cao') {
       nd.querySelectorAll('[data-bc]').forEach((b) => b.onclick = () => { thangBC = thangLech(thangBC, Number(b.dataset.bc)); cotChon = ''; ve(); });
       const chonCot = (b) => {

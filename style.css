@@ -1468,3 +1468,46 @@ button.dong-giu { width: 100%; border: 0; font: inherit; color: var(--chu); text
 .g-xem.vuong { color: var(--gap); font-weight: 600; }
 .nut-bo-giu { width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--gap); font: inherit; font-weight: 600; cursor: pointer; }
 .nut-bo-giu[hidden] { display: none; }
+
+/* Báo cáo F&B (chế độ Hương, 23/12, fnb.js). Dùng lại khung bc-* của style.css, chỉ thêm phần tiền. */
+/* Cấp hai dưới Retreat | Mini-retreat | F&B: viên nhỏ, không có khay nền, để không lẫn với thanh chọn loại báo cáo. */
+.fb-ky { display: flex; justify-content: center; gap: 4px; margin: -4px 0 8px; }
+.fb-ky button { position: relative; min-width: 72px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--mo); font-size: 14px; font-weight: 550; isolation: isolate; }
+.fb-ky button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 999px; }
+.fb-ky button.chon { color: var(--chinh); font-weight: 700; }
+.fb-ky button.chon::before { background: color-mix(in srgb, var(--chinh) 16%, transparent); }
+.fb-tien { font-size: clamp(30px, 10.6vw, 44px); white-space: nowrap; }
+.fb-vua { font-size: clamp(17px, 5.4vw, 22px); white-space: nowrap; }
+.fb-tien.am, .fb-vua.am { color: var(--gap); }
+.fb-xem .bc-hero-dong:has(.fb-tien) { flex-wrap: wrap; }
+.fb-xem .bc-hero-dong:has(.fb-tien) .bc-doi { margin-bottom: 3px; }
+.fb-xem .dau-thang .nut-nho:disabled { opacity: .35; cursor: default; }
+.fb-xem .dau-thang h2 { text-align: center; }
+.fb-xem .bc-ghi .fb-chu { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+.fb-chu { border: 0; background: none; padding: 0 4px; color: var(--chinh); font-size: 14px; font-weight: 650; min-height: 44px; }
+.fb-doc { justify-content: space-between; flex-wrap: nowrap !important; align-items: center !important; min-height: 48px !important; }
+.fb-doc > div { min-width: 0; }
+.fb-doc .bc-so { display: block; font-size: 24px; }
+.fb-doc span { display: block; margin-top: 4px; }
+.fb-doc .fb-chu { flex: none; }
+.fb-tuan .bc-cot { padding: 0 5px; }
+.fb-tuan .bc-cot i { border-radius: 10px 10px 2px 2px; }
+.fb-truc7 { display: flex; margin-top: 10px; font-size: 12px; color: var(--mo); }
+.fb-truc7 span { flex: 1; text-align: center; }
+.fb-xem .bc-dong small { display: block; margin-top: 2px; font-size: 13px; color: var(--mo); }
+.fb-xem .bc-dong span { overflow-wrap: anywhere; }
+.fb-xem .bc-dong b { flex: none; white-space: nowrap; }
+.fb-mo { width: 100%; border: 0; border-top: 1px solid var(--vien); background: none; text-align: left; color: var(--chu); min-height: 52px; cursor: pointer; }
+.fb-mo:first-child { border-top: 0; }
+.fb-mo::after { content: "›"; color: var(--mo); font-size: 18px; }
+.fb-het { display: block; width: 100%; margin-top: 12px; }
+.fb-xem .bc-ngang-dau b { white-space: nowrap; }
+.fb-xem .bc-ngang-dau small { font-weight: 500; font-size: 13px; color: var(--mo); }
+.fb-xem .bc-dong s, .fb-xem .bc-dong .fb-huy { color: var(--mo); }
+.fb-trong { text-align: center; padding: 26px 18px; }
+.fb-trong h3 { font-size: 17px; margin-bottom: 4px; }
+.fb-trong p { margin: 0; font-size: 14px; color: var(--mo); }
+.fb-xem :is(button):focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+.fb-xem.dang { opacity: .55; pointer-events: none; }
+.fb-xem .bc-ngang-dau .bc-ten { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.fb-xem .bc-ngang-dau small { flex: none; }

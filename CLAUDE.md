@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v124`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v125`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -133,3 +133,5 @@ Thứ tự khi sửa giao diện: đọc các quy tắc ở trên → làm → s
 **Cộng tác viên (22/12, naia-v119–v120):** staff có `ctv: true` (vẫn thuộc một team, đặt trong Nhân sự của app Lịch) chỉ nhận việc Hương giao. nhan_su.js `nguoi()` bỏ họ khỏi lịch, thiếu người, người nhận Bảng tin; viec_owner.js vẫn có họ trong "Giao cho" (ghi "· Cộng tác viên") và KPI theo người. **naia-v121:** ô "Giao cho" không chọn sẵn ai, chia nhóm Marketing / Admin / Nhân viên các team khác / Cộng tác viên (`chonNguoi`); trước đó tự chọn người đầu danh sách, trông như chỉ giao được cho cộng tác viên.
 
 **Itinerary mẫu 4 ngày (23/12, naia-v122):** `quan-ly/itinerary/retreat.html` giống repo naia-itinerary (PR 1–2): ngày = Arrival / Refresh / Recovery / Rebalance, giờ theo PDF mẫu, ô "N days" có dòng "N-night accommodation" (tự tính theo booking), dòng tối `days[].night` "Sleep deeply and rest well." (mọi ngày trừ ngày cuối, xoá trống = không in), Small text của Highlight box xuống dòng được. Tạo từ booking dài/ngắn hơn: cùng quy tắc `NaiaLich.lichMau`. Sửa mẫu thì sửa cả 2 repo và `lichMau`.
+
+**Báo cáo F&B cho Hương (23/12, naia-v125, Code.gs đổi + tệp mới `apps_script/Fnb.gs`):** Thang: app bán hàng F&B (repo naia-pos) chỉ có báo cáo ngày + chốt ca; Hương xem ngày / tuần / tháng ở đây, CHỈ XEM. Màn `bao-cao` ở chế độ Hương có nút thứ 3 F&B trong `segBc` (localStorage `naia_bc_mini` = '2', `bcFnb()`; chế độ Quản lý không thấy) → `fnb.js` (`window.NaiaFnb.html/gan/lamMoi`), CSS khối "Báo cáo F&B" cuối style.css. Lệnh đọc `fnbBaoCao` {kieu: day|week|month, ngay}: có số tiền nên máy chủ CHỈ trả cho PIN Hương. Fnb.gs mở Sheet "Naia F&B" bằng Script Property `FNB_SHEET_ID` (KHÔNG ghi ID vào repo), không ghi gì vào Sheet đó; tệp TỰ TẠO từ naia-pos `test/build-fnb-gs.js`, đừng sửa tay. Hàng Ngày / Tuần / Tháng cố ý khác kiểu `.phan-doan` (Thang: hai hàng giống nhau khó nhìn). Thông báo cho Hương khi chốt ca: để sau.
