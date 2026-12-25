@@ -176,13 +176,13 @@
   }
 
   function dongHd(x, trung) {
-    const lop = (x.tt === 'Huỷ' ? ' huy' : x.tt === 'Đã làm' ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
+    const lop = (x.tt === 'Huỷ' ? ' huy' : L.daXong(x) ? ' xong' : '') + (x.team === 'ngoai' ? ' ngoai' : '');
     const t = L.thongTinTeam(x.team), v = trung[x.id];
     return '<button class="hd' + lop + '" data-sua="' + esc(x.id) + '">' +
       '<span class="gio">' + esc(x.gio || '—') + (x.den ? '<small>–' + esc(x.den) + '</small>' : '') + '</span><span class="noi">' +
       '<span class="ten-hd">' + esc(x.hd) + '</span>' +
       '<span class="phu-hd"><span class="chip team-' + t.id + '">' + t.ten + '</span>' +
-      (x.tt === 'Đã làm' ? '<span class="chip xong">Đã làm</span>' : '') + (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
+      (L.daXong(x) ? '<span class="chip xong">' + (x.tt === 'Đã làm' ? 'Đã làm' : 'Đã xong') + '</span>' : '') + (x.tt === 'Huỷ' ? '<span class="chip huy">ĐÃ HUỶ</span>' : '') +
       (x.team === 'bep' && x.tt !== 'Huỷ' && !x.an && L.buaAn(x.hd) ? '<span class="chip doi">chưa hỏi món</span>' : '') + '</span>' +
       (x.an ? '<span class="mon"><i>Món</i>' + esc(x.an) + '</span>' : '') +
       (x.uong ? '<span class="mon"><i>Uống</i>' + esc(x.uong) + '</span>' : '') +

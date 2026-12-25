@@ -233,17 +233,17 @@
     return { ten: m[0].charAt(0).toUpperCase() + m[0].slice(1), mon };
   }
   function theViec(x, coTenKhach) {
-    const daLam = x.tt === 'Đã làm', huy = x.tt === 'Huỷ';
+    const daLam = L.daXong(x), huy = x.tt === 'Huỷ';
     const t = L.thongTinTeam(x.team);
     const p = (x.gio || '').split(':');
     const now = new Date();
     const ngoai = chung(x.team);
-    const quaGio = !ngoai && !daLam && !huy && x.ngay === homNay() && x.gio && (+p[0] * 60 + +p[1]) < now.getHours() * 60 + now.getMinutes() - 15;
+    const quaGio = !ngoai && !L.khoiBam(x) && !daLam && !huy && x.ngay === homNay() && x.gio && (+p[0] * 60 + +p[1]) < now.getHours() * 60 + now.getMinutes() - 15;
     const canh = !ngoai && !huy && (x.team === 'bep' || x.team === 'spa' || x.team === 'yoga') ? L.canhBaoKhach(thongTin(x.ma), x.team) : [];
     // Dòng đã lên nhãn đỏ thì không lặp lại trong khung lưu ý.
     const luuY = luuYCho(x.ma, x.team === 'le_tan' ? 'le_tan' : x.team).split('\n').filter((d) => !canh.some((c) => d.includes(c))).join('\n');
     const doi = moiDoi(x);
-    const duocDanh = cuaToi(x) && !huy;
+    const duocDanh = cuaToi(x) && !huy && !L.khoiBam(x);   // Bếp không phải bấm (25/12)
     const vang = trungVang[x.id];
     const bls = blMap[x.id] || [], cuoi = bls[bls.length - 1];
     // Bữa ăn: món lễ tân gõ chung vào tên hoạt động ("Breakfast 9am Grilled cheese Toast") → tách ra làm Món, tên chỉ còn "Breakfast".
@@ -425,14 +425,15 @@
     const homnay = d === homNay();
     const ds = viec().filter((x) => x.ngay === d && hienCho(x)).sort(sapXep);
     const can = ds.filter((x) => x.tt !== 'Huỷ' && cuaToi(x));
-    const xong = can.filter((x) => x.tt === 'Đã làm').length;
+    const xong = can.filter((x) => L.daXong(x)).length;
+    const tuXong = team === 'bep' ? 'Đã xong' : 'Đã làm';
     // Việc còn phải làm lên trên; việc đã làm + đã huỷ (không mới đổi) gom xuống cuối, bấm mới mở.
-    const xa = (x) => x.tt === 'Đã làm' || (x.tt === 'Huỷ' && !moiDoi(x));
+    const xa = (x) => L.daXong(x) || (x.tt === 'Huỷ' && !moiDoi(x));
     const conLai = ds.filter((x) => !xa(x)), daXong = ds.filter(xa);
     let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
-      (homnay && can.length ? '<span class="co-vong">' + NaiaUI.vong(xong, can.length, 40) + 'Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
+      (homnay && can.length ? '<span class="co-vong">' + NaiaUI.vong(xong, can.length, 40) + tuXong + ' <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
         : '<span><b>' + can.length + '</b> việc</span>') +
-      (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
+      (can.some((x) => !L.daXong(x) && !L.khoiBam(x)) ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : team === 'bep' && homnay && can.length > xong ? '<small class="goi-y-tick">Qua giờ ăn, bữa tự tính là xong. Khách không ăn hay đổi món thì bấm nút bình luận.</small>' : '') + '</div>' + oXacNhan(d);
     // Lễ tân: chốt lịch khách (từ 06/12 chuyển từ app Quản lý sang đây).
     if (team === 'le_tan' && homnay) h += oChotLich() + oHoiLich();
     // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
@@ -447,10 +448,10 @@
     }
     if (team === 'le_tan') h += oDonPhongLt(d);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
-    if (!conLai.length) h += '<p class="xong-het">✓ Đã làm xong hết việc</p>';
+    if (!conLai.length) h += '<p class="xong-het">✓ Đã xong hết việc</p>';
     else if (team === 'bep') h += theoBua(conLai);
     else { if (daXong.length) h += '<h2 class="nhom">Cần làm (' + conLai.filter((x) => cuaToi(x) && x.tt !== 'Huỷ').length + ')</h2>'; h += conLai.map((x) => theViec(x, true)).join(''); }
-    if (daXong.length) h += '<details class="da-xong"' + (moDaXong ? ' open' : '') + '><summary>Đã làm' + (daXong.some((x) => x.tt === 'Huỷ') ? ' / đã huỷ' : '') + ' (' + daXong.length + ')</summary>' +
+    if (daXong.length) h += '<details class="da-xong"' + (moDaXong ? ' open' : '') + '><summary>' + tuXong + (daXong.some((x) => x.tt === 'Huỷ') ? ' / đã huỷ' : '') + ' (' + daXong.length + ')</summary>' +
       daXong.map((x) => theViec(x, true)).join('') + '</details>';
     return h;
   }
@@ -504,7 +505,7 @@
       const k = m[x.ma] || (m[x.ma] = { ma: x.ma, ten: x.khach, phong: x.phong, pax: x.pax, tu: x.ngay, den: x.ngay, tong: 0, xong: 0 });
       if (x.ngay < k.tu) k.tu = x.ngay;
       if (x.ngay > k.den) k.den = x.ngay;
-      if (x.tt !== 'Huỷ' && !chung(x.team)) { k.tong++; if (x.tt === 'Đã làm') k.xong++; }
+      if (x.tt !== 'Huỷ' && !chung(x.team)) { k.tong++; if (L.daXong(x)) k.xong++; }
     });
     return Object.values(m).filter((k) => k.den >= homNay()).sort((a, b) => a.tu.localeCompare(b.tu));
   }
@@ -517,7 +518,7 @@
     return '<h2 class="nhom" style="margin-top:4px">Khách đang ở / sắp đến (' + ds.length + ')</h2>' + ds.map((k) =>
       '<button class="khach-the" data-khach="' + esc(k.ma) + '"><b>' + esc(k.ten) + '</b>' +
       '<div class="phu">' + esc(k.phong || '?') + ' · ' + esc(k.pax || 1) + ' khách · ' + tenNgay(k.tu) + ' → ' + tenNgay(k.den) + '</div>' +
-      '<div class="phu">' + k.xong + '/' + k.tong + ' hoạt động đã làm</div>' +
+      '<div class="phu">' + k.xong + '/' + k.tong + ' hoạt động đã xong</div>' +
       '<div class="tien-do"><i style="width:' + (k.tong ? Math.round(k.xong / k.tong * 100) : 0) + '%"></i></div></button>').join('');
   }
 

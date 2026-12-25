@@ -101,7 +101,7 @@ Thanh dưới (app Quản lý) có 4 icon: **Tổng quan · Lịch** (trong đó
   - **Theo dõi team đã làm chưa:** thẻ khách hiện "Team đã làm 7/14 việc" + thanh tiến độ. Việc đã **quá giờ kết thúc 15 phút**
     (không ghi giờ kết thúc thì tính 60 phút) mà team chưa bấm "Đã làm" → thẻ đỏ, liệt kê từng việc, và khung **Cần xử lý**
     ở màn Tổng quan báo "N việc quá giờ, team chưa bấm Đã làm". Trang lịch của khách cũng gắn nhãn đỏ "Quá giờ" cho việc đó.
-    Không tính: lớp yoga (giáo viên riêng), lịch riêng của khách, việc đã huỷ.
+    Không tính: bữa ăn và đồ uống của Bếp (tự tính là xong), lịch riêng của khách, việc đã huỷ.
   - App Vận hành: màn **Hôm nay** có mục "Hôm qua quên bấm" để team bấm bù việc hôm qua quên bấm.
   - Sau khi chốt, nút đổi thành **Sửa lịch thực tế**: bấm vào hoạt động để **dời giờ / đổi ngày / đổi dịch vụ / chuyển team / ghi chú /
     huỷ**, hoặc **+ Thêm** hoạt động mới. Mỗi hoạt động có **Từ giờ** và **Đến giờ** (Đến giờ không bắt buộc). Mỗi lần sửa ghi lại **ai sửa, lúc nào, sửa gì** (lần đầu app hỏi tên bạn).
@@ -169,6 +169,7 @@ Lưu ra màn hình giống Bước 2, nhưng mở link có `/van-hanh/` ở cu�
 - **Hôm nay / Ngày mai:** việc của team mình theo giờ; mỗi việc có **tên khách (chữ to)**, số khách nếu từ 2 người, **món ăn / đồ uống (chữ to)**,
   lưu ý (Spa: sức khoẻ; Bếp: ăn uống), **Remark và Ghi chú của lễ tân nằm trong khung vàng nổi bật**. Remark chia theo team: Spa chỉ thấy Remark Spa, Bếp chỉ thấy Remark Bếp, Lễ tân thấy tất cả. Không hiện phòng. Việc vừa bị đổi có viền + dòng **↻ Mới đổi**; việc bị huỷ bị gạch; quá giờ chưa làm có nhãn đỏ **Quá giờ**.
   Làm xong bấm **nút tròn ✓** bên phải thẻ → lễ tân / quản lý thấy ✓ Đã làm trong app Quản lý (bấm lại để bỏ).
+  **Bếp không phải bấm:** qua giờ ăn (giờ kết thúc + 15 phút; không ghi giờ kết thúc thì tính 60 phút) thì bữa tự tính là **Đã xong**, không bị báo quá giờ. Khách không ăn hay đổi món thì Bếp bấm nút bình luận.
   Đầu trang: **Đã làm x/y** + thanh tiến độ. Việc còn phải làm ở trên; việc đã làm gom xuống cuối (**Đã làm (n)**, bấm để mở).
   Dòng đỏ "Lễ tân chưa hỏi lịch: …" chỉ hiện khi còn khách chưa hỏi.
 - **Bếp:** việc chia theo bữa, đầu mỗi bữa ghi tổng **số suất**; từng thẻ có món, đồ uống, ăn kiêng của khách.

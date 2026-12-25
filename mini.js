@@ -313,7 +313,7 @@
   function dsDv(dv, viec) {
     return '<ul class="mr-dv">' + dv.map((d) => {
       const x = viec ? viec.find((v) => v.hd === d.ten && v.gio === d.gio) || d : d;
-      const tt = !viec ? '' : x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>'
+      const tt = !viec ? '' : x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : L.daXong(x) ? '<span class="x">✓</span>'
         : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
       return '<li><span class="g">' + esc(d.gio + (d.den ? '–' + d.den : '')) + '</span><span>' + esc(d.ten || d.hd) + '<br><span class="t">' + esc(TEN_TEAM[d.team] || '') + '</span></span>' + tt + '</li>';
     }).join('') + '</ul>';
@@ -347,7 +347,7 @@
       '<p class="mr-ghi" style="margin:10px 0 0"><b class="mr-dam">' + esc(ngayDayDu(b.ngay) + ' · ' + b.bd + '–' + b.kt) + '</b><br>' + esc(b.nhom + ' · ' + b.tenGoi) + '</p>' +
       '<ul class="mr-dv">' + viec.map((x) => {
         const tt = x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : x.tt === KD ? '<span class="x cho">Không đến</span>'
-          : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
+          : L.daXong(x) ? '<span class="x">✓</span>' : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
         const mon = [x.an, x.uong, x.lieuTrinh, x.dau].filter(Boolean).join(' · ');
         const bl = bls[x.id] || [];
         return '<li><span class="g">' + esc(x.gio + (x.den ? '–' + x.den : '')) + '</span><span>' + esc(x.hd) + '<br><span class="t">' + esc(TEN_TEAM[x.team] || '') + (mon ? ' · ' + esc(mon) : '') + '</span>' +
