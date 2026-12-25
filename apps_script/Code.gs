@@ -1311,6 +1311,8 @@ function tinViec_(p) {
 // Việc KPI (Hương giao / người làm tự ghi trong app Lịch): tin cho máy của Hương (team 'owner').
 // Người làm nhận tin qua Apps Script của file Sheet Lịch (repo naia-lich-lam-viec). Nhớ [ 'k', tt, mốc xin dời, hạn đã báo quá hạn, số lời trao đổi ].
 function tinKpi_(x, cu, moi, tin, bay, homQua, tuan, ngan) {
+  // Gửi cả Hương (máy 'owner') và Admin (máy 'thu_ky'): từ 25/12 Admin cũng giao / duyệt việc KPI ở chế độ Quản lý.
+  const dua = function (t) { tin.push(Object.assign({ team: 'owner' }, t)); tin.push(Object.assign({ team: 'thu_ky' }, t)); };
   const bl = Array.isArray(x.bl) ? x.bl : [], ai = x.toName || 'Người làm', ten = ngan(x.text);
   const xd = x.xinDoi && x.xinDoi.at ? x.xinDoi.at : '';
   const truoc = cu && cu[x.id] && cu[x.id][0] === 'k' ? cu[x.id] : null;
@@ -1319,12 +1321,12 @@ function tinKpi_(x, cu, moi, tin, bay, homQua, tuan, ngan) {
   const n = ['k', x.tt, xd, truoc ? truoc[3] : '', bl.length];
   if (ghiNho) { if (dangLam && x.han && x.han < bay) n[3] = x.han; }
   else {
-    if (!truoc && x.tt === 'choxn') tin.push({ team: 'owner', tieu: 'Việc mới cần xác nhận', chu: '📝 ' + ai + ' ghi việc: ' + ten + (x.han ? ' · hạn ' + nhanHanViec_(x.han) : '') });
-    if (x.tt === 'choduyet' && (!truoc || truoc[1] !== 'choduyet')) tin.push({ team: 'owner', tieu: 'Cần duyệt', chu: '✅ ' + ai + ' báo xong: ' + ten });
-    if (xd && (!truoc || truoc[2] !== xd)) tin.push({ team: 'owner', tieu: 'Xin dời hạn', chu: '📅 ' + ai + ' xin dời hạn: ' + ten + ' → ' + nhanHanViec_(x.xinDoi.han) });
-    if (dangLam && x.han && x.han < bay && n[3] !== x.han) { tin.push({ team: 'owner', tieu: 'Quá hạn', chu: '❗ Quá hạn: ' + ten + ' (' + ai + ', hạn ' + nhanHanViec_(x.han) + ')' }); n[3] = x.han; }
+    if (!truoc && x.tt === 'choxn') dua({ tieu: 'Việc mới cần xác nhận', chu: '📝 ' + ai + ' ghi việc: ' + ten + (x.han ? ' · hạn ' + nhanHanViec_(x.han) : '') });
+    if (x.tt === 'choduyet' && (!truoc || truoc[1] !== 'choduyet')) dua({ tieu: 'Cần duyệt', chu: '✅ ' + ai + ' báo xong: ' + ten });
+    if (xd && (!truoc || truoc[2] !== xd)) dua({ tieu: 'Xin dời hạn', chu: '📅 ' + ai + ' xin dời hạn: ' + ten + ' → ' + nhanHanViec_(x.xinDoi.han) });
+    if (dangLam && x.han && x.han < bay && n[3] !== x.han) { dua({ tieu: 'Quá hạn', chu: '❗ Quá hạn: ' + ten + ' (' + ai + ', hạn ' + nhanHanViec_(x.han) + ')' }); n[3] = x.han; }
     bl.slice(truoc ? truoc[4] || 0 : bl.length).forEach(function (c) {
-      if (c && c.ai !== 'owner') tin.push({ team: 'owner', tieu: ai + ' trả lời', chu: '💬 ' + (c.ten || ai) + ': ' + ngan(c.text) + ' (việc: ' + ten.slice(0, 50) + ')' });
+      if (c && c.ai !== 'owner' && c.ai !== 'admin') dua({ tieu: ai + ' trả lời', chu: '💬 ' + (c.ten || ai) + ': ' + ngan(c.text) + ' (việc: ' + ten.slice(0, 50) + ')' });
     });
   }
   if (x.tt === 'xong' && String(x.xongLuc || x.createdAt || '') < tuan) return;
