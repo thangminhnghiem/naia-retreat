@@ -1521,3 +1521,9 @@ button.dong-giu { width: 100%; border: 0; font: inherit; color: var(--chu); text
    nhưng chữ lấy màu sáng của nền tối → tên người như biến mất. Báo trình duyệt trang có cả sáng + tối. */
 :root { color-scheme: light dark; }
 option, optgroup { background-color: Canvas; color: CanvasText; }
+
+/* Gửi voucher (31/12): khách đã check-out / Mini-retreat đã xong */
+.vc-gui { padding: 8px 16px; }
+.vc-gui .itin { margin: 0; padding: 8px 0; }
+.vc-gui .itin:first-child { border-top: 0; }
+.vc-gui .itin b { display: block; font-size: var(--c-than); font-weight: 600; color: var(--chu); overflow-wrap: anywhere; }

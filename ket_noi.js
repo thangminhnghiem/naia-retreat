@@ -295,6 +295,7 @@ window.NaiaIc = (function () {
       [9, 4, '4Y-New + 1ET', 'SPA - TRƯỚC', 'Ivan Thử', 1, ''],
       [16, 3, '4Y-New', 'SPA - LÚA', 'Julia Giả', 3, 'Nhóm 3 người'],
       [26, 3, '4Y-New', 'SPA', 'Kai Demo', 1, ''],
+      [-5, 3, '4Y-New', 'NAIA MỚI', 'Laura Đã Về', 1, ''],
     ];
     return mau.map((m, i) => {
       const vao = congNgay(h, m[0]), ra = congNgay(vao, m[1]);
