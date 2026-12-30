@@ -37,7 +37,10 @@ html.glass.ap-ql body.che-do-chu { --chinh: #694d1c; }
   html.glass.ap-ql body.che-do-chu { --chinh: #e6c27a; }
 }
 html.glass, html.glass body { background: var(--nen) !important; line-height: 1.4; }
-html.glass :where(b, h1, h2, h3, h4, th) { font-weight: 600; }
+/* Trừ tờ itinerary gửi khách (.poster): font Visby CF chỉ có độ đậm 300 và 400, để 600 thì trình duyệt tự làm đậm giả.
+   Tờ này có cỡ chữ, độ đậm, dãn dòng riêng: quy tắc của app không được đụng vào. */
+html.glass :where(b, h1, h2, h3, h4, th):where(:not(.poster *)) { font-weight: 600; }
+html.glass .poster { line-height: normal; }
 html.glass :is(button, summary, a) { touch-action: manipulation; }
 
 /* ---------- Kính: chỉ lớp nổi và nút điều khiển ---------- */
