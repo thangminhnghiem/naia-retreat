@@ -168,12 +168,12 @@
 
   function veDau() {
     const t = L.thongTinTeam(team);
-    $('#nut-team').textContent = t.ten + ' ▾';
+    $('#nut-team').textContent = t.ten;
     $('#cap-nhat').textContent = duLieu ? (duLieu.cu ? 'bản lưu ' : 'cập nhật ') + String(duLieu.capNhat || '').slice(-5) : '';
     const daXem = localStorage.getItem(KHOA_DA_XEM) || '';
     $('#cham-moi').hidden = !viec().some((x) => hienCho(x) && moiDoi(x) && luc(x) > daXem);
     const bat = trangThaiTb() === 'bat';
-    $('#nut-chuong').innerHTML = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16v-4.5a5.5 5.5 0 0 1 11 0V16l1.5 2h-14Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' + (bat ? '' : '<path d="M4.5 4.5l15 15"/>') + '</svg>';
+    $('#nut-chuong').innerHTML = bat ? NaiaIc.chuong : NaiaIc.chuongtat;
     $('#nut-chuong').title = bat ? 'Đang bật thông báo (bấm để tắt)' : 'Bật thông báo';
   }
   // Thời điểm sửa dạng so sánh được (yyyyMMddHHmm).
@@ -211,8 +211,8 @@
   }
 
   // ---------- Vẽ ----------
-  const ICON_TICK = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
-  const ICON_BL = '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg>';
+  const ICON_TICK = NaiaIc.dung;
+  const ICON_BL = NaiaIc.bl;
   // Lưu ý khách: dòng Remark / Yêu cầu tô nổi bật (dễ bỏ sót), các dòng khác (ăn uống, sức khoẻ) để khung xám.
   const LA_REMARK = /^(remark(?:\s+(?:spa|bếp|bep|lễ tân|le tan))?|yêu cầu)\s*:\s*/i;
   function veLuuY(luuY) {
@@ -257,7 +257,7 @@
       canh.map((c) => '<div class="canh-bao-khach"><b aria-hidden="true">!</b>' + esc(c) + '</div>').join('') +
       ((((team === 'le_tan' || !coTenKhach) && !ngoai) || huy || quaGio || (doi && !huy) || x.mini) ? '<div class="chips">' +
       (x.mini ? '<span class="chip mr-chip" title="' + esc('Mini-retreat ' + (x.khung || '')) + '">Mini · ' + esc(x.nhom || 'gói') + '</span>' : '') + ((team === 'le_tan' || !coTenKhach) && !ngoai ? '<span class="chip team-' + t.id + '">' + t.ten + (t.rieng ? ' · Lễ tân bấm khi lớp xong' : '') + '</span>' : '') +
-      (doi && !huy ? '<span class="chip moi-doi" title="' + esc(x.thayDoi) + '">↻ Mới đổi</span>' : '') +
+      (doi && !huy ? '<span class="chip moi-doi" title="' + esc(x.thayDoi) + '">Mới đổi</span>' : '') +
       (huy ? '<span class="chip huy">' + (x.khongDen ? 'KHÁCH KHÔNG ĐẾN' : 'ĐÃ HUỶ') + '</span>' : '') + (quaGio ? '<span class="chip qua-gio">Quá giờ</span>' : '') + '</div>' : '') +
 
       (x.mini && x.ttoan && !huy && team === 'le_tan' ? NaiaMini.htmlThuVh(x.ttoan) : '') +
@@ -324,7 +324,7 @@
       (khong ? '<div class="chips"><span class="chip">Khách không cần dọn</span></div>' : '') +
       (x.kiem === 'Dọn lại' && !x.xong ? '<div class="don-lai"><b>Lễ tân yêu cầu dọn lại</b>' + (x.ghiChu ? esc(x.ghiChu) : '') + '<small>' + esc(x.kiemBoi) + ' · ' + esc(String(x.kiemLuc).slice(-5)) + '</small></div>' :
         x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
-      (x.loai !== 'o' && x.xong ? (x.kiem === 'Đạt' ? '<div class="chips"><span class="chip kiem-dat">✓ Lễ tân đã kiểm · ' + esc(x.kiemBoi) + ' ' + esc(String(x.kiemLuc).slice(-5)) + '</span></div>'
+      (x.loai !== 'o' && x.xong ? (x.kiem === 'Đạt' ? '<div class="chips"><span class="chip kiem-dat">' + NaiaIc.dung + 'Lễ tân đã kiểm · ' + esc(x.kiemBoi) + ' ' + esc(String(x.kiemLuc).slice(-5)) + '</span></div>'
         : '<div class="chips"><span class="chip cho-kiem">Chờ Lễ tân kiểm tra</span></div>') : '') +
       (x.loai === 'o' && x.hoiBoi ? '<div class="ghi">Lễ tân ' + esc(x.hoiBoi) + ' hỏi lúc ' + esc(String(x.hoiLuc).slice(-5)) + '</div>' : '') +
       '</div>' +
@@ -333,11 +333,11 @@
         (x.xong && x.xongLuc ? '<small class="luc-xong">' + esc(x.xongLuc.slice(-5)) + '</small>' : '') + '</div>' : '') +
       '</div>' +
       (team === 'le_tan' && x.loai !== 'o' && x.xong && x.kiem !== 'Đạt' ? '<div class="hoi-don kiem-don"><span>Kiểm tra phòng sau khi Housekeeping dọn:</span>' +
-        '<button class="chon-dat" data-kiem-dat="' + esc(x.id) + '">✓ Đạt</button><button data-kiem-lai="' + esc(x.id) + '">Dọn lại</button></div>' : '') +
+        '<button class="chon-dat" data-kiem-dat="' + esc(x.id) + '">' + NaiaIc.dung + 'Đạt</button><button data-kiem-lai="' + esc(x.id) + '">Dọn lại</button></div>' : '') +
       (team === 'le_tan' && x.loai === 'o' && !x.xong ? '<div class="hoi-don"><span>Khách cần dọn phòng không?</span>' +
         '<label>Giờ khách muốn<input type="time" data-don-gio="' + esc(x.id) + '" value="' + esc(x.gio) + '"></label>' +
-        '<button class="' + (canDon(x) ? 'chon' : '') + '" data-don-can="' + esc(x.id) + '">' + (canDon(x) ? '✓ ' : '') + 'Cần dọn</button>' +
-        '<button class="' + (khong ? 'chon' : '') + '" data-don-khong="' + esc(x.id) + '">' + (khong ? '✓ ' : '') + 'Không cần</button></div>' : '') +
+        '<button class="' + (canDon(x) ? 'chon' : '') + '" data-don-can="' + esc(x.id) + '">' + (canDon(x) ? NaiaIc.dung : '') + 'Cần dọn</button>' +
+        '<button class="' + (khong ? 'chon' : '') + '" data-don-khong="' + esc(x.id) + '">' + (khong ? NaiaIc.dung : '') + 'Không cần</button></div>' : '') +
       '</article>';
   }
   let moDonXong = false, moDonLt = false;
@@ -346,21 +346,21 @@
     const ds = viecDon(d), can = ds.filter(canDon), xong = can.filter((x) => x.xong).length;
     const choHoi = ds.filter((x) => x.loai === 'o' && !x.can).length;
     const khac = viec().filter((x) => x.ngay === d && cuaToi(x)).sort(sapXep);   // việc lễ tân giao thêm (team Housekeeping)
-    let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
+    let h = '<div class="tien-trinh">' + (homnay ? '' : '<div class="tt-dau">' + tenNgay(d) + '</div>') +
       (can.length ? '<span>Đã dọn <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>' : '<span><b>0</b> phòng</span>') +
       (can.some((x) => !x.xong) ? '<small class="goi-y-tick">Dọn xong phòng nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>';
-    if (choHoi) h += '<p class="bao" style="margin:0 0 12px">' + choHoi + ' phòng khách đang ở: lễ tân chưa hỏi khách có cần dọn không.</p>';
+    if (choHoi) h += '<p class="bao" style="margin:0 0 16px">' + choHoi + ' phòng khách đang ở: lễ tân chưa hỏi khách có cần dọn không.</p>';
     if (homnay) {   // Báo trước 1 ngày: phòng sau check-out / trước check-in ngày mai
       const mai = viecDon(L.congNgay(d, 1)).filter((x) => x.loai !== 'o');
       if (mai.length) {
         const doi = mai.filter((x) => x.cap).length, ra = mai.filter((x) => x.loai === 'ra' && !x.cap).length, vao = mai.length - ra - doi;
         h += '<button class="bao-mai" data-sang-mai><b>Ngày mai: ' + mai.length + ' phòng cần dọn</b><span>' +
-          [doi ? doi + ' đổi khách (gấp)' : '', ra ? ra + ' sau check-out' : '', vao ? vao + ' trước check-in' : ''].filter(Boolean).join(' · ') + '</span><em aria-hidden="true">›</em></button>';
+          [doi ? doi + ' đổi khách (gấp)' : '', ra ? ra + ' sau check-out' : '', vao ? vao + ' trước check-in' : ''].filter(Boolean).join(' · ') + '</span><em aria-hidden="true">' + NaiaIc.phai + '</em></button>';
       }
     }
     const conLai = ds.filter((x) => !x.xong && x.can !== 'Không cần'), daXong = ds.filter((x) => x.xong || x.can === 'Không cần');
     if (!ds.length && !khac.length) return h + '<p class="trong">Không có phòng nào cần dọn ngày này.</p>';
-    if (!conLai.length && !khac.some((x) => x.tt !== 'Đã làm' && x.tt !== 'Huỷ')) h += '<p class="xong-het">✓ Đã dọn xong hết</p>';
+    if (!conLai.length && !khac.some((x) => x.tt !== 'Đã làm' && x.tt !== 'Huỷ')) h += '<p class="xong-het">' + NaiaIc.dung + 'Đã dọn xong hết</p>';
     [['doi', 'Đổi khách trong ngày'], ['ra', 'Sau check-out'], ['vao', 'Trước check-in'], ['o', 'Trong kỳ ở']].forEach(([l, ten]) => {
       const nhom = conLai.filter((x) => (x.cap ? 'doi' : x.loai) === l);
       if (nhom.length) h += '<h2 class="nhom">' + ten + ' (' + nhom.length + ')</h2>' + nhom.map(theDon).join('');
@@ -415,7 +415,7 @@
     const h0 = homNay();
     const ds = ((duLieu && duLieu.booking) || []).filter((b) => b.ra >= h0).sort((a, b) => a.vao.localeCompare(b.vao) || String(a.phong).localeCompare(String(b.phong)));
     if (!ds.length) return '<p class="trong">Không có khách trong 7 ngày tới.</p>';
-    return '<h2 class="nhom" style="margin-top:4px">Phòng có khách · 7 ngày tới (' + ds.length + ')</h2>' + ds.map((b) =>
+    return '<p class="chu-mo" style="margin:0 0 8px">Phòng có khách trong 7 ngày tới: ' + ds.length + '</p>' + ds.map((b) =>
       '<div class="khach-the"><b>' + esc(b.phong || 'Chưa xếp phòng') + '</b><div class="phu">' + esc(b.ten) + ' · ' + esc(b.pax || 1) + ' khách</div>' +
       '<div class="phu">' + tenNgay(b.vao) + ' → ' + tenNgay(b.ra) + (b.ra === h0 ? ' · trả phòng hôm nay' : b.vao === h0 ? ' · đến hôm nay' : b.vao < h0 ? ' · đang ở' : '') + '</div></div>').join('');
   }
@@ -429,8 +429,8 @@
     // Việc còn phải làm lên trên; việc đã làm + đã huỷ (không mới đổi) gom xuống cuối, bấm mới mở.
     const xa = (x) => x.tt === 'Đã làm' || (x.tt === 'Huỷ' && !moiDoi(x));
     const conLai = ds.filter((x) => !xa(x)), daXong = ds.filter(xa);
-    let h = '<div class="tien-trinh"><div class="tt-dau"><b>' + (homnay ? 'Hôm nay' : 'Ngày mai') + '</b> · ' + tenNgay(d) + '</div>' +
-      (homnay && can.length ? '<span class="co-vong">' + NaiaUI.vong(xong, can.length, 40) + 'Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
+    let h = '<div class="tien-trinh">' + (homnay ? '' : '<div class="tt-dau">' + tenNgay(d) + '</div>') +
+      (homnay && can.length ? '<span>Đã làm <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>'
         : '<span><b>' + can.length + '</b> việc</span>') +
       (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
     // Lễ tân: chốt lịch khách (từ 06/12 chuyển từ app Quản lý sang đây).
@@ -447,7 +447,7 @@
     }
     if (team === 'le_tan') h += oDonPhongLt(d);
     if (!ds.length) return h + '<p class="trong">Không có việc nào cho team ' + esc(L.thongTinTeam(team).ten) + ' ngày này.</p>';
-    if (!conLai.length) h += '<p class="xong-het">✓ Đã làm xong hết việc</p>';
+    if (!conLai.length) h += '<p class="xong-het">' + NaiaIc.dung + 'Đã làm xong hết việc</p>';
     else if (team === 'bep') h += theoBua(conLai);
     else { if (daXong.length) h += '<h2 class="nhom">Cần làm (' + conLai.filter((x) => cuaToi(x) && x.tt !== 'Huỷ').length + ')</h2>'; h += conLai.map((x) => theViec(x, true)).join(''); }
     if (daXong.length) h += '<details class="da-xong"' + (moDaXong ? ' open' : '') + '><summary>Đã làm' + (daXong.some((x) => x.tt === 'Huỷ') ? ' / đã huỷ' : '') + ' (' + daXong.length + ')</summary>' +
@@ -481,7 +481,7 @@
     ((duLieu && duLieu.xacNhan) || []).forEach((x) => { if (x.ngay === d) da[x.ma] = 1; });
     const chua = tong.filter((m) => !da[m]);
     if (!chua.length) return '';
-    return '<p class="bao bao-loi" style="margin:0 0 12px">Lễ tân chưa hỏi lịch: <b>' + chua.map((m) => esc(ma[m])).join(', ') + '</b> · giờ có thể còn đổi.</p>';
+    return '<p class="bao bao-loi" style="margin:0 0 16px">Lễ tân chưa hỏi lịch: <b>' + chua.map((m) => esc(ma[m])).join(', ') + '</b> · giờ có thể còn đổi.</p>';
   }
 
   // Thẻ chuyến đưa đón cho lễ tân.
@@ -514,7 +514,7 @@
     if (khachChon) return veMotKhach(khachChon);
     const ds = cacKhach();
     if (!ds.length) return '<p class="trong">Chưa có khách nào được chốt lịch.</p>';
-    return '<h2 class="nhom" style="margin-top:4px">Khách đang ở / sắp đến (' + ds.length + ')</h2>' + ds.map((k) =>
+    return '<p class="chu-mo" style="margin:0 0 8px">Đang ở và sắp đến: ' + ds.length + ' booking</p>' + ds.map((k) =>
       '<button class="khach-the" data-khach="' + esc(k.ma) + '"><b>' + esc(k.ten) + '</b>' +
       '<div class="phu">' + esc(k.phong || '?') + ' · ' + esc(k.pax || 1) + ' khách · ' + tenNgay(k.tu) + ' → ' + tenNgay(k.den) + '</div>' +
       '<div class="phu">' + k.xong + '/' + k.tong + ' hoạt động đã làm</div>' +
@@ -525,7 +525,7 @@
     const ds = viec().filter((x) => x.ma === ma && (team === 'le_tan' || hienCho(x))).sort(sapXep);
     if (!ds.length) { khachChon = null; return veKhach(); }
     const tt = team === 'le_tan' ? thongTin(ma) : luuYCho(ma, team);
-    let h = '<button class="nut-lien" data-ve-ds style="padding-left:0">← Tất cả khách</button>' +
+    let h = '<button class="nut-lien" data-ve-ds style="padding-left:0">' + NaiaIc.trai + 'Tất cả khách</button>' +
       '<div class="o-khung" style="margin-top:8px"><h3>' + esc(ds[0].khach) + '</h3><p class="chu-mo">' + esc(ds[0].phong || '?') + ' · ' + esc(ds[0].pax || 1) + ' khách</p>' +
       (tt ? '<div class="thong-tin-khach">' + esc(tt) + '</div>' : '') + '</div>';
     let ngay = '';
@@ -542,7 +542,7 @@
   function veThayDoi() {
     const ds = cacThayDoi();
     const daXem = sessionStorage.getItem('naia_vh_xem_truoc') || '';
-    let h = '<h2 class="nhom" style="margin-top:4px">Thay đổi trong ' + GIO_MOI_DOI + ' giờ qua · ' + esc(L.thongTinTeam(team).ten) + '</h2>';
+    let h = '<p class="chu-mo" style="margin:0 0 16px">Trong ' + GIO_MOI_DOI + ' giờ qua, team ' + esc(L.thongTinTeam(team).ten) + '</p>';
     if (!ds.length) return h + '<p class="trong">Không có thay đổi nào.</p>';
     h += '<button class="nut-chinh zalo" id="nut-zalo" style="width:100%">Copy tin nhắn Zalo (' + ds.length + ' thay đổi)</button>';
     return h + ds.map((x) => {
@@ -565,11 +565,13 @@
     return dong.join('\n');
   }
 
+  const TEN_MAN = { 'hom-nay': 'Hôm nay', 'ngay-mai': 'Ngày mai', khach: 'Khách', 'thay-doi': 'Thay đổi' };
   function ve() {
     if (!duLieu) return;
     trungVang = L.trungGioVang(duLieu.dong);
     blMap = L.blTheoViec(duLieu.binhLuan);
     const nd = $('#noi-dung');
+    $('.dau h1').textContent = TEN_MAN[man] || 'Naia Vận hành';   // 30/12: tiêu đề lớn = tên màn
     if (man === 'hom-nay') nd.innerHTML = oThongBao() + veNgay(homNay());
     else if (man === 'ngay-mai') nd.innerHTML = veNgay(L.congNgay(homNay(), 1));
     else if (man === 'khach') nd.innerHTML = veKhach();

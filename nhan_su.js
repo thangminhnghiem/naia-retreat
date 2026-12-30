@@ -165,7 +165,7 @@
   function html2() {
     if (KET_NOI) {
       moKho();
-      const t = FS.trangThai, khung = (tieuDe, chu, nut) => '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung ns-dn"><h3>' + tieuDe + '</h3><p>' + chu + '</p>' + (nut || '') + '</div>';
+      const t = FS.trangThai, khung = (tieuDe, chu, nut) => '<div class="o-khung ns-dn"><h3>' + tieuDe + '</h3><p>' + chu + '</p>' + (nut || '') + '</div>';
       if (t === 'chua' || t === 'dang-tai') return khung('Đang tải…', 'Đang mở dữ liệu nhân sự.');
       if (t === 'loi') return khung('Chưa mở được dữ liệu', esc(FS.loi), '<button class="nut-phu" data-ns-dn="lai">Thử lại</button>');
       if (t === 'dang-xuat') return khung('Đăng nhập tài khoản Hương', 'Tab Nhân sự dùng chung dữ liệu với app Lịch làm việc và Thông báo. Đăng nhập Google bằng email Hương một lần, máy sẽ nhớ cho lần sau.', '<button class="nut-phu ns-dn-nut" data-ns-dn="vao">Đăng nhập bằng Google</button>');
@@ -175,9 +175,9 @@
     }
     const d = doc();
     if (!d) {
-      return '<h2 class="nhom" style="margin-top:4px">Nhân sự</h2><div class="o-khung"><h3>Chưa có dữ liệu lịch làm việc trên máy này</h3>' +
+      return '<div class="o-khung"><h3>Chưa có dữ liệu lịch làm việc trên máy này</h3>' +
         '<p>Đây là bản dùng thử: tab Nhân sự lấy dữ liệu của app Lịch làm việc và Thông báo trên cùng máy và cùng trình duyệt. Hãy mở app Lịch một lần trên máy này rồi quay lại.</p>' +
-        '<p><a class="nut-phu" style="display:inline-block;text-decoration:none;line-height:24px" href="' + LINK_LICH + '" target="_blank" rel="noopener">Mở app Lịch làm việc và Thông báo ›</a></p>' +
+        '<p><a class="nut-phu" style="display:inline-block;text-decoration:none;line-height:24px" href="' + LINK_LICH + '" target="_blank" rel="noopener">Mở app Lịch làm việc và Thông báo' + NaiaIc.phai + '</a></p>' +
         '<p class="phu">Khi app Lịch nối Firebase, Hương xem được lịch thật ở mọi máy.</p></div>';
     }
     const cd = choDuyet(d), tin = (d.posts || []).filter((x) => x.byOwner).length;
@@ -191,8 +191,8 @@
   // ---------- Theo ngày ----------
   function veNgay(d) {
     const s = UI.ngay, pm = phep(d), ds = nguoi(d);
-    let h = '<div class="ns-ngay"><button class="nut-tron" data-ns-ngay="-1" aria-label="Ngày trước">‹</button><div><b>' + (s === homNay() ? 'Hôm nay · ' : s === congNgay(homNay(), 1) ? 'Ngày mai · ' : '') + esc(ngayDai(s)) + '</b>' +
-      (s !== homNay() ? '<button class="nut-lien" data-ns-ngay="0">Về hôm nay</button>' : '') + '</div><button class="nut-tron" data-ns-ngay="1" aria-label="Ngày sau">›</button></div>';
+    let h = '<div class="ns-ngay"><button class="nut-tron" data-ns-ngay="-1" aria-label="Ngày trước">' + NaiaIc.trai + '</button><div><b>' + (s === homNay() ? 'Hôm nay · ' : s === congNgay(homNay(), 1) ? 'Ngày mai · ' : '') + esc(ngayDai(s)) + '</b>' +
+      (s !== homNay() ? '<button class="nut-lien" data-ns-ngay="0">Về hôm nay</button>' : '') + '</div><button class="nut-tron" data-ns-ngay="1" aria-label="Ngày sau">' + NaiaIc.phai + '</button></div>';
     const the = doi(d).map((t) => {
       const lam = ds.filter((p) => { const c = caNgay(d, p.id, s); return isWork(c) && !(pm[p.id] || {})[s] && effTeam(p, c) === t.id; })
         .sort((a, b) => (parseShifts(caNgay(d, a.id, s))[0] || {}).a.localeCompare((parseShifts(caNgay(d, b.id, s))[0] || {}).a));
@@ -214,7 +214,7 @@
   // ---------- Tháng ----------
   function veThang(d) {
     const ym = UI.thang, n = soNgay(ym), pm = phep(d), hn = homNay();
-    let h = '<div class="ns-ngay"><button class="nut-tron" data-ns-thang="-1" aria-label="Tháng trước">‹</button><div><b>Tháng ' + Number(ym.slice(5)) + '/' + ym.slice(0, 4) + '</b></div><button class="nut-tron" data-ns-thang="1" aria-label="Tháng sau">›</button></div>';
+    let h = '<div class="ns-ngay"><button class="nut-tron" data-ns-thang="-1" aria-label="Tháng trước">' + NaiaIc.trai + '</button><div><b>Tháng ' + Number(ym.slice(5)) + '/' + ym.slice(0, 4) + '</b></div><button class="nut-tron" data-ns-thang="1" aria-label="Tháng sau">' + NaiaIc.phai + '</button></div>';
     h += '<div class="loc-bl">' + [['', 'Tất cả']].concat(doi(d).map((t) => [t.id, t.name])).map((x) => '<button data-ns-doi="' + esc(x[0]) + '"' + (UI.doi === x[0] ? ' class="chon"' : '') + '>' + esc(x[1]) + '</button>').join('') + '</div>';
     const ds = nguoi(d).filter((p) => !UI.doi || p.teamId === UI.doi);
     let tb = '<thead><tr><th class="ns-ten">Tên</th>';
@@ -229,7 +229,7 @@
       }
       tb += '</tr>';
     });
-    h += '<div class="ns-bang-boc"><table class="ns-bang">' + tb + '</tbody></table></div>';
+    h += '<div class="ns-bang-boc" tabindex="0" role="region" aria-label="Bảng lịch tháng"><table class="ns-bang">' + tb + '</tbody></table></div>';
     const thieu = []; for (let i = 1; i <= n; i++) { const s = ym + '-' + pad(i); if (s < hn || s > congNgay(hn, 6)) continue; const t = thieuNguoi(d, s); if (t.length) thieu.push(ngayNgan(s) + ' ' + t.map((x) => x.name).join(', ')); }
     if (thieu.length) h += '<div class="o-khung ns-canh"><b>Thiếu người trong 7 ngày tới</b>' + thieu.map((x) => '<p>' + esc(x) + '</p>').join('') + '</div>';
     return h + '<p class="phu">Bấm vào một ô để sửa ca. Ô viền cam là làm thay team khác.</p>';
@@ -246,8 +246,8 @@
     h += '<h2 class="nhom">Đổi ca chờ xác nhận (' + sw.length + ')</h2>';
     h += sw.length ? sw.map((w) => {
       const pa = ai(d, w.a), pb = ai(d, w.b), khac = pa && pb && pa.teamId !== pb.teamId;
-      const dong = (s) => esc(ngayNgan(s)) + ': ' + esc(tenAi(d, w.a)) + ' ' + esc(caDai(caNgay(d, w.a, s))) + ' ⇄ ' + esc(tenAi(d, w.b)) + ' ' + esc(caDai(caNgay(d, w.b, s)));
-      return '<div class="o-khung"><b>' + esc(tenAi(d, w.a)) + ' ⇄ ' + esc(tenAi(d, w.b)) + '</b><p>' + dong(w.da) + (w.db && w.db !== w.da ? '<br>' + dong(w.db) : '') + '</p>' +
+      const dong = (s) => esc(ngayNgan(s)) + ': ' + esc(tenAi(d, w.a)) + ' ' + esc(caDai(caNgay(d, w.a, s))) + ' và ' + esc(tenAi(d, w.b)) + ' ' + esc(caDai(caNgay(d, w.b, s)));
+      return '<div class="o-khung"><b>' + esc(tenAi(d, w.a)) + ' và ' + esc(tenAi(d, w.b)) + '</b><p>' + dong(w.da) + (w.db && w.db !== w.da ? '<br>' + dong(w.db) : '') + '</p>' +
         (khac ? '<p class="ns-cam">Khác team: ' + esc((doiCua(d, pa.teamId) || {}).name || '') + ' và ' + esc((doiCua(d, pb.teamId) || {}).name || '') + '</p>' : '') + (w.reason ? '<p class="phu">“' + esc(w.reason) + '”</p>' : '') +
         '<div class="ns-nut"><button class="nut-phu" data-ns-duyet="swaps|' + esc(w.id) + '">Xác nhận đổi</button><button class="nut-chinh ns-nguy" data-ns-tuchoi="swaps|' + esc(w.id) + '">Từ chối</button></div></div>';
     }).join('') : '<p class="trong">Không có yêu cầu nào.</p>';
@@ -257,7 +257,7 @@
   // ---------- Thông báo của Owner ----------
   function veThongBao(d) {
     const ds = (d.posts || []).filter((x) => x.byOwner).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    let h = '<button class="nut-phu ns-viet" data-ns-viet="1">+ Gửi thông báo</button>';
+    let h = '<button class="nut-phu ns-viet" data-ns-viet="1">' + NaiaIc.them + 'Gửi thông báo</button>';
     h += '<h2 class="nhom">Đã gửi (' + ds.length + ')</h2>';
     if (!ds.length) return h + '<p class="trong">Chưa gửi thông báo nào. Thông báo hiện trên Bảng tin của app Lịch làm việc và Thông báo.</p>';
     return h + ds.map((x) => {
@@ -268,7 +268,7 @@
       let b = '<div class="o-khung ns-tin' + (x.pinned ? ' ghim' : '') + '">' + (x.pinned ? '<div class="ns-ghim">Đã ghim</div>' : '') +
         '<div class="ns-tin-chu">' + esc(x.text) + '</div><p class="phu">Gửi ' + esc(tg.length ? tg.join(', ') : 'Tất cả') + ' · ' + esc(gioPhut(x.createdAt)) + '</p>';
       if (x.needAck) {
-        b += '<div class="ns-doc"><div class="ns-doc-dau"><b>Đã đọc ' + doc_.length + '/' + nn.length + '</b>' + (chua.length ? '<button class="nut-lien" data-ns-mo="' + esc(x.id) + '">' + (UI.moTin[x.id] ? 'Ẩn' : 'Ai chưa đọc?') + '</button>' : '<span class="ns-ok">✓ Mọi người đã đọc</span>') + '</div>' +
+        b += '<div class="ns-doc"><div class="ns-doc-dau"><b>Đã đọc ' + doc_.length + '/' + nn.length + '</b>' + (chua.length ? '<button class="nut-lien" data-ns-mo="' + esc(x.id) + '">' + (UI.moTin[x.id] ? 'Ẩn' : 'Ai chưa đọc?') + '</button>' : '<span class="ns-ok">' + NaiaIc.dung + 'Mọi người đã đọc</span>') + '</div>' +
           '<i class="tien-do-chu"><i style="width:' + (nn.length ? Math.round(100 * doc_.length / nn.length) : 0) + '%"></i></i>';
         if (UI.moTin[x.id] && chua.length) {
           b += '<div class="ns-chua">' + doi(d).map((t) => { const p = chua.filter((q) => q.teamId === t.id); return p.length ? '<div><b>' + esc(t.name) + ':</b> ' + p.map((q) => esc(q.name)).join(', ') + '</div>' : ''; }).join('') + '</div>';
@@ -293,7 +293,7 @@
     const c = caNgay(d, sid, s), rs = parseShifts(c), presets = ((d.cfg || {}).presets || ['08:00-16:00', '14:00-22:00']);
     const lv = (phep(d)[sid] || {})[s];
     const h = hop('<h3>' + esc(p.name) + ' · ' + esc(ngayDai(s)) + '</h3>' +
-      '<p class="phu" style="margin:-6px 0 12px">Hiện tại: ' + esc(nhanCa(c)) + (coverOf(c) ? ' (làm thay ' + esc((doiCua(d, coverOf(c)) || {}).name || '') + ')' : '') + (lv ? ' · đang nghỉ phép (' + esc(lv.type || '') + ')' : '') + '</p>' +
+      '<p class="phu" style="margin:-8px 0 16px">Hiện tại: ' + esc(nhanCa(c)) + (coverOf(c) ? ' (làm thay ' + esc((doiCua(d, coverOf(c)) || {}).name || '') + ')' : '') + (lv ? ' · đang nghỉ phép (' + esc(lv.type || '') + ')' : '') + '</p>' +
       '<div class="ns-mau">' + presets.map((x) => '<button type="button" class="nut-chinh" data-mau="' + esc(x) + '">' + esc(caNgan(x)) + '</button>').join('') + '<button type="button" class="nut-chinh" data-mau="OFF">Nghỉ tuần</button></div>' +
       '<form id="ns-form-ca"><div class="hai-cot"><label class="truong">Giờ vào<input type="time" id="ns-a1" value="' + esc((rs[0] || {}).a || '') + '"></label><label class="truong">Giờ ra<input type="time" id="ns-b1" value="' + esc((rs[0] || {}).b || '') + '"></label></div>' +
       '<details class="ns-gay"' + (rs[1] ? ' open' : '') + '><summary>Ca gãy (thêm khoảng giờ thứ 2)</summary><div class="hai-cot"><label class="truong">Vào lại<input type="time" id="ns-a2" value="' + esc((rs[1] || {}).a || '') + '"></label><label class="truong">Ra<input type="time" id="ns-b2" value="' + esc((rs[1] || {}).b || '') + '"></label></div></details>' +
@@ -326,8 +326,8 @@
   }
   function hopTuChoi(col, id) {
     const d = doc(); if (!d) return; const x = (d[col] || []).find((o) => o.id === id); if (!x) return;
-    const ve = col === 'leaves' ? 'đơn nghỉ ' + ngayNgan(x.from) + (x.to !== x.from ? '–' + ngayNgan(x.to) : '') + ' của ' + tenAi(d, x.staffId) : 'yêu cầu đổi ca ' + tenAi(d, x.a) + ' ⇄ ' + tenAi(d, x.b);
-    const h = hop('<h3>Từ chối</h3><p class="phu" style="margin:-6px 0 12px">Từ chối ' + esc(ve) + '. Người gửi nhận thông báo kèm lý do.</p><form id="ns-form-tc"><label class="truong">Lý do (bắt buộc)<textarea id="ns-ly-do" maxlength="300" required></textarea></label><p class="loi-hop" id="ns-loi"></p>' +
+    const ve = col === 'leaves' ? 'đơn nghỉ ' + ngayNgan(x.from) + (x.to !== x.from ? '–' + ngayNgan(x.to) : '') + ' của ' + tenAi(d, x.staffId) : 'yêu cầu đổi ca ' + tenAi(d, x.a) + ' và ' + tenAi(d, x.b);
+    const h = hop('<h3>Từ chối</h3><p class="phu" style="margin:-8px 0 16px">Từ chối ' + esc(ve) + '. Người gửi nhận thông báo kèm lý do.</p><form id="ns-form-tc"><label class="truong">Lý do (bắt buộc)<textarea id="ns-ly-do" maxlength="300" required></textarea></label><p class="loi-hop" id="ns-loi"></p>' +
       '<div class="ns-nut"><button class="nut-phu ns-do" type="submit">Từ chối</button><button class="nut-chinh" type="button" data-dong>Huỷ</button></div></form>');
     h.querySelector('[data-dong]').onclick = () => h.close();
     h.querySelector('#ns-form-tc').onsubmit = (e) => {
@@ -336,7 +336,7 @@
         const o = dd[col].find((q) => q.id === id); if (!o || o.status !== 'cho') return;
         Object.assign(o, { status: 'tuchoi', note, decidedAt: new Date().toISOString(), decidedBy: 'Hương' });
         if (col === 'leaves') baoTin(dd, o.staffId, 'Đơn nghỉ ' + ngayNgan(o.from) + (o.to !== o.from ? '–' + ngayNgan(o.to) : '') + ' của bạn bị từ chối. Lý do: ' + note, 'nghi');
-        else { const m = 'Yêu cầu đổi ca ' + tenAi(dd, o.a) + ' ⇄ ' + tenAi(dd, o.b) + ' (' + ngayNgan(o.da) + ') bị từ chối. Lý do: ' + note; baoTin(dd, o.a, m, 'doica'); baoTin(dd, o.b, m, 'doica'); }
+        else { const m = 'Yêu cầu đổi ca ' + tenAi(dd, o.a) + ' và ' + tenAi(dd, o.b) + ' (' + ngayNgan(o.da) + ') bị từ chối. Lý do: ' + note; baoTin(dd, o.a, m, 'doica'); baoTin(dd, o.b, m, 'doica'); }
         baoTin(dd, 'mgr', 'Hương đã từ chối ' + ve + '.', col === 'leaves' ? 'nghi' : 'doica');
       });
       h.close(); veLai();
@@ -360,7 +360,7 @@
         });
         Object.keys(ch).forEach((ym) => ghiLichSu(d, ym, ch[ym], 'doica'));
         Object.assign(o, { status: 'duyet', decidedAt: new Date().toISOString(), decidedBy: 'Hương' });
-        const m = 'Đổi ca ' + tenAi(d, o.a) + ' ⇄ ' + tenAi(d, o.b) + ' (' + ngayNgan(o.da) + (o.db && o.db !== o.da ? ', ' + ngayNgan(o.db) : '') + ') đã được xác nhận. Lịch đã cập nhật.';
+        const m = 'Đổi ca ' + tenAi(d, o.a) + ' và ' + tenAi(d, o.b) + ' (' + ngayNgan(o.da) + (o.db && o.db !== o.da ? ', ' + ngayNgan(o.db) : '') + ') đã được xác nhận. Lịch đã cập nhật.';
         baoTin(d, o.a, m, 'toi'); baoTin(d, o.b, m, 'toi'); baoTin(d, 'mgr', 'Hương đã xác nhận: ' + m, 'doica');
       }
     });
@@ -399,7 +399,7 @@
   function hopBinhLuan(id) {
     const d = doc(); if (!d) return; const x = (d.posts || []).find((o) => o.id === id); if (!x) return;
     const ds = (d.comments || []).filter((c) => c.target === 'posts/' + id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-    const h = hop('<h3>Bình luận</h3><p class="phu" style="margin:-6px 0 12px">' + esc(clip(x.text, 120)) + '</p>' +
+    const h = hop('<h3>Bình luận</h3><p class="phu" style="margin:-8px 0 16px">' + esc(clip(x.text, 120)) + '</p>' +
       (ds.length ? ds.map((c) => '<div class="ns-bl' + (c.byOwner ? ' cua-minh' : '') + '"><b>' + esc(c.byOwner ? 'Hương' : tenAi(d, c.by) === '?' ? 'Admin' : tenAi(d, c.by)) + '</b> <span class="phu">' + esc(gioPhut(c.createdAt)) + '</span><div>' + esc(c.text) + '</div></div>').join('') : '<p class="trong">Chưa có bình luận.</p>') +
       '<form id="ns-form-bl"><label class="truong">Trả lời<textarea id="ns-bl-chu" maxlength="500"></textarea></label><div class="ns-nut"><button class="nut-phu" type="submit">Gửi</button><button class="nut-chinh" type="button" data-dong>Đóng</button></div></form>');
     h.querySelector('[data-dong]').onclick = () => h.close();

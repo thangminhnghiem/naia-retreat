@@ -108,9 +108,9 @@
     const daHoi = kh.filter((k) => xn[k.ma]).length, chuaChot = kh.filter((k) => !chot[k.ma]).length;
     const soNguoi = kh.reduce((s, k) => s + (parseInt(k.pax, 10) || 1), 0);
 
-    let h = '<div class="chon-ngay"><button class="nut-nho" data-dich="-1" aria-label="Ngày trước">‹</button>' +
+    let h = '<div class="chon-ngay"><button class="nut-nho" data-dich="-1" aria-label="Ngày trước">' + NaiaIc.trai + '</button>' +
       [['Hôm qua', -1], ['Hôm nay', 0], ['Ngày mai', 1]].map(([t, i]) => { const v = L.congNgay(L.homNay(), i); return '<button class="nut-ngay' + (v === ngay ? ' dang-chon' : '') + '" data-ngay="' + v + '">' + t + '</button>'; }).join('') +
-      '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">›</button>' +
+      '<button class="nut-nho" data-dich="1" aria-label="Ngày sau">' + NaiaIc.phai + '</button>' +
       // Lịch chọn ngày bất kỳ (ô date trong suốt phủ lên nút 📅)
       '<label class="nut-nho chon-lich" aria-label="Chọn ngày khác"><svg class="ve sf" width="18" height="18" fill="currentColor" viewBox="0 0 56 56" aria-hidden="true"><path fill="currentColor" d="M11.992 49.574h32.016c4.899 0 7.36-2.437 7.36-7.265V13.69c0-4.828-2.461-7.265-7.36-7.265H11.992c-4.875 0-7.36 2.414-7.36 7.265v28.62c0 4.851 2.485 7.265 7.36 7.265m-.328-3.773c-2.086 0-3.258-1.102-3.258-3.282V20.419c0-2.156 1.172-3.281 3.258-3.281h32.649c2.085 0 3.28 1.125 3.28 3.281V42.52c0 2.18-1.195 3.28-3.28 3.28Zm11.742-20.25h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.281-1.078-1.102-1.078h-1.383c-.82 0-1.078.258-1.078 1.078v1.383c0 .82.258 1.055 1.078 1.055m7.805 0h1.36c.843 0 1.101-.235 1.101-1.055v-1.383c0-.82-.258-1.078-1.102-1.078h-1.359c-.82 0-1.101.258-1.101 1.078v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.078-1.102-1.078h-1.383c-.82 0-1.101.258-1.101 1.078v1.383c0 .82.281 1.055 1.101 1.055m-23.367 7.664h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.281-1.054-1.102-1.054h-1.383c-.82 0-1.078.234-1.078 1.054v1.383c0 .82.258 1.055 1.078 1.055m7.805 0h1.36c.843 0 1.101-.235 1.101-1.055v-1.383c0-.82-.258-1.054-1.102-1.054h-1.359c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.055 1.101 1.055m7.781 0h1.383c.82 0 1.102-.235 1.102-1.055v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.281 1.055 1.101 1.055m-23.367 7.687h1.383c.82 0 1.102-.258 1.102-1.078v-1.383c0-.82-.282-1.054-1.102-1.054h-1.383c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.078 1.101 1.078m7.781 0h1.383c.82 0 1.102-.258 1.102-1.078v-1.383c0-.82-.281-1.054-1.102-1.054h-1.383c-.82 0-1.078.234-1.078 1.054v1.383c0 .82.258 1.078 1.078 1.078m7.805 0h1.36c.843 0 1.101-.258 1.101-1.078v-1.383c0-.82-.258-1.054-1.102-1.054h-1.359c-.82 0-1.101.234-1.101 1.054v1.383c0 .82.28 1.078 1.101 1.078"/></svg>' +
       '<input type="date" id="o-chon-ngay" value="' + ngay + '"></label></div>';
@@ -126,7 +126,7 @@
 
     h += laVh() ? '<details class="huong-dan-gon"><summary>Cách làm</summary><p class="chu-mo">Hỏi lịch từng khách từ <b>hôm trước</b> (giờ spa, món ăn, đồ uống, có ra ngoài không…). ' +
       'Bấm tên khách để mở lịch → sửa nếu khách đổi → bấm <b>Đã hỏi khách</b>. Team Spa, Bếp thấy ngay trong app.</p></details>'
-      : '<p class="chu-mo" style="margin:0 2px 12px">Lễ tân hỏi lịch khách và bấm "Đã hỏi" trên app <b>Naia Vận hành</b>. Ở đây chỉ xem; bấm vào hoạt động để <b>bình luận</b> cho team.</p>';
+      : '<p class="chu-mo" style="margin:0 0 16px">Lễ tân hỏi lịch khách và bấm "Đã hỏi" trên app <b>Naia Vận hành</b>. Ở đây chỉ xem; bấm vào hoạt động để <b>bình luận</b> cho team.</p>';
     const trung = L.trungGioVang(dong);
     blMap = L.blTheoViec(bl);
     kh.forEach((k) => { h += theKhach(k, trung); });
@@ -159,19 +159,19 @@
       (x ? '<span class="chip xong">Đã hỏi</span>' : '<span class="chip doi">Chưa hỏi</span>') + '</div>' +
       '<div class="chip-gon">' + tom + '</div></summary><div class="mo-rong">';
     if (tt && tt.ghiChu) h += laVh() ? '<button class="tt-khach" data-sua="' + esc(tt.id) + '">' + esc(tt.ghiChu) + '<em>sửa</em></button>' : '<div class="tt-khach">' + esc(tt.ghiChu) + '</div>';
-    else if (tt && laVh()) h += '<button class="tt-khach trong-tt" data-sua="' + esc(tt.id) + '">+ Ghi ăn uống, dị ứng, sức khoẻ…</button>';
+    else if (tt && laVh()) h += '<button class="tt-khach trong-tt" data-sua="' + esc(tt.id) + '">' + NaiaIc.them + 'Ghi ăn uống, dị ứng, sức khoẻ…</button>';
 
     if (!chot[k.ma]) {
       return h + '<div class="itin thieu"><span>Chưa chốt lịch thực tế</span>' +
         '<small class="chu-mo">' + (laVh() ? 'Chốt ở mục "Chốt lịch khách" (màn Hôm nay)' : 'Lễ tân chốt trên app Vận hành') + '</small></div></div></details>';
     }
     h += viec.length ? viec.map((v) => dongHd(v, trung)).join('') : '<p class="trong" style="margin:8px 0">Chưa có hoạt động ngày này.</p>';
-    if (!laVh()) return h + (x ? '<p class="chu-mo" style="margin:8px 2px 0">✓ Lễ tân đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '</p>'
-      : '<p class="chu-mo" style="margin:8px 2px 0">Lễ tân chưa hỏi khách lịch ngày này.</p>') + '</div></details>';
-    h += '<div class="hang-nut"><button class="nut-phu" data-them="' + esc(k.ma) + '">+ Thêm hoạt động</button></div>';
+    if (!laVh()) return h + (x ? '<p class="chu-mo" style="margin:8px 0 0">' + NaiaIc.dung + 'Lễ tân đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '</p>'
+      : '<p class="chu-mo" style="margin:8px 0 0">Lễ tân chưa hỏi khách lịch ngày này.</p>') + '</div></details>';
+    h += '<div class="hang-nut"><button class="nut-chinh" data-them="' + esc(k.ma) + '">' + NaiaIc.them + 'Thêm hoạt động</button></div>';
     h += x
-      ? '<button class="nut-hoi da" data-hoi="' + esc(k.ma) + '">✓ Đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '<small>bấm để bỏ</small></button>'
-      : '<button class="nut-chinh nut-hoi" data-hoi="' + esc(k.ma) + '">Đã hỏi khách · lịch ' + esc(tenNgay(ngay)) + ' đúng</button>';
+      ? '<button class="nut-hoi da" data-hoi="' + esc(k.ma) + '">' + NaiaIc.dung + 'Đã hỏi khách · ' + esc(x.nguoi || '?') + ' ' + esc(String(x.luc || '').slice(-5)) + '<small>bấm để bỏ</small></button>'
+      : '<button class="nut-phu nut-hoi" data-hoi="' + esc(k.ma) + '">Đã hỏi khách · lịch ' + esc(tenNgay(ngay)) + ' đúng</button>';
     return h + '</div></details>';
   }
 
@@ -248,7 +248,7 @@
     };
     let h = '<details class="nhom-gon"' + (mo ? ' open' : '') + ' data-dp><summary><b>Housekeeping · dọn phòng</b><span>' +
       (dpLuu ? xong + '/' + can.length + ' xong' : viec.length + ' phòng') + '</span></summary>';
-    if (!dpLuu) h += '<p class="chu-mo" style="margin:4px 2px 8px">Chưa đọc được trạng thái dọn phòng: cần dán Code.gs mới vào Sheet Retreat (Deploy → New version).</p>';
+    if (!dpLuu) h += '<p class="chu-mo" style="margin:4px 0 8px">Chưa đọc được trạng thái dọn phòng: cần dán Code.gs mới vào Sheet Retreat (Deploy → New version).</p>';
     h += '<section class="dp-ds">' + viec.map((x) => {
       const [lop, chu] = tt(x);
       return '<div class="dp-dong ' + lop + '"><b class="dp-phong">' + esc(x.phong || '—') + '</b><div class="dp-giua"><b>' + esc(x.khach) + '</b><span>' +

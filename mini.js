@@ -234,7 +234,7 @@
 
   function dongCxl(v) {
     return '<div class="cxl-dong ' + v.muc + '"' + (v.ma ? ' data-mr-mo="' + esc(v.ma) + '" role="button" tabindex="0"' : '') + '><i></i><div><b>' + esc(v.tieu) + '</b><span>' + v.chi + '</span></div>' +
-      (v.ma ? '<em aria-hidden="true">›</em>' : '') + '</div>';
+      (v.ma ? '<em aria-hidden="true">' + NaiaIc.phai + '</em>' : '') + '</div>';
   }
   function theBk(b, hienGoi) {
     const td = tienDo(dl, b.ma), huy = b.tt === 'Huỷ' || b.tt === KD;
@@ -300,7 +300,7 @@
     const nhom = [];
     (dl.goi || []).forEach((g) => { let n = nhom.find((x) => x.ten === g.nhom); if (!n) nhom.push(n = { ten: g.nhom, ds: [] }); n.ds.push(g); });
     const h = hn();
-    return '<h2 class="nhom" style="margin-top:4px">Gói Mini-retreat</h2>' +
+    return '' +
       '<p class="mr-ghi">Gói, giờ và dịch vụ con sửa trong Google Sheet Mini-retreat, tab <b>Gói</b>. Sửa xong bấm tải lại ở trên.</p>' +
       (!nhom.length ? '<p class="trong">Tab Gói chưa có gói nào.</p>' : '') +
       nhom.map((n) => '<div class="mr-nhom"><span>' + esc(n.ten) + '</span><span>tối đa ' + (n.ds[0].toiDa || '?') + ' khách / khung</span></div>' +
@@ -313,7 +313,7 @@
   function dsDv(dv, viec) {
     return '<ul class="mr-dv">' + dv.map((d) => {
       const x = viec ? viec.find((v) => v.hd === d.ten && v.gio === d.gio) || d : d;
-      const tt = !viec ? '' : x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>'
+      const tt = !viec ? '' : x.tt === 'Đã làm' ? '<span class="x">' + NaiaIc.dung + '' + esc(String(x.xongLuc || '').slice(-5)) + '</span>'
         : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
       return '<li><span class="g">' + esc(d.gio + (d.den ? '–' + d.den : '')) + '</span><span>' + esc(d.ten || d.hd) + '<br><span class="t">' + esc(TEN_TEAM[d.team] || '') + '</span></span>' + tt + '</li>';
     }).join('') + '</ul>';
@@ -344,16 +344,16 @@
         : !huy && toiGio(b) && b.ngay >= L.congNgay(hn(), -1) ? '<div class="mr-thu-dong"><span>Khách không đến?</span><button type="button" class="mr-ghi-mon mr-nut-thu" data-mr-kd="1">Khách không đến</button></div>' : '') +
       (!huy && !kd && (b.thanhToan === TRA_SAU || b.thanhToan === DA_THU) ? '<div class="mr-thu-dong"><span>' + (b.thanhToan === DA_THU ? 'Đã thu tại Naia' + (b.ghiThu ? ' · ' + esc(b.ghiThu) : '') : 'Khách trả khi đến, chưa thu') + '</span>' +
         '<button type="button" class="mr-ghi-mon" data-mr-thu="' + (b.thanhToan === DA_THU ? '0' : '1') + '">' + (b.thanhToan === DA_THU ? 'Bỏ đã thu' : 'Đã thu') + '</button></div>' : '') +
-      '<p class="mr-ghi" style="margin:10px 0 0"><b class="mr-dam">' + esc(ngayDayDu(b.ngay) + ' · ' + b.bd + '–' + b.kt) + '</b><br>' + esc(b.nhom + ' · ' + b.tenGoi) + '</p>' +
+      '<p class="mr-ghi" style="margin:8px 0 0"><b class="mr-dam">' + esc(ngayDayDu(b.ngay) + ' · ' + b.bd + '–' + b.kt) + '</b><br>' + esc(b.nhom + ' · ' + b.tenGoi) + '</p>' +
       '<ul class="mr-dv">' + viec.map((x) => {
-        const tt = x.tt === 'Đã làm' ? '<span class="x">✓ ' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : x.tt === KD ? '<span class="x cho">Không đến</span>'
+        const tt = x.tt === 'Đã làm' ? '<span class="x">' + NaiaIc.dung + '' + esc(String(x.xongLuc || '').slice(-5)) + '</span>' : x.tt === 'Huỷ' ? '<span class="x cho">Huỷ</span>' : x.tt === KD ? '<span class="x cho">Không đến</span>'
           : L.chuaXongQuaGio(x) ? '<span class="x tre">Quá giờ</span>' : '<span class="x cho">Chưa làm</span>';
         const mon = [x.an, x.uong, x.lieuTrinh, x.dau].filter(Boolean).join(' · ');
         const bl = bls[x.id] || [];
         return '<li><span class="g">' + esc(x.gio + (x.den ? '–' + x.den : '')) + '</span><span>' + esc(x.hd) + '<br><span class="t">' + esc(TEN_TEAM[x.team] || '') + (mon ? ' · ' + esc(mon) : '') + '</span>' +
           bl.map((c) => '<span class="mr-bl ic-bl"><b>' + esc(c.nguoi) + ' (' + esc(L.BO_PHAN_BL[c.boPhan] || '') + ')</b> ' + esc(c.noiDung) + '</span>').join('') + '</span>' +
           '<span class="mr-cot">' + tt + (huy ? '' : '<button type="button" class="nut-bl-tron mr-bl-nut" data-mr-bl="' + esc(x.id) + '" aria-label="Bình luận cho ' + esc(x.hd) + '">' +
-          '<svg class="ve" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></svg></button>') + '</span></li>';
+          NaiaIc.bl + '</button>') + '</span></li>';
       }).join('') + '</ul>' +
       sk.map((r) => '<p class="mr-sk"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       rm.map((r) => '<p class="mr-rm"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
@@ -588,7 +588,7 @@
   }
   // Hộp sửa giờ 1 việc (khách đến muộn). xong(viec) khi lưu.
   function moSuaGio(x, khoaPin, xong) {
-    const h = hop('hop-mr-gio', '<form id="f-mr-gio"><h3>Sửa giờ: ' + esc(x.hd) + '</h3><p class="chu-mo" style="margin:0 0 10px">' + esc(x.khach + ' · ' + ngayNgan(x.ngay)) + '. Team ' + esc(L.thongTinTeam(x.team === 'yoga' ? 'le_tan' : x.team).ten) + ' nhận thông báo giờ mới.</p>' +
+    const h = hop('hop-mr-gio', '<form id="f-mr-gio"><h3>Sửa giờ: ' + esc(x.hd) + '</h3><p class="chu-mo" style="margin:0 0 8px">' + esc(x.khach + ' · ' + ngayNgan(x.ngay)) + '. Team ' + esc(L.thongTinTeam(x.team === 'yoga' ? 'le_tan' : x.team).ten) + ' nhận thông báo giờ mới.</p>' +
       '<div class="hai-cot"><label class="truong">Bắt đầu<input id="mr-gio" type="time" value="' + esc(x.gio) + '" required></label>' +
       '<label class="truong">Kết thúc<input id="mr-den" type="time" value="' + esc(x.den || '') + '"></label></div>' +
       '<p class="loi-hop" id="mr-gio-loi" role="alert"></p><div class="hang-nut"><button type="button" class="nut-chinh" data-mr-dong>Đóng</button><button type="submit" class="nut-phu" id="mr-gio-luu">Lưu giờ</button></div></form>');
@@ -620,7 +620,7 @@
   function moSuaViec(x, khoaPin, xong) {
     const bep = x.team === 'bep';
     const o = (id, nhan, gt, goiY) => '<label class="truong">' + nhan + '<input id="' + id + '" value="' + esc(gt || '') + '" placeholder="' + goiY + '" autocomplete="off"></label>';
-    const h = hop('hop-mr-sua', '<form id="f-mr-sua"><h3>' + esc((x.gio ? x.gio + ' ' : '') + x.hd) + '</h3><p class="chu-mo" style="margin:0 0 10px">' + esc(x.khach + ' · ' + x.pax + ' khách · ' + ngayNgan(x.ngay)) + '</p>' +
+    const h = hop('hop-mr-sua', '<form id="f-mr-sua"><h3>' + esc((x.gio ? x.gio + ' ' : '') + x.hd) + '</h3><p class="chu-mo" style="margin:0 0 8px">' + esc(x.khach + ' · ' + x.pax + ' khách · ' + ngayNgan(x.ngay)) + '</p>' +
       (bep ? o('mr-an', 'Món ăn', x.an, 'VD: 2 Avocado toast…') + o('mr-uong', 'Đồ uống', x.uong, 'VD: 2 Cà phê muối…')
         : o('mr-lt', 'Liệu trình', x.lieuTrinh, 'VD: Naia Signature, lực nhẹ…') + o('mr-dau', 'Dầu massage', x.dau, 'VD: Green Scent…')) +
       '<p class="loi-hop" id="mr-sua-loi" role="alert"></p><div class="hang-nut"><button type="button" class="nut-chinh" data-mr-dong>Đóng</button><button type="submit" class="nut-phu" id="mr-sua-luu">Lưu</button></div></form>');

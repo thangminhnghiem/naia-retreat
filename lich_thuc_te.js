@@ -107,21 +107,21 @@
   }
   function dauNgay(d, i, them) {
     return '<div class="ngay-lich' + (d === L.homNay() ? ' hom-nay' : '') + '"><h2>Ngày ' + i + ' · ' + tenNgay(d) +
-      (d === L.homNay() ? ' · hôm nay' : '') + '</h2>' + (them ? '<button class="nut-lien" data-them="' + d + '">+ Thêm</button>' : '') + '</div>';
+      (d === L.homNay() ? ' · hôm nay' : '') + '</h2>' + (them ? '<button class="nut-lien" data-them="' + d + '">' + NaiaIc.them + 'Thêm</button>' : '') + '</div>';
   }
 
   function veChuaChot() {
     if (chiXem()) return '<div class="o-khung"><h3>Chưa chốt lịch thực tế</h3><p class="chu-mo">Lễ tân chốt lịch trên app <b>Naia Vận hành</b>. Chốt xong, lịch hiện ở đây (chỉ xem).</p></div>';
     const m = nhomTheoNgay(banNhap.hoatDong);
-    const nutChot = (id) => '<button class="nut-chinh" id="' + id + '" style="width:100%">Chốt lịch (' + banNhap.hoatDong.length + ' hoạt động)</button>';
+    const nutChot = (id) => '<button class="nut-phu" id="' + id + '" style="width:100%">Chốt lịch (' + banNhap.hoatDong.length + ' hoạt động)</button>';
     let h = '<div class="o-khung"><h3>Bản nháp lịch · chưa chốt</h3>' +
-      '<p>Lịch dưới đây lấy từ <b>' + esc(banNhap.nguon) + '</b>. <b>Sửa cho đúng với khách trước khi chốt:</b> bấm vào hoạt động để đổi giờ, tên (VD "Yoga class or Sound Healing" → "Sound Healing"), team, món ăn, liệu trình hoặc xoá; bấm <b>+ Thêm</b> ở mỗi ngày để thêm.</p>' +
+      '<p>Lịch dưới đây lấy từ <b>' + esc(banNhap.nguon) + '</b>. <b>Sửa cho đúng với khách trước khi chốt:</b> bấm vào hoạt động để đổi giờ, tên (VD "Yoga class or Sound Healing" → "Sound Healing"), team, món ăn, liệu trình hoặc xoá; bấm <b>Thêm</b> ở mỗi ngày để thêm.</p>' +
       '<p class="chu-mo">Bản nháp chỉ nằm trong máy này. Bấm <b>Chốt lịch</b> thì team Spa, Bếp, Lễ tân mới thấy (lớp yoga chỉ hiện để xem). Sau khi chốt vẫn sửa được.</p>' +
-      '<label class="truong" style="margin-top:10px">Tên bạn (ghi vào lịch sử sửa)<input id="o-ten" type="text" maxlength="40" placeholder="VD: Lan lễ tân" value="' + esc(layTen(false)) + '"></label>' +
+      '<label class="truong" style="margin-top:8px">Tên bạn (ghi vào lịch sử sửa)<input id="o-ten" type="text" maxlength="40" placeholder="VD: Lan lễ tân" value="' + esc(layTen(false)) + '"></label>' +
       nutChot('nut-chot') + '</div>';
     h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' +
       (banNhap.thongTin ? esc(banNhap.thongTin) : '<span class="chu-mo">Chưa có (ăn uống, sức khoẻ, yêu cầu…)</span>') + '</div>' +
-      '<div class="hang-nut"><button class="nut-phu" data-sua="_khach">Sửa thông tin khách</button></div></div>';
+      '<div class="hang-nut"><button class="nut-chinh" data-sua="_khach">Sửa thông tin khách</button></div></div>';
     const trung = L.trungGioVang(banNhap.hoatDong.map((x) => Object.assign({ ma: bk.ma, tt: '' }, x)));
     cacNgay().forEach((d, i) => {
       h += dauNgay(d, i + 1, true);
@@ -143,18 +143,18 @@
       '<p class="chu-mo">Người sửa: <b>' + esc(layTen(false) || '(chưa ghi tên)') + '</b> <button class="nut-lien" id="doi-ten">đổi</button></p></div>';
     h += '<div class="o-khung"><h3>Thông tin khách cho team</h3><div class="thong-tin-khach">' +
       (tt && tt.ghiChu ? esc(tt.ghiChu) : '<span class="chu-mo">Chưa có (ăn uống, sức khoẻ, yêu cầu…)</span>') + '</div>' +
-      (tt && !cx ? '<div class="hang-nut"><button class="nut-phu" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
+      (tt && !cx ? '<div class="hang-nut"><button class="nut-chinh" data-sua="' + esc(tt.id) + '">Sửa thông tin khách</button></div>' : '') + '</div>';
     const trung = L.trungGioVang(dong);
     const soTrung = Object.keys(trung).length;
-    if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 12px">' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
+    if (soTrung) h += '<p class="bao bao-loi" style="margin:0 0 16px">' + soTrung + ' hoạt động trùng giờ khách ra ngoài (đánh dấu đỏ bên dưới). Dời giờ hoặc huỷ nếu cần.</p>';
     cacNgay().forEach((d, i) => {
       h += dauNgay(d, i + 1, !cx);
       (m[d] || []).forEach((x) => { h += dongHd(x, !cx, trung, cx); });
       if (!m[d]) h += '<p class="trong">Chưa có hoạt động.</p>';
     });
     if (cx) return h;
-    h += '<div class="o-khung" style="margin-top:20px"><h3>Chốt lại từ đầu</h3><p class="chu-mo">Xoá lịch thực tế hiện tại (cả trạng thái "Đã làm") và chép lại từ itinerary đã lưu. Chỉ dùng khi lịch sai nhiều.</p>' +
-      '<button class="nut-phu nguy" id="nut-chot-lai">Chốt lại từ itinerary</button></div>';
+    h += '<div class="o-khung" style="margin-top:24px"><h3>Chốt lại từ đầu</h3><p class="chu-mo">Xoá lịch thực tế hiện tại (cả trạng thái "Đã làm") và chép lại từ itinerary đã lưu. Chỉ dùng khi lịch sai nhiều.</p>' +
+      '<button class="nut-chinh nguy" id="nut-chot-lai">Chốt lại từ itinerary</button></div>';
     return h;
   }
 
@@ -206,8 +206,8 @@
       document.body.insertAdjacentHTML('beforeend', '<dialog id="hop-bl" class="hop"><form method="dialog"><h3 id="bl-tieu"></h3><p id="bl-phu" class="chu-mo"></p>' +
         '<div id="bl-ds" class="bl-ds"></div><label class="truong">Bình luận cho team<textarea id="bl-noi-dung" maxlength="500" placeholder="VD: Khách muốn dời massage sang 16:30, Spa xem được không?"></textarea></label>' +
         '<p class="chu-mo">Không ghi số điện thoại, email.</p><p id="bl-loi" class="loi-hop" role="alert"></p>' +
-        '<button type="button" class="nut-chinh" id="bl-gui" style="width:100%">Gửi bình luận</button>' +
-        '<div class="hang-nut"><button type="button" class="nut-phu" id="bl-dong">Đóng</button></div></form></dialog>');
+        '<button type="button" class="nut-phu" id="bl-gui" style="width:100%">Gửi bình luận</button>' +
+        '<div class="hang-nut"><button type="button" class="nut-chinh" id="bl-dong">Đóng</button></div></form></dialog>');
       hop = $('#hop-bl');
       $('#bl-dong').addEventListener('click', () => hop.close());
       hop.addEventListener('click', (e) => { if (e.target === hop) hop.close(); });
@@ -370,7 +370,7 @@
   // ---------- Bắt đầu ----------
   if (K.DEMO) $('#bao-demo').hidden = false;
   // Mở từ "Lịch theo ngày" → nút quay lại về đó.
-  if (sessionStorage.getItem('naia-lich-ve') === 'ngay.html') { const a = $('.quay-lai'); a.href = 'ngay.html'; a.textContent = '← Lịch theo ngày'; }
+  if (sessionStorage.getItem('naia-lich-ve') === 'ngay.html') { const a = $('.quay-lai'); a.href = 'ngay.html'; a.innerHTML = NaiaIc.trai + 'Lịch theo ngày'; }
   try { bk = JSON.parse(sessionStorage.getItem('naia-lich-mo') || 'null'); } catch (e) { bk = null; }
   if (!bk || !bk.ma || !bk.vao) {
     $('#noi-dung').innerHTML = '<p class="trong">Mở trang này từ nút <b>Chốt lịch</b> trong app Naia Vận hành (Lễ tân).</p>';
