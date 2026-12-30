@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>Chốt lịch · Naia Vận hành</title>
-  <meta name="theme-color" content="#eceef1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>/* Máy để chế độ sáng: giờ / pin chữ đen trên thanh sáng (black-translucent luôn chữ trắng, khó đọc trên nền sáng). */
@@ -20,7 +20,7 @@
 <body>
   <header class="dau">
     <div class="dau-trai">
-      <a href="./" class="quay-lai">← Naia Vận hành</a>
+      <a href="./" class="quay-lai"><svg class="ve sf i-trai" viewBox="0 0 56 56" aria-hidden="true"><path d="M35.805 47.723c.398.398.914.633 1.523.633c1.219 0 2.133-.915 2.133-2.133c0-.586-.234-1.125-.61-1.524L21.79 28.012l17.063-16.688c.375-.398.609-.96.609-1.523c0-1.219-.914-2.157-2.133-2.157c-.61 0-1.125.235-1.523.633L17.242 26.441c-.445.375-.703.961-.703 1.57c0 .587.258 1.126.703 1.571Z"/></svg>Naia Vận hành</a>
       <h1 id="tieu-de">Lịch thực tế</h1>
       <p id="phu-de" class="phu"></p>
     </div>
@@ -56,17 +56,17 @@
       </div>
       <label class="truong"><span id="nhan-ghi-chu">Ghi chú cho team</span><textarea id="f-ghi" maxlength="1000" placeholder="VD: khách muốn lực nhẹ"></textarea></label>
       <div id="vung-remark" hidden>
-        <p class="chu-mo" style="margin:4px 0 6px">Remark ghi riêng từng team — team nào chỉ thấy Remark của team đó (khung vàng trong app Vận hành).</p>
+        <p class="chu-mo" style="margin:4px 0 8px">Remark ghi riêng từng team — team nào chỉ thấy Remark của team đó (khung vàng trong app Vận hành).</p>
         <label class="truong">Remark cho Spa<textarea id="f-rm-spa" rows="2" maxlength="300" placeholder="VD: khách thích phòng ấm, nhạc nhỏ"></textarea></label>
         <label class="truong">Remark cho Bếp<textarea id="f-rm-bep" rows="2" maxlength="300" placeholder="VD: ăn tối sớm, không hành tỏi"></textarea></label>
         <label class="truong">Remark cho Lễ tân<textarea id="f-rm-le_tan" rows="2" maxlength="300" placeholder="VD: đón sân bay 10:30"></textarea></label>
       </div>
       <p class="chu-mo">Không ghi số điện thoại, email (sẽ bị xoá khi lưu).</p>
       <p id="loi-hop" class="loi-hop" role="alert"></p>
-      <button type="submit" class="nut-chinh" id="nut-luu" style="width:100%" value="luu">Lưu</button>
+      <button type="submit" class="nut-phu" id="nut-luu" style="width:100%" value="luu">Lưu</button>
       <div class="hang-nut">
-        <button type="button" class="nut-phu nguy" id="nut-huy-hd">Huỷ hoạt động</button>
-        <button type="button" class="nut-phu" id="nut-dong">Đóng</button>
+        <button type="button" class="nut-chinh nguy" id="nut-huy-hd">Huỷ hoạt động</button>
+        <button type="button" class="nut-chinh" id="nut-dong">Đóng</button>
       </div>
     </form>
   </dialog>

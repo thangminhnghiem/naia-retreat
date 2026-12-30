@@ -25,7 +25,7 @@
     if (!cu) return '';
     const p = Math.round((moi - cu) / Math.abs(cu) * 100);
     if (!p) return '<span class="bc-doi">bằng ' + chu + '</span>';
-    return '<span class="bc-doi' + (tot == null ? '' : (p > 0) === tot ? ' tot' : ' xau') + '">' + (p > 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%' + (gon ? '' : ' so với ' + chu) + '</span>';
+    return '<span class="bc-doi' + (tot == null ? '' : (p > 0) === tot ? ' tot' : ' xau') + '">' + (p > 0 ? NaiaIc.len : NaiaIc.xuong) + Math.abs(p) + '%' + (gon ? '' : ' so với ' + chu) + '</span>';
   }
   const o = (nhan, so, phu, am) => '<div class="bc-khung bc-o"><div class="bc-nhan">' + nhan + '</div><div class="bc-o-dong"><b class="bc-so fb-vua' + (am ? ' am' : '') + '">' + so + '</b></div>' + (phu || '') + '</div>';
   const vien = (chu, lop) => '<span class="bc-doi ' + (lop || '') + '">' + chu + '</span>';
@@ -64,7 +64,7 @@
     else {
       const khop = !c.diff;
       h += muc('Chốt ca', (d.closeStale ? dong('!', 'Số liệu đã đổi sau khi chốt', 'Cần chốt lại ở app F&B.', '', 'thieu') : '') +
-        (c.counted == null ? '' : dong(khop ? '✓' : '!', khop ? 'Két khớp' : lechChu(c.diff), 'Đếm được ' + tien(c.counted) + ', cần có ' + tien(c.due), '', khop ? 'on' : 'gap')) +
+        (c.counted == null ? '' : dong(khop ? NaiaIc.dung : '!', khop ? 'Két khớp' : lechChu(c.diff), 'Đếm được ' + tien(c.counted) + ', cần có ' + tien(c.due), '', khop ? 'on' : 'gap')) +
         dong('', 'Đã cất đi', c.out > 0 ? 'Đưa cho ' + esc(c.receiver || '(chưa ghi tên)') : '', tien(c.out)) +
         dong('', 'Để lại cho ca sau', '', tien(c.left)) + dong('', 'Chốt lúc', esc(c.note), esc(c.at.slice(11, 16))));
     }
@@ -74,7 +74,7 @@
   }
 
   function docCot(d) {
-    return '<div><b class="bc-so">' + tien(d.total) + '</b><span>' + thu(d.day) + ' ' + ngan(d.day) + ' · ' + d.count + ' đơn · chi ' + tien(d.spend) + '</span></div><button type="button" class="fb-chu" data-fb-ngay="' + d.day + '" aria-label="Xem báo cáo ' + thu(d.day) + ' ' + ngan(d.day) + '">Xem ngày ›</button>';
+    return '<div><b class="bc-so">' + tien(d.total) + '</b><span>' + thu(d.day) + ' ' + ngan(d.day) + ' · ' + d.count + ' đơn · chi ' + tien(d.spend) + '</span></div><button type="button" class="fb-chu" data-fb-ngay="' + d.day + '" aria-label="Xem báo cáo ' + thu(d.day) + ' ' + ngan(d.day) + '">Xem ngày' + NaiaIc.phai + '</button>';
   }
   function bieuDo(d) {
     const lon = Math.max(1, ...d.days.map((x) => x.total)), tuan = d.kind === 'week', n = tuan ? 7 : +d.to.slice(8);
@@ -128,8 +128,8 @@
     const nay = khoang()[1] >= homNay(), Ten = TEN[ky][0].toUpperCase() + TEN[ky].slice(1);
     return '<div class="fb-xem' + (dang && dl ? ' dang' : '') + '" aria-busy="' + dang + '"><div class="fb-ky" role="group" aria-label="Xem theo">' +
       KY.map(([v, t]) => '<button type="button" data-fb-ky="' + v + '" aria-pressed="' + (v === ky) + '"' + (v === ky ? ' class="chon"' : '') + '>' + t + '</button>').join('') + '</div>' +
-      '<div class="dau-thang"><button type="button" class="nut-nho" data-fb-di="-1" aria-label="' + Ten + ' trước">‹</button><h2 aria-live="polite">' + tieuDe() + '</h2>' +
-      '<button type="button" class="nut-nho" data-fb-di="1" aria-label="' + Ten + ' sau"' + (nay ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="dau-thang"><button type="button" class="nut-nho" data-fb-di="-1" aria-label="' + Ten + ' trước">' + NaiaIc.trai + '</button><h2 aria-live="polite">' + tieuDe() + '</h2>' +
+      '<button type="button" class="nut-nho" data-fb-di="1" aria-label="' + Ten + ' sau"' + (nay ? ' disabled' : '') + '>' + NaiaIc.phai + '</button></div>' +
       (nay ? '' : '<p class="bc-ghi"><button type="button" class="fb-chu" data-fb-di="0">Về ' + (ky === 'day' ? 'hôm nay' : TEN[ky] + ' này') + '</button></p>') +
       (loi ? '<p class="bao bao-loi" role="alert">' + esc(loi) + ' <button type="button" class="fb-chu" data-fb="lai">Tải lại</button></p>' : !dl ? window.NaiaUI.khungTai() : ky === 'day' ? theNgay() : theKy()) + '</div>';
   }
