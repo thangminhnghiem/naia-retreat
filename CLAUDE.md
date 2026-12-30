@@ -20,7 +20,7 @@ PWA tĩnh trên GitHub Pages, dữ liệu qua Google Apps Script (`apps_script/C
 - **Itinerary gửi khách (06/12):** phải gửi tối thiểu 10 ngày trước ngày đến (`HAN_ITIN`, `hanItin`, app.js). Tab Itinerary cột 8 "Đã gửi khách" (lệnh QL `guiItin_`, `mucLucItin_` → `itin.daGui`); thẻ khách có nút "Đã gửi khách" / "Bỏ đánh dấu" + dòng hạn; từ mốc 10 ngày mà chưa gửi → Cần xử lý (đỏ) + chip. Booking demo dùng chung `NaiaKetNoi.bookingDemo()`.
 - 3 PIN: Quản lý, Vận hành (không mở được app Quản lý), Owner (= Quản lý + chế độ Owner).
 - `config.js` trống (`NAIA_API_URL = ""`) = **chế độ DEMO** (`ket_noi.js` giả lập mọi lệnh bằng localStorage, khách giả).
-- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v130`).
+- Mỗi lần đổi file web: tăng `PHIEN_BAN` trong `sw.js` (hiện `naia-v131`).
 - Hướng dẫn cho người dùng: `HUONG_DAN.md`.
 
 ## Trạng thái 07/12/2026
@@ -109,6 +109,8 @@ Status chỉ dùng Upcoming / Đang ở / Finished / Cancelled (app nhận huỷ
 **Tinh gọn theo 6 bước (30/12, naia-v129, người dùng yêu cầu) — THẮNG các dòng giao diện cũ ở trên khi khác nhau.** Cùng quy tắc với app Lịch (naia-lich-v63). `glass.css` viết lại, là lớp nạp sau cùng. (1) Tiêu đề lớn (h1) = tên màn (`TEN_MAN` trong app.js / van_hanh.js), không lặp lại tên màn trong nội dung; mỗi màn / hộp 1 nút chính: ở repo này `.nut-phu` = nút ĐẶC màu (việc chính), `.nut-chinh` = nút xám (Đóng, Huỷ, việc phụ). (2) Icon chỉ lấy từ `window.NaiaIc` (đầu ket_noi.js) hoặc biến `--i-*` (đầu style.css), đều là Framework7 Icons; không dùng ký tự › ‹ ✓ + ▾ hay emoji thay icon (ngoại lệ: chữ "✓ Đã xong lần" trong dữ liệu trao đổi việc, có regex dò). Vùng chạm ≥ 44px. (3) Nền xám / thẻ trắng / một màu nhấn `--chinh` mỗi app (Quản lý đất nung, Hương vàng cát, Vận hành xanh lá); `--gap` đỏ, `--vua` cam, `--ok` xanh lá chỉ cho trạng thái, ghi bằng chữ màu, không nền; màu team chỉ ở chấm (bỏ viền trái + nền loang màu của thẻ việc). (4) Khoảng cách 8/16/24/32/48, nửa bước 4 chỉ trong viên nhỏ. (5) Chữ: `--c-tieu` 34, `--c-muc` 22, `--c-than` 17, `--c-nho` 13; độ đậm 400 và 600; không viết HOA toàn bộ. (6) Kính dày ở lớp nổi (thanh dưới, nút tròn, chip lọc, nút chọn kiểu xem, hộp trượt); **thẻ và danh sách cũng là kính mờ** trên nền ánh sáng dịu (Thang xem bản nền đặc rồi chọn lại kính: "bản trước đẹp hơn", 30/12; đừng đổi về nền đặc): khối "Kính mờ cho thẻ và danh sách" gần cuối glass.css, biến `--g-*`. Đo tương phản với điểm khó đọc nhất của nền (`body::before`), không chỉ màu trung bình. Lưu ý: `:is()` lấy độ ưu tiên cao nhất trong danh sách.
 
 **Itinerary bị in đậm (30/12, naia-v130):** quy tắc chung của app (độ đậm 600 cho h1–h4, b; dãn dòng 1.4) không được đụng vào tờ gửi khách `.poster` (`quan-ly/itinerary/`): Visby CF ở đó chỉ có 300 / 400. Sửa CSS chung thì so ảnh itinerary xuất ra trước / sau.
+
+**Trang soạn itinerary theo giao diện mới (30/12, naia-v131):** `quan-ly/itinerary/` dùng `itinerary.css` + `itinerary.js` (`ItinUI.ic/hoi/tin/dong/gian`), GIỐNG HỆT hai file cùng tên ở repo naia-itinerary (repo đó không có glass.css nên file tự đủ); sửa một nơi thì chép sang nơi kia. Không viết CSS cho thẻ chung (h1, b, p) vì tờ `.poster` nằm cùng trang; đổi CSS thì so ảnh PNG xuất ra trước / sau. Không dùng `confirm/alert`: `await ItinUI.hoi(tên, chữ, { nut })`; xoá dòng / ngày / ô thì xoá luôn + nút Undo. Điện thoại: thanh nổi Preview · PNG · PDF; dòng lịch có nút ⋯ mở Up / Down / Remove.
 
 ## Skill thiết kế dùng khi làm giao diện (19/12, người dùng yêu cầu)
 
