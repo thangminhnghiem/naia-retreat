@@ -225,6 +225,34 @@
     return { hang: k.hang, ma: k.ma || NaiaKetNoi.maBooking(k.vao, k.ten), ten: k.ten, pax: k.pax, vao: k.vao, ra: k.ra,
       retreat: k.retreat, noiO: k.noiO, ghiChu: k.ghiChu };
   }
+  // ---------- Voucher cho khách đã về (31/12, Thang: gửi sau check-out / sau khi Mini-retreat kết thúc) ----------
+  // Trang quan-ly/voucher/ nhận booking qua sessionStorage; tạo xong ghi mã vào localStorage 'naia-voucher-da' (chỉ trên máy này). Chỉ chế độ Quản lý.
+  const NGAY_VC = 7;   // danh sách "Gửi voucher" giữ khách về trong 7 ngày
+  const NaiaVc = window.NaiaVc = {
+    bat: () => !cheDoChu(),
+    da(ma) { try { return JSON.parse(localStorage.getItem('naia-voucher-da') || '{}')[ma] || []; } catch (e) { return []; } },
+    mo(b) { if (b) sessionStorage.setItem('naia-voucher-moi', JSON.stringify(b)); else sessionStorage.removeItem('naia-voucher-moi'); location.href = 'voucher/'; },
+    // ds: [{ ma, ten, phu }] → khung danh sách khách chưa có voucher
+    khung(ds) {
+      const con = ds.filter((x) => !NaiaVc.da(x.ma).length);
+      return !NaiaVc.bat() || !con.length ? '' : '<h2 class="nhom">Gửi voucher (' + con.length + ')</h2><div class="o-khung vc-gui">' +
+        con.map((x) => '<div class="itin"><span><b>' + esc(x.ten) + '</b>' + esc(x.phu) + '</span>' + NaiaVc.nut(x.ma, x.ten, 'Tạo voucher') + '</div>').join('') + '</div>';
+    },
+    nut: (ma, ten, chu) => '<button type="button" class="nut-itin" data-voucher="' + esc(ma) + '" aria-label="' + esc(chu + ' cho ' + ten) + '">' + chu + '</button>',
+    // Dòng trong chi tiết booking
+    dong(ma, ten) {
+      if (!NaiaVc.bat()) return '';
+      const d = NaiaVc.da(ma);
+      return '<div class="itin' + (d.length ? ' co' : '') + '"><span>' + (d.length ? 'Đã tạo voucher ' + d.map((x) => esc(x.code)).join(', ') : 'Chưa tạo voucher trên máy này') + '</span>' +
+        NaiaVc.nut(ma, ten, d.length ? 'Tạo thêm' : 'Tạo voucher') + '</div>';
+    },
+    veLuc: (ngay) => { const n = soDem(ngay, homNay()); return n === 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : ngayNgan(ngay); },
+  };
+  const maCua = (k) => k.ma || NaiaKetNoi.maBooking(k.vao, k.ten);
+  function daCheckOut(k) {
+    const hn = homNay();
+    return !k.huy && !!k.vao && !!k.ra && (k.ra < hn || (k.ra === hn && new Date().toTimeString().slice(0, 5) >= NaiaLich.GIO_CHECK_OUT));
+  }
   // Lịch theo ngày: chuyển danh sách booking (không gồm SĐT / email / tiền) sang ngay.html qua sessionStorage.
   function moNgay(d) {
     const tu = congNgay(homNay(), -120), den = congNgay(homNay(), 60);   // 10/12: lùi xem lại ngày cũ (tới 4 tháng)
@@ -274,6 +302,12 @@
     else if (d.matches && d.matches('.cxl-them')) cxlMo = d.open;
   }, true);
   $('#noi-dung').addEventListener('click', async (e) => {
+    const nutVc = e.target.closest('[data-voucher]');
+    if (nutVc && duLieu) {
+      const kv = duLieu.dong.find((x) => daCheckOut(x) && maCua(x) === nutVc.dataset.voucher);
+      if (kv) NaiaVc.mo({ ma: maCua(kv), ten: kv.ten, loai: 'R', pax: soKhach(kv), tu: kv.vao, den: kv.ra });
+      return;   // Mini-retreat: mini.js tự bắt
+    }
     const nutLich = e.target.closest('[data-lich]');
     if (nutLich && duLieu) {
       const kl = duLieu.dong.find((x) => String(x.hang) === nutLich.dataset.lich);
@@ -372,7 +406,7 @@
       '</summary><div class="mo-rong">' +
       '<div class="chi-tiet">' + (k.retreat ? '<span class="nhan">' + esc(k.retreat) + '</span>' : '') + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
-      oXe(k) + oItin(k) + oLich(k) +
+      oXe(k) + oItin(k) + oLich(k) + (daCheckOut(k) ? NaiaVc.dong(maCua(k), k.ten) : '') +
       '</div></details>';
   }
 
@@ -561,6 +595,8 @@
       html += '<h2 class="nhom">Đang ở (' + tongKhach(dangO) + ' khách)</h2>' +
         dangO.map((k) => theKhach(k, 'o', true)).join('');
     }
+    html += NaiaVc.khung(ds.filter((k) => daCheckOut(k) && k.ra >= congNgay(hn, -NGAY_VC)).sort((a, b) => b.ra.localeCompare(a.ra))
+      .map((k) => ({ ma: maCua(k), ten: k.ten, phu: 'Check-out ' + NaiaVc.veLuc(k.ra) + ' · ' + soKhach(k) + ' khách' })));
     if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới.</p>';
     let thang = '', ngay = '';
     toi.forEach((k) => {
@@ -1426,6 +1462,8 @@
     if (ek) { const n = cheDoChu() ? window.NaiaViec.soKpi() : 0; ek.hidden = !n; ek.textContent = n > 9 ? '9+' : n; }
   }
   window.addEventListener('naia-viec', soViec);
+  // Quay lại từ trang Voucher bằng nút Back của máy: vẽ lại để khách vừa phát voucher rời danh sách.
+  window.addEventListener('pageshow', (e) => { if (e.persisted && duLieu && !document.querySelector('dialog[open]')) ve(); });
 
   // ---------- Thêm ----------
   const ICON_THEM = { // icon kiểu SF Symbols (Framework7 Icons, MIT, qua better-icons/Iconify)
@@ -1433,6 +1471,7 @@
     'chu-bl': '<path fill="currentColor" d="M19.504 43.53a8.5 8.5 0 0 1 4.611-.288a28 28 0 0 0 3.885.273c12.462 0 22.281-8.24 22.281-17.977S40.461 7.562 28 7.562c-12.463 0-22.281 8.24-22.281 17.976c0 5.027 2.605 9.786 7.173 13.19a39 39 0 0 0 1.007.703c-.02-.013.055.037-.047-.024l.19.113l.178.131c1.822 1.342 2.692 3.139 2.814 5.098c.978-.543 1.917-1.03 2.47-1.22M2.17 25.56C2.17 13.59 13.733 3.885 28 3.885c14.265 0 25.83 9.704 25.83 21.673c0 11.971-11.565 21.676-25.83 21.676c-1.549 0-3.063-.115-4.537-.333l-.009-.002c-3.489-.832-4.966 3.048-12.917 5.06c-1.633.414-1.83.002-.579-1.325c2.264-2.396 4.446-6.302 2.178-7.972c-.07-.04-.944-.644-1.277-.888c-5.33-3.97-8.689-9.767-8.689-16.216"/>',
     'dua-don': '<path fill="currentColor" d="M3.379 49.738h2.766c1.734 0 3.093-1.336 3.093-3.07v-3.937c5.204.328 12.727.562 18.75.562c6.047 0 13.57-.234 18.774-.562v3.937c0 1.734 1.336 3.07 3.093 3.07h2.766c1.758 0 3.117-1.336 3.117-3.07V33.145c0-3.938-.797-6.165-2.976-8.977l-1.969-2.555c-.867-4.218-2.414-8.648-3.234-10.382c-1.243-2.649-3.68-4.22-6.797-4.641c-1.57-.188-6.703-.328-12.774-.328c-6.046 0-11.18.164-12.75.328c-3.117.375-5.554 1.992-6.796 4.64c-.82 1.735-2.368 6.165-3.235 10.383l-1.969 2.555C1.058 26.981.262 29.207.262 33.145v13.523c0 1.734 1.36 3.07 3.117 3.07m6.563-30.07c.562-2.578 1.687-5.93 2.46-7.29c.633-1.1 1.313-1.57 2.579-1.733c1.78-.258 5.765-.399 13.007-.399c7.266 0 11.25.094 13.032.399c1.242.187 1.921.632 2.578 1.734c.797 1.336 1.851 4.71 2.46 7.289c.212.867-.14 1.195-1.054 1.125c-3.89-.234-8.531-.492-17.016-.492c-8.46 0-13.101.258-16.992.492c-.914.07-1.242-.258-1.055-1.125m.96 17.555c-2.226 0-3.89-1.688-3.89-3.891c0-2.227 1.664-3.89 3.89-3.89s3.891 1.663 3.891 3.89c0 2.203-1.664 3.89-3.89 3.89m34.196 0c-2.227 0-3.89-1.688-3.89-3.891c0-2.227 1.663-3.89 3.89-3.89c2.203 0 3.89 1.663 3.89 3.89c0 2.203-1.687 3.89-3.89 3.89m-23.32-1.078c-1.641 0-2.79-1.172-2.79-2.813c0-1.664 1.149-2.812 2.79-2.812h12.445c1.64 0 2.789 1.148 2.789 2.812c0 1.64-1.149 2.813-2.79 2.813Z"/>',
     'itinerary': '<path fill="currentColor" d="M15.555 53.125h24.89c4.852 0 7.266-2.461 7.266-7.336V24.508c0-3.024-.328-4.336-2.203-6.258L32.57 5.102c-1.78-1.829-3.234-2.227-5.882-2.227H15.555c-4.828 0-7.266 2.484-7.266 7.36v35.554c0 4.898 2.438 7.336 7.266 7.336m.187-3.773c-2.414 0-3.68-1.29-3.68-3.633V10.305c0-2.32 1.266-3.657 3.704-3.657h10.406v13.618c0 2.953 1.5 4.406 4.406 4.406h13.36v21.047c0 2.343-1.243 3.633-3.68 3.633ZM31 21.132c-.914 0-1.29-.374-1.29-1.312V7.375l13.5 13.758Zm5.625 9.985h-17.79c-.843 0-1.452.633-1.452 1.43c0 .82.61 1.453 1.453 1.453h17.789a1.43 1.43 0 0 0 1.453-1.453c0-.797-.633-1.43-1.453-1.43m0 8.18h-17.79c-.843 0-1.452.656-1.452 1.476c0 .797.61 1.407 1.453 1.407h17.789c.82 0 1.453-.61 1.453-1.407c0-.82-.633-1.476-1.453-1.476"/>',
+    'voucher': '<path fill="currentColor" d="M49 12a4 4 0 0 1 4 4v4.45a3.2 3.2 0 0 1-1.767 2.86l-.183.085a5.001 5.001 0 0 0-.154 9.142l.2.088A3.08 3.08 0 0 1 53 35.469V40a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-4.263c0-1.302.725-2.489 1.869-3.087l.184-.09a5.001 5.001 0 0 0 .19-9.03l-.2-.095A3.46 3.46 0 0 1 3 20.28V16a4 4 0 0 1 4-4zm-.038 3.45H7.038a1 1 0 0 0-1 1v3.117A9.41 9.41 0 0 1 11.267 28a9.41 9.41 0 0 1-5.23 8.433v3.117a1 1 0 0 0 1 1h41.925a1 1 0 0 0 1-1v-3.117A9.41 9.41 0 0 1 44.733 28a9.41 9.41 0 0 1 5.23-8.433V16.45a1 1 0 0 0-1-1M39 33a3 3 0 1 1 0 6a3 3 0 0 1 0-6m0-8a3 3 0 1 1 0 6a3 3 0 0 1 0-6m0-8a3 3 0 1 1 0 6a3 3 0 0 1 0-6"/>',
     'bao-cao': '<path fill="currentColor" d="M44.849 49.456h5.95c3.438 0 5.201-1.653 5.201-4.914V13.07c0-3.262-1.763-4.937-5.2-4.937h-5.951c-3.438 0-5.201 1.675-5.201 4.937v31.47c0 3.263 1.762 4.915 5.2 4.915m.595-3.328c-1.697 0-2.292-.572-2.292-2.225V13.71c0-1.675.595-2.248 2.292-2.248h4.782c1.675 0 2.27.573 2.27 2.248v30.193c0 1.653-.595 2.226-2.27 2.226Zm-20.43 3.328h5.95c3.438 0 5.224-1.653 5.224-4.914V19.506c0-3.262-1.786-4.937-5.224-4.937h-5.95c-3.438 0-5.18 1.675-5.18 4.937v25.036c0 3.261 1.742 4.914 5.18 4.914m.595-3.328c-1.675 0-2.27-.572-2.27-2.225V20.145c0-1.675.595-2.248 2.27-2.248h4.782c1.697 0 2.292.573 2.292 2.248v23.758c0 1.653-.595 2.226-2.292 2.226ZM5.2 49.457h5.95c3.439 0 5.202-1.653 5.202-4.914V25.919c0-3.262-1.763-4.937-5.202-4.937H5.2c-3.437 0-5.2 1.675-5.2 4.938v18.623c0 3.261 1.763 4.914 5.201 4.914m.595-3.328c-1.697 0-2.292-.572-2.292-2.225V26.558c0-1.675.595-2.248 2.292-2.248h4.783c1.675 0 2.27.573 2.27 2.248v17.345c0 1.653-.595 2.226-2.27 2.226Z"/>',
     'tim': '<path fill="currentColor" d="M23.957 41.77a18.02 18.02 0 0 0 10.477-3.376l11.109 11.11a2.66 2.66 0 0 0 1.898.773c1.524 0 2.625-1.172 2.625-2.672c0-.703-.234-1.359-.75-1.874L38.277 34.668c2.32-3.047 3.703-6.82 3.703-10.922c0-9.914-8.109-18.023-18.023-18.023c-9.937 0-18.023 8.109-18.023 18.023S14.02 41.77 23.957 41.77m0-3.891c-7.758 0-14.133-6.398-14.133-14.133S16.2 9.613 23.957 9.613c7.734 0 14.133 6.399 14.133 14.133c0 7.735-6.399 14.133-14.133 14.133"/>',
     'chu': '<path fill="currentColor" d="M11.969 52.293c.96.727 2.18.469 3.633-.586L28 42.613l12.422 9.094c1.453 1.055 2.648 1.313 3.633.586c.96-.727 1.172-1.922.586-3.633l-4.899-14.578l12.516-9c1.453-1.031 2.039-2.11 1.664-3.281c-.375-1.125-1.477-1.688-3.281-1.664l-15.352.093l-4.664-14.648C30.063 3.848 29.22 2.981 28 2.981c-1.195 0-2.039.867-2.602 2.601L20.734 20.23l-15.351-.093c-1.805-.024-2.906.539-3.281 1.664c-.399 1.172.21 2.25 1.664 3.281l12.515 9l-4.898 14.578c-.586 1.711-.375 2.906.586 3.633m3.375-4.64c-.047-.047-.024-.071 0-.212l4.664-13.406c.305-.914.14-1.64-.68-2.203L7.656 23.77c-.117-.07-.14-.118-.117-.188s.07-.07.211-.07l14.18.258c.96.023 1.57-.375 1.875-1.336l4.055-13.57c.046-.141.093-.188.14-.188c.07 0 .117.047.14.187l4.079 13.57c.281.962.914 1.36 1.875 1.337l14.18-.258c.14 0 .187 0 .21.07c.024.07-.023.117-.117.188l-11.672 8.062c-.82.563-1.007 1.29-.68 2.203l4.665 13.406c.023.141.047.164 0 .211c-.047.07-.117.024-.211-.047l-11.274-8.601c-.75-.586-1.617-.586-2.367 0l-11.273 8.602c-.094.07-.164.117-.211.046"/>',
@@ -1463,6 +1502,7 @@
       '<div class="khung-them">' +
       muc('dua-don', 'Đưa đón', 'Xe sân bay, tin Zalo cho tài xế, Đã đón / Đã tiễn') +
       muc('itinerary', 'Itinerary', 'Tạo lịch trình gửi khách, xuất PNG / PDF') +
+      muc('voucher', 'Voucher', 'Tạo voucher gửi khách, ghi vào sổ') +
       muc('bao-cao', 'Báo cáo tháng', 'Số booking, số khách, công suất phòng') +
       (window.NaiaMini ? muc('mini-goi', 'Gói Mini-retreat', 'Khung giờ, dịch vụ con, số khách tối đa') : '') +
       '</div>' +
@@ -1658,6 +1698,7 @@
     const them = e.target.closest('[data-them]');
     if (them) {
       const id = them.dataset.them;
+      if (id === 'voucher') { NaiaVc.mo(null); return; }
       if (id === 'itinerary') { location.href = 'itinerary/'; return; }
       if (id === 'doi-pin') { localStorage.removeItem('naia_che_do'); man = 'sap-toi'; thoat('Nhập PIN để vào lại (PIN Hương sẽ mở thêm chế độ Hương).'); return; }
       if (id === 'bao-cao') { thangBC = homNay().slice(0, 7); cotChon = ''; }

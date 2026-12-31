@@ -236,6 +236,12 @@
     return '<div class="cxl-dong ' + v.muc + '"' + (v.ma ? ' data-mr-mo="' + esc(v.ma) + '" role="button" tabindex="0"' : '') + '><i></i><div><b>' + esc(v.tieu) + '</b><span>' + v.chi + '</span></div>' +
       (v.ma ? '<em aria-hidden="true">' + NaiaIc.phai + '</em>' : '') + '</div>';
   }
+  // Đã kết thúc (khách có đến): được phát voucher.
+  function daXongMr(b) { return b.tt !== 'Huỷ' && b.tt !== KD && (b.tt === 'Done' || b.ngay < hn() || (b.ngay === hn() && phut(b.kt) != null && phutNay() >= phut(b.kt))); }
+  function moVoucher(ma) {
+    const b = (dl.booking || []).find((x) => x.ma === ma);
+    if (b) window.NaiaVc.mo({ ma: b.ma, ten: b.ten, loai: 'MR', pax: +b.pax || 1, tu: b.ngay, den: b.ngay });
+  }
   function theBk(b, hienGoi) {
     const td = tienDo(dl, b.ma), huy = b.tt === 'Huỷ' || b.tt === KD;
     const vuot = !huy && b.ngay >= hn() ? vuotCho(dl).find((v) => v.bks.includes(b)) : null;
@@ -285,6 +291,8 @@
       html += '<div class="mr-khung"><div><b>' + esc(g.bd + ' – ' + g.kt) + '</b><span class="ph">' + esc(g.nhom + ' · ' + g.ten) + '</span></div>' +
         (g.toiDa ? '<span class="cg ' + lop + '">' + da + '/' + g.toiDa + ' khách</span>' : '') + '</div>' + ds.map((b) => theBk(b, false)).join('');
     });
+    if (window.NaiaVc) html += window.NaiaVc.khung(bks.filter((b) => daXongMr(b) && b.ngay >= L.congNgay(h, -7)).sort((a, b) => b.ngay.localeCompare(a.ngay) || b.kt.localeCompare(a.kt))
+      .map((b) => ({ ma: b.ma, ten: b.ten, phu: 'Xong ' + window.NaiaVc.veLuc(b.ngay) + ' · ' + b.tenGoi + ' · ' + (+b.pax || 1) + ' khách' })));
     html += '<h2 class="nhom">Sắp tới</h2>';
     if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới. Bấm + ở trên để thêm.</p>';
     let ngay = '';
@@ -357,9 +365,11 @@
       }).join('') + '</ul>' +
       sk.map((r) => '<p class="mr-sk"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       rm.map((r) => '<p class="mr-rm"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
+      (window.NaiaVc && daXongMr(b) ? window.NaiaVc.dong(b.ma, b.ten) : '') +
       '<p class="mr-ghi">Nhập bởi ' + esc(b.nguoi || '?') + (b.luc ? ' · ' + esc(b.luc) : '') + '</p>' +
       (huy ? '' : '<div class="hang-nut"><button type="button" class="nut-chinh" data-mr-huy>Huỷ booking</button><button type="button" class="nut-phu" data-mr-sua>Sửa booking</button></div>') +
       '</form>');
+    h.querySelector('[data-voucher]')?.addEventListener('click', () => moVoucher(b.ma));
     h.querySelector('[data-mr-sua]')?.addEventListener('click', () => { h.close(); setTimeout(() => moBk(b), 300); });
     h.querySelector('[data-mr-huy]')?.addEventListener('click', async () => {
       if (!(await NaiaHoi.hoi('Huỷ booking ' + b.ten + ' (' + ngayNgan(b.ngay) + ' ' + b.bd + ')? Các team sẽ thấy việc bị huỷ.', { nut: 'Huỷ booking', huy: 'Không', nguy: true }))) return;
@@ -504,6 +514,7 @@
   // Gắn sự kiện sau khi app Quản lý vẽ màn Mini-retreat.
   function ganQl(nd, ve) {
     veLai = ve;
+    nd.querySelectorAll('[data-voucher]').forEach((n) => n.addEventListener('click', () => moVoucher(n.dataset.voucher)));
     nd.querySelectorAll('[data-mr-mo]').forEach((n) => {
       n.addEventListener('click', () => moChiTiet(n.dataset.mrMo));
       if (n.getAttribute('role') === 'button') n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moChiTiet(n.dataset.mrMo); } });
