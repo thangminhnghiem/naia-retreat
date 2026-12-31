@@ -228,26 +228,91 @@
   // ---------- Voucher cho khách đã về (31/12, Thang: gửi sau check-out / sau khi Mini-retreat kết thúc) ----------
   // Trang quan-ly/voucher/ nhận booking qua sessionStorage; tạo xong ghi mã vào localStorage 'naia-voucher-da' (chỉ trên máy này). Chỉ chế độ Quản lý.
   const NGAY_VC = 7;   // danh sách "Gửi voucher" giữ khách về trong 7 ngày
+  let vuaBo = null;    // khách vừa bấm "Đã gửi": còn hiện 1 dòng Hoàn tác tới khi đổi màn
+  const docMay = (khoa) => { try { return JSON.parse(localStorage.getItem(khoa) || '{}') || {}; } catch (e) { return {}; } };
+  const chuanTen = (t) => boDau(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const NaiaVc = window.NaiaVc = {
     bat: () => !cheDoChu(),
-    da(ma) { try { return JSON.parse(localStorage.getItem('naia-voucher-da') || '{}')[ma] || []; } catch (e) { return []; } },
-    mo(b) { if (b) sessionStorage.setItem('naia-voucher-moi', JSON.stringify(b)); else sessionStorage.removeItem('naia-voucher-moi'); location.href = 'voucher/'; },
-    // ds: [{ ma, ten, phu }] → khung danh sách khách chưa có voucher
-    khung(ds) {
-      const con = ds.filter((x) => !NaiaVc.da(x.ma).length);
-      return !NaiaVc.bat() || !con.length ? '' : '<h2 class="nhom">Gửi voucher (' + con.length + ')</h2><div class="o-khung vc-gui">' +
-        con.map((x) => '<div class="itin"><span><b>' + esc(x.ten) + '</b>' + esc(x.phu) + '</span>' + NaiaVc.nut(x.ma, x.ten, 'Tạo voucher') + '</div>').join('') + '</div>';
+    // b: { ma, ten, loai: 'R' | 'MR', mas: [mã các booking nối tiếp] } → voucher đã có: [{ code }] (code rỗng = tự đánh dấu "Đã gửi").
+    da(b) {
+      const kho = docMay('naia-voucher-da'), ds = [].concat(...(b.mas || [b.ma]).map((m) => kho[m] || []));
+      if (ds.some((x) => x.code)) return ds.filter((x) => x.code);
+      // Sổ voucher: khớp đủ họ tên + đúng loại. Tên chỉ có 1 chữ (VD "Kyra") dễ trùng người khác nên không tự nhận.
+      const ten = chuanTen(b.ten), so = ten.includes(' ') ? (docMay('naia-voucher-so').ds || []).filter((x) => x.loai === b.loai && x.ten.includes(ten)) : [];
+      return so.length ? so.map((x) => ({ code: x.code, so: 1 })) : ds;
     },
-    nut: (ma, ten, chu) => '<button type="button" class="nut-itin" data-voucher="' + esc(ma) + '" aria-label="' + esc(chu + ' cho ' + ten) + '">' + chu + '</button>',
-    // Dòng trong chi tiết booking
-    dong(ma, ten) {
+    danhDau(ma, gui) {
+      const kho = docMay('naia-voucher-da');
+      kho[ma] = (kho[ma] || []).filter((x) => x.code);
+      if (gui) kho[ma].push({ code: '', luc: homNay() });
+      if (!kho[ma].length) delete kho[ma];
+      localStorage.setItem('naia-voucher-da', JSON.stringify(kho));
+    },
+    // Đọc sổ voucher (chỉ đọc, lệnh init của Apps Script voucher) bằng kết nối đã nhập ở trang Voucher; tối đa 10 phút 1 lần.
+    async taiSo() {
+      const kn = docMay('naiaVoucherMaker');
+      if (!kn.url || !kn.key || NaiaVc.dangTai || Date.now() - (NaiaVc.lucTai || 0) < 600000) return;
+      NaiaVc.dangTai = true; NaiaVc.lucTai = Date.now();
+      try {
+        const r = await fetch(kn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'init', key: kn.key }) });
+        const kq = await r.json();
+        if (!kq.ok) return;
+        const khach = {};
+        (kq.guests || []).forEach((g) => { khach[g.id] = [[g.first, g.last], [g.last, g.first]].map((x) => chuanTen(x.filter(Boolean).join(' '))); });
+        const loai = { 'Naia Retreat': 'R', 'Mini-Retreat Voucher': 'MR' };
+        const ds = (kq.vouchers || []).filter((v) => loai[v.type] && khach[v.guest]).map((v) => ({ loai: loai[v.type], ten: khach[v.guest], code: v.code }));
+        const cu = JSON.stringify(docMay('naia-voucher-so').ds || []);
+        localStorage.setItem('naia-voucher-so', JSON.stringify({ ds }));
+        if (JSON.stringify(ds) !== cu && man === 'sap-toi' && !document.querySelector('dialog[open], #noi-dung details.the[open]')) { const y = window.scrollY; ve(); window.scrollTo(0, y); }
+      } catch (e) { /* mất mạng: dùng bản sổ đã nhớ */ } finally { NaiaVc.dangTai = false; }
+    },
+    mo(b) { if (b) sessionStorage.setItem('naia-voucher-moi', JSON.stringify(b)); else sessionStorage.removeItem('naia-voucher-moi'); location.href = 'voucher/'; },
+    // ds: [{ ma, ten, loai, mas, phu }] → khung danh sách khách chưa có voucher
+    khung(ds) {
       if (!NaiaVc.bat()) return '';
-      const d = NaiaVc.da(ma);
-      return '<div class="itin' + (d.length ? ' co' : '') + '"><span>' + (d.length ? 'Đã tạo voucher ' + d.map((x) => esc(x.code)).join(', ') : 'Chưa tạo voucher trên máy này') + '</span>' +
-        NaiaVc.nut(ma, ten, d.length ? 'Tạo thêm' : 'Tạo voucher') + '</div>';
+      const con = ds.filter((x) => !NaiaVc.da(x).length), bo = vuaBo && ds.find((x) => x.ma === vuaBo);
+      if (con.length) NaiaVc.taiSo();
+      if (!con.length && !bo) return '';
+      const kn = docMay('naiaVoucherMaker');
+      return '<h2 class="nhom">Gửi voucher (' + con.length + ')</h2><div class="o-khung vc-gui">' +
+        ds.filter((x) => x === bo || con.includes(x)).map((x) => x === bo
+          ? '<div class="itin"><span>Đã bỏ ' + esc(x.ten) + ' khỏi danh sách</span>' + NaiaVc.nutGui(x.ma, x.ten, false, 'Hoàn tác') + '</div>'
+          : '<div class="itin"><span><b>' + esc(x.ten) + '</b>' + esc(x.phu) + '</span>' + NaiaVc.nutGui(x.ma, x.ten, true, 'Đã gửi') + NaiaVc.nut(x.ma, x.ten, 'Tạo') + '</div>').join('') +
+        (con.length && !(kn.url && kn.key) ? '<p>Kết nối sổ ở Thêm → Voucher để app tự bỏ khách đã có voucher.</p>' : '') + '</div>';
+    },
+    nut: (ma, ten, chu) => '<button type="button" class="nut-itin vc-tao" data-voucher="' + esc(ma) + '" aria-label="' + esc((chu === 'Tạo' ? 'Tạo voucher' : chu) + ' cho ' + ten) + '">' + chu + '</button>',
+    nutGui: (ma, ten, gui, chu) => '<button type="button" class="nut-itin" data-vc-gui="' + (gui ? 1 : 0) + '" data-ma="' + esc(ma) + '" aria-label="' + esc(chu + (gui ? ' voucher cho ' : ': ') + ten) + '">' + chu + '</button>',
+    // Dòng trong chi tiết booking
+    dong(b) {
+      if (!NaiaVc.bat()) return '';
+      const d = NaiaVc.da(b), ma = d.filter((x) => x.code);
+      if (d.length && !ma.length) return '<div class="itin co"><span>Đã gửi voucher (tự đánh dấu)</span>' + NaiaVc.nutGui(b.ma, b.ten, false, 'Bỏ đánh dấu') + '</div>';
+      return '<div class="itin' + (d.length ? ' co' : '') + '"><span>' + (ma.length ? (ma[0].so ? 'Có voucher trong sổ: ' : 'Đã tạo voucher ') + ma.map((x) => esc(x.code)).join(', ') : 'Chưa có voucher') + '</span>' +
+        (d.length ? '' : NaiaVc.nutGui(b.ma, b.ten, true, 'Đã gửi')) + NaiaVc.nut(b.ma, b.ten, d.length ? 'Tạo thêm' : 'Tạo') + '</div>';
     },
     veLuc: (ngay) => { const n = soDem(ngay, homNay()); return n === 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : ngayNgan(ngay); },
   };
+  document.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-vc-gui]');
+    if (!n) { if (vuaBo && e.target.closest('[data-man], .mr-seg button')) vuaBo = null; return; }
+    const ma = n.dataset.ma, gui = n.dataset.vcGui === '1', trongHop = !!n.closest('dialog'), trongKhung = !!n.closest('.vc-gui');
+    // Khách ở nối tiếp: dấu có thể nằm ở booking trước, bỏ thì bỏ hết.
+    const k = duLieu && duLieu.dong.find((x) => x.vao && x.ra && maCua(x) === ma);
+    (gui || !k ? [ma] : vcCua(k).mas).forEach((m) => NaiaVc.danhDau(m, gui));
+    vuaBo = gui && trongKhung ? ma : null;
+    const y = window.scrollY; ve(); window.scrollTo(0, y);
+    if (trongHop) NaiaMini.moChiTiet(ma);
+    const o = [...document.querySelectorAll((trongHop ? 'dialog[open] ' : trongKhung ? '.vc-gui ' : '#noi-dung ') + '[data-vc-gui]')].find((x) => x.dataset.ma === ma);
+    if (o) o.focus({ preventScroll: true });
+  }, true);
+  // Khách ở nối tiếp (booking sau bắt đầu đúng ngày booking trước kết thúc) = 1 lần ở, chỉ phát voucher khi đi hẳn.
+  const cungKhach = (a, b) => a !== b && !b.huy && chuanTen(a.ten) !== '' && chuanTen(a.ten) === chuanTen(b.ten);
+  function oTiep(k) { return hopLe().some((x) => cungKhach(k, x) && x.vao === k.ra && x.ra > k.ra); }
+  function vcCua(k) {
+    const ds = [k];
+    for (let t; ds.length < 20 && (t = hopLe().find((x) => cungKhach(ds[0], x) && x.ra === ds[0].vao && x.vao < x.ra)); ) ds.unshift(t);
+    return { ma: maCua(k), ten: k.ten, loai: 'R', mas: ds.map(maCua), tu: ds[0].vao };
+  }
   const maCua = (k) => k.ma || NaiaKetNoi.maBooking(k.vao, k.ten);
   function daCheckOut(k) {
     const hn = homNay();
@@ -305,7 +370,7 @@
     const nutVc = e.target.closest('[data-voucher]');
     if (nutVc && duLieu) {
       const kv = duLieu.dong.find((x) => daCheckOut(x) && maCua(x) === nutVc.dataset.voucher);
-      if (kv) NaiaVc.mo({ ma: maCua(kv), ten: kv.ten, loai: 'R', pax: soKhach(kv), tu: kv.vao, den: kv.ra });
+      if (kv) NaiaVc.mo({ ma: maCua(kv), ten: kv.ten, loai: 'R', pax: soKhach(kv), tu: vcCua(kv).tu, den: kv.ra });
       return;   // Mini-retreat: mini.js tự bắt
     }
     const nutLich = e.target.closest('[data-lich]');
@@ -406,7 +471,7 @@
       '</summary><div class="mo-rong">' +
       '<div class="chi-tiet">' + (k.retreat ? '<span class="nhan">' + esc(k.retreat) + '</span>' : '') + '</div>' +
       (k.ghiChu ? '<div class="ghi-chu">' + esc(k.ghiChu) + '</div>' : '') +
-      oXe(k) + oItin(k) + oLich(k) + (daCheckOut(k) ? NaiaVc.dong(maCua(k), k.ten) : '') +
+      oXe(k) + oItin(k) + oLich(k) + (daCheckOut(k) && !oTiep(k) ? NaiaVc.dong(vcCua(k)) : '') +
       '</div></details>';
   }
 
@@ -595,8 +660,8 @@
       html += '<h2 class="nhom">Đang ở (' + tongKhach(dangO) + ' khách)</h2>' +
         dangO.map((k) => theKhach(k, 'o', true)).join('');
     }
-    html += NaiaVc.khung(ds.filter((k) => daCheckOut(k) && k.ra >= congNgay(hn, -NGAY_VC)).sort((a, b) => b.ra.localeCompare(a.ra))
-      .map((k) => ({ ma: maCua(k), ten: k.ten, phu: 'Check-out ' + NaiaVc.veLuc(k.ra) + ' · ' + soKhach(k) + ' khách' })));
+    html += NaiaVc.khung(ds.filter((k) => daCheckOut(k) && k.ra >= congNgay(hn, -NGAY_VC) && !oTiep(k)).sort((a, b) => b.ra.localeCompare(a.ra))
+      .map((k) => Object.assign(vcCua(k), { phu: 'Check-out ' + NaiaVc.veLuc(k.ra) + ' · ' + soKhach(k) + ' khách' })));
     if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới.</p>';
     let thang = '', ngay = '';
     toi.forEach((k) => {
