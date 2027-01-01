@@ -604,10 +604,10 @@ function themLich_(b) {
   });
 }
 
-// App Vận hành: hoạt động từ hôm qua tới 7 ngày tới (+ dòng "Thông tin khách" của các booking đó).
+// App Vận hành: hoạt động từ 7 ngày trước (31/12, trước đó chỉ hôm qua: để team bấm bù "Đã làm") tới 7 ngày tới (+ dòng "Thông tin khách" của các booking đó).
 function docVanHanh_() {
   const hom = homNayIso_();
-  const tu = congNgay_(hom, -1), den = congNgay_(hom, 7);
+  const tu = congNgay_(hom, -7), den = congNgay_(hom, 7);
   const tatCa = docTatCaLich_();
   const coMa = {};
   tatCa.forEach(function (x) { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });

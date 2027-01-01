@@ -325,7 +325,7 @@
       (x.kiem === 'Dọn lại' && !x.xong ? '<div class="don-lai"><b>Lễ tân yêu cầu dọn lại</b>' + (x.ghiChu ? esc(x.ghiChu) : '') + '<small>' + esc(x.kiemBoi) + ' · ' + esc(String(x.kiemLuc).slice(-5)) + '</small></div>' :
         x.ghiChu ? '<div class="remark"><i>Ghi chú</i>' + esc(x.ghiChu) + '</div>' : '') +
       (x.loai !== 'o' && x.xong ? (x.kiem === 'Đạt' ? '<div class="chips"><span class="chip kiem-dat">' + NaiaIc.dung + 'Lễ tân đã kiểm · ' + esc(x.kiemBoi) + ' ' + esc(String(x.kiemLuc).slice(-5)) + '</span></div>'
-        : '<div class="chips"><span class="chip cho-kiem">Chờ Lễ tân kiểm tra</span></div>') : '') +
+        : x.ngay < homNay() ? '' : '<div class="chips"><span class="chip cho-kiem">Chờ Lễ tân kiểm tra</span></div>') : '') +
       (x.loai === 'o' && x.hoiBoi ? '<div class="ghi">Lễ tân ' + esc(x.hoiBoi) + ' hỏi lúc ' + esc(String(x.hoiLuc).slice(-5)) + '</div>' : '') +
       '</div>' +
       (duocTick ? '<div class="cot-nut"><button class="nut-tick' + (x.xong ? ' da' : '') + '" data-don-xong="' + esc(x.id) + '" aria-label="' +
@@ -350,6 +350,7 @@
       (can.length ? '<span>Đã dọn <b>' + xong + '/' + can.length + '</b></span><i class="thanh"><i style="width:' + Math.round(100 * xong / can.length) + '%"></i></i>' : '<span><b>0</b> phòng</span>') +
       (can.some((x) => !x.xong) ? '<small class="goi-y-tick">Dọn xong phòng nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>';
     if (choHoi) h += '<p class="bao" style="margin:0 0 16px">' + choHoi + ' phòng khách đang ở: lễ tân chưa hỏi khách có cần dọn không.</p>';
+    if (homnay) h += oQuen(d);
     if (homnay) {   // Báo trước 1 ngày: phòng sau check-out / trước check-in ngày mai
       const mai = viecDon(L.congNgay(d, 1)).filter((x) => x.loai !== 'o');
       if (mai.length) {
@@ -420,6 +421,31 @@
       '<div class="phu">' + tenNgay(b.vao) + ' → ' + tenNgay(b.ra) + (b.ra === h0 ? ' · trả phòng hôm nay' : b.vao === h0 ? ' · đến hôm nay' : b.vao < h0 ? ' · đang ở' : '') + '</div></div>').join('');
   }
 
+  // Hôm nay: việc của những ngày đã qua mà team quên bấm → bấm bù tại đây (app Quản lý đang thấy là "quá giờ").
+  // Hôm qua hiện sẵn; các ngày trước nữa gập lại. Dữ liệu 7 ngày trước do Code.gs + Mini.gs gửi (31/12; bản cũ chỉ gửi hôm qua).
+  // vuaBu: vừa bấm bù trong lần mở này → giữ thẻ lại để bấm nhầm còn bỏ được.
+  const SO_NGAY_BU = 7, vuaBu = new Set();
+  let moQuen = false;
+  function viecQuen(d) {
+    const the = [], them = (id, thieu, html) => { if (thieu || vuaBu.has(id)) the.push({ thieu, html }); };
+    if (team === 'hk') viecDon(d).filter(canDon).forEach((x) => them(x.id, !x.xong, theDon(x)));
+    if (team === 'le_tan') ((duLieu && duLieu.duaDon) || []).filter((x) => x.ngay === d && x.tt !== 'Huỷ')
+      .sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99')).forEach((x) => them(x.id, x.tt !== 'Xong', theXe(x)));
+    viec().filter((x) => x.ngay === d && x.tt !== 'Huỷ' && cuaToi(x)).sort(sapXep).forEach((x) => them(x.id, L.chuaXongQuaGio(x), theViec(x, true)));
+    return { n: the.filter((x) => x.thieu).length, html: the.map((x) => x.html).join('') };
+  }
+  function oQuen(d) {
+    const qua = viecQuen(L.congNgay(d, -1));
+    let h = qua.html ? '<h2 class="nhom canh-bao-chu">Hôm qua quên bấm (' + qua.n + ')</h2>' + qua.html : '', n = 0, cu = '';
+    for (let i = 2; i <= SO_NGAY_BU; i++) {
+      const ngay = L.congNgay(d, -i), q = viecQuen(ngay);
+      n += q.n;
+      if (q.html) cu += '<h2 class="nhom">' + tenNgay(ngay) + '</h2>' + q.html;
+    }
+    if (cu) h += '<details class="da-xong don-quen"' + (moQuen ? ' open' : '') + '><summary>Các ngày trước chưa bấm (' + n + ')</summary>' + cu + '</details>';
+    return h;
+  }
+
   function veNgay(d) {
     if (team === 'hk') return veNgayHk(d);
     const homnay = d === homNay();
@@ -435,11 +461,7 @@
       (can.some((x) => x.tt !== 'Đã làm') ? '<small class="goi-y-tick">Làm xong việc nào thì bấm <i>' + ICON_TICK + '</i> ở thẻ đó</small>' : '') + '</div>' + oXacNhan(d);
     // Lễ tân: chốt lịch khách (từ 06/12 chuyển từ app Quản lý sang đây).
     if (team === 'le_tan' && homnay) h += oChotLich() + oHoiLich();
-    // Hôm nay: việc hôm qua của team chưa bấm "Đã làm" (quên bấm) → hiện trước để bấm bù, app Quản lý đang thấy là "quá giờ".
-    if (homnay) {
-      const sot = viec().filter((x) => x.ngay === L.congNgay(d, -1) && hienCho(x) && cuaToi(x) && L.chuaXongQuaGio(x)).sort(sapXep);
-      if (sot.length) h += '<h2 class="nhom canh-bao-chu">Hôm qua quên bấm (' + sot.length + ')</h2>' + sot.map((x) => theViec(x, true)).join('');
-    }
+    if (homnay) h += oQuen(d);
     // Lễ tân: chuyến đưa đón trong ngày.
     if (team === 'le_tan') {
       const xe = ((duLieu && duLieu.duaDon) || []).filter((x) => x.ngay === d && x.tt !== 'Huỷ').sort((a, b) => (a.gio || '99').localeCompare(b.gio || '99'));
@@ -593,7 +615,8 @@
 
   $('#noi-dung').addEventListener('toggle', (e) => {
     if (!e.target.matches) return;
-    if (e.target.matches('.don-xong')) moDonXong = e.target.open;
+    if (e.target.matches('.don-quen')) moQuen = e.target.open;
+    else if (e.target.matches('.don-xong')) moDonXong = e.target.open;
     else if (e.target.matches('.don-lt')) moDonLt = e.target.open;
     else if (e.target.matches('.da-xong')) moDaXong = e.target.open;
   }, true);
@@ -620,6 +643,7 @@
         const kq = await K.goi({ action: 'xongXe', id: x.id, xong, khoaPin: KHOA_PIN });
         if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
         Object.assign(x, kq.xe);
+        if (x.ngay < homNay()) vuaBu.add(x.id);
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       } catch (loi) { NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
@@ -652,6 +676,7 @@
           const ds = duLieu.donPhong = duLieu.donPhong || [], i = ds.findIndex((d) => d.id === kq.donPhong.id);
           if (i >= 0) ds[i] = kq.donPhong; else ds.push(kq.donPhong);
         }
+        if (x.ngay < homNay()) vuaBu.add(x.id);
         if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       } catch (loi) { NaiaHoi.bao('Lỗi: ' + loi.message + (navigator.onLine ? '' : ' (mất mạng)')); }
       ve();
@@ -727,6 +752,7 @@
         : await K.goi({ action: 'danhDau', id: x.id, xong, khoaPin: KHOA_PIN });
       if (!kq.ok) throw new Error(kq.thongBao || 'Không lưu được.');
       Object.assign(x, x.mini ? kq.viec : kq.dong);
+      if (x.ngay < homNay()) vuaBu.add(x.id);
       if (!DEMO) localStorage.setItem(KHOA_DL, JSON.stringify(duLieu));
       ve();
     } catch (loi) {

@@ -331,6 +331,8 @@ window.NaiaIc = (function () {
     // Demo: 1 việc hôm qua team quên bấm "Đã làm" (để app Quản lý báo "quá giờ").
     const quen = dong.find((x) => x.ngay === congNgay(h, -1) && (x.team === 'spa' || x.team === 'bep'));
     if (quen) { quen.tt = 'Chưa làm'; quen.xongLuc = ''; }
+    const quen2 = dong.find((x) => x.ngay === congNgay(h, -2) && x.team === 'spa');   // và 1 việc hôm kia
+    if (quen2) { quen2.tt = 'Chưa làm'; quen2.xongLuc = ''; }
     // Vài thay đổi sau khi khách tới (để thấy ở bảng "Thay đổi").
     const tim = (ten, ngay, hd) => dong.find((x) => x.khach === ten && x.ngay === ngay && x.hd === hd);
     const sua = (x, moi, mo, ai, phut) => { if (!x) return; Object.assign(x, moi, { thayDoi: mo, suaBoi: ai, suaLuc: bayGio(phut), tt: moi.tt || 'Chưa làm', xongLuc: '' }); };
@@ -525,7 +527,7 @@ window.NaiaIc = (function () {
       return { ok: true, dong: x };
     }
     if (a === 'docVanHanh') {
-      const h = homNay(), tu = congNgay(h, -1), den = congNgay(h, 7), coMa = {};
+      const h = homNay(), tu = congNgay(h, -7), den = congNgay(h, 7), coMa = {};
       k.dong.forEach((x) => { if (x.team !== 'khach' && x.ngay >= tu && x.ngay <= den) coMa[x.ma] = 1; });
       const booking = bookingDemo().filter((b) => b.vao && b.ra && b.ra >= tu && b.vao <= den && !/HUỶ/.test(b.ten))
         .map((b) => ({ ma: maBooking(b.vao, b.ten), ten: b.ten, phong: b.noiO, pax: b.pax, vao: b.vao, ra: b.ra }));

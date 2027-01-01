@@ -237,12 +237,12 @@ function miniTtTuDong_(bk, viec, hom, gio) {
 function miniSo_(s) { return String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); }
 function bo_(x) { const o = Object.assign({}, x); delete o.so; delete o.may; return o; }
 
-// Đọc cho app. vaiTro 'vh' (app Vận hành): hôm qua → 7 ngày tới; Quản lý / Hương: 30 ngày trước → 4 tháng tới.
+// Đọc cho app. vaiTro 'vh' (app Vận hành): 7 ngày trước → 7 ngày tới; Quản lý / Hương: 30 ngày trước → 4 tháng tới.
 function miniDoc_(vaiTro) {
   try { miniSs_(); } catch (e) { return { ok: false, loi: 'chua_noi', thongBao: 'Chưa nối file Mini-retreat: chạy datFileMini() trong Apps Script.' }; }
   try { miniDongBo_(); } catch (e) { console.log('Mini đồng bộ: ' + e); }   // booking gõ tay trên Sheet
   const hom = homNayIso_(), vh = vaiTro === 'vh';
-  const tu = congNgay_(hom, vh ? -1 : -30), den = congNgay_(hom, vh ? 7 : 120);
+  const tu = congNgay_(hom, vh ? -7 : -30), den = congNgay_(hom, vh ? 7 : 120);
   const trong = function (x) { return x.ngay >= tu && x.ngay <= den; };
   return { ok: true, capNhat: new Date().toISOString(), homNay: hom, tu: tu, den: den,
     goi: miniDocGoi_(),
