@@ -292,7 +292,7 @@
         (g.toiDa ? '<span class="cg ' + lop + '">' + da + '/' + g.toiDa + ' khách</span>' : '') + '</div>' + ds.map((b) => theBk(b, false)).join('');
     });
     if (window.NaiaVc) html += window.NaiaVc.khung(bks.filter((b) => daXongMr(b) && b.ngay >= L.congNgay(h, -7)).sort((a, b) => b.ngay.localeCompare(a.ngay) || b.kt.localeCompare(a.kt))
-      .map((b) => ({ ma: b.ma, ten: b.ten, phu: 'Xong ' + window.NaiaVc.veLuc(b.ngay) + ' · ' + b.tenGoi + ' · ' + (+b.pax || 1) + ' khách' })));
+      .map((b) => ({ ma: b.ma, ten: b.ten, loai: 'MR', phu: 'Xong ' + window.NaiaVc.veLuc(b.ngay) + ' · ' + b.tenGoi + ' · ' + (+b.pax || 1) + ' khách' })));
     html += '<h2 class="nhom">Sắp tới</h2>';
     if (!toi.length) html += '<p class="trong">Chưa có booking sắp tới. Bấm + ở trên để thêm.</p>';
     let ngay = '';
@@ -365,7 +365,7 @@
       }).join('') + '</ul>' +
       sk.map((r) => '<p class="mr-sk"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
       rm.map((r) => '<p class="mr-rm"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</p>').join('') +
-      (window.NaiaVc && daXongMr(b) ? window.NaiaVc.dong(b.ma, b.ten) : '') +
+      (window.NaiaVc && daXongMr(b) ? window.NaiaVc.dong({ ma: b.ma, ten: b.ten, loai: 'MR' }) : '') +
       '<p class="mr-ghi">Nhập bởi ' + esc(b.nguoi || '?') + (b.luc ? ' · ' + esc(b.luc) : '') + '</p>' +
       (huy ? '' : '<div class="hang-nut"><button type="button" class="nut-chinh" data-mr-huy>Huỷ booking</button><button type="button" class="nut-phu" data-mr-sua>Sửa booking</button></div>') +
       '</form>');
@@ -666,6 +666,7 @@
   }
 
   window.NaiaMini = {
+    moChiTiet,
     baoCao,
     goi, taiQl, htmlQl, htmlGoi, ganQl, moBk, soCanXuLy, coDuLieu: () => !!dl, dangTai: () => dangTai,
     taiVh, dongVh, moSuaViec, htmlThuVh, thuVh, htmlBkVh, khongDenVh, paxVh, thayVh, moSuaGio,
